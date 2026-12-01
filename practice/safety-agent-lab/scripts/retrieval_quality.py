@@ -159,8 +159,9 @@ def evaluate(use_mcp):
         return f"{sum(values)}/{len(values)}" if values else None
 
     answerable = [r for r in rows if r["type"] != "unrelated"]
-    relevant_top = [r["top_score"] for r in answerable if r.get("hit_at_1")]
-    unrelated_top = [r["top_score"] for r in rows if r["type"] == "unrelated"]
+    # No hit above LAB_MIN_SCORE counts as score 0 (nothing retrieved).
+    relevant_top = [r["top_score"] or 0.0 for r in answerable if r.get("hit_at_1")]
+    unrelated_top = [r["top_score"] or 0.0 for r in rows if r["type"] == "unrelated"]
     summary = {
         "mode": current_mode(), "processing_version": processing_version(), "mcp": use_mcp,
         "hit_at_1": rate("hit_at_1", answerable), "hit_at_5 (evidence coverage)": rate("hit_at_5", answerable),
