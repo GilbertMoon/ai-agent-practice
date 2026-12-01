@@ -166,3 +166,23 @@ class DashboardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EvaluateSaveTests(unittest.TestCase):
+    def test_save_keeps_result_without_provider_gate(self):
+        # Regression (LIVE run 1): storing a run must not depend on LAB_MODE approvals.
+        import io
+        import contextlib
+        import evaluate
+        from unittest.mock import patch
+        result = {"profile": "improved", "metrics": {}, "items": []}
+        out = io.StringIO()
+        with patch.dict("os.environ", {"LAB_MODE": "LIVE", "ENABLE_PAID_CALLS": "0", "DATABASE_URL": ""}),                 patch("psycopg.connect", side_effect=__import__("psycopg").OperationalError("down")),                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = evaluate.save("a" * 64, result)
+        self.assertEqual(code, 1)
+        self.assertIn('"run_id": null', out.getvalue())
+        saved = sorted(Path(evaluate.__file__).with_name("data").joinpath("results").glob("evaluation-aaaaaaaaaaaa-improved-*.json"))
+        self.assertTrue(saved)
+        for path in saved:
+            path.unlink()
+
