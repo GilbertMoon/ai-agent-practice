@@ -1,13 +1,13 @@
-"""Read-only pgvector search over a single offline processing profile."""
+"""Read-only pgvector search over the active processing profile (offline or approved provider)."""
 import argparse
 import json
 import os
 
-from common import CATEGORIES, db, embed, processing_version, require_offline
+from common import CATEGORIES, db, embed, processing_version, require_mode
 
 
 def search(category, query, top_k=5, candidate_version=None, *, trace_id=None):
-    require_offline()
+    require_mode()
     if category not in CATEGORIES or not isinstance(query, str) or not query.strip() or len(query) > 3000:
         raise ValueError("Invalid category or search query.")
     if type(top_k) is not int or not 1 <= top_k <= 10:

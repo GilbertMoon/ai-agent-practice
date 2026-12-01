@@ -1,6 +1,6 @@
 # Chapter 15 Safety Agent Starter Kit
 
-Windows PowerShell · Python 3.12 · Offline synthetic classroom lab. Do not use the generated documents as safety guidance or work authorization.
+Windows PowerShell · Python 3.12 · Offline synthetic classroom lab with an approval-gated LIVE adapter. Do not use the generated documents or any model output as safety guidance or work authorization.
 
 ## Startup
 
@@ -38,4 +38,44 @@ Run the first two commands in separate terminals. Open `http://127.0.0.1:8000/do
 
 Compare the profiles with the same data and SHA. Baseline searches the first requested category, improved searches all requested categories. Reference coverage requires every expected document/version/page in the union of selected per-tool results, with at most five hits per tool. This measure is distinct from global Hit@5.
 
-OFFLINE is the only approved runnable mode in this kit. REAL_DATA and LIVE are recognized approval gates and fail closed. Actual document ingestion or external transmission, paid calls, and public deployment require separate approval and implementation review. Manual candidate approval remains the course path. Automatic quality-gate activation, production authentication, job queues, external deployment and real safety decisions are outside the local exercise.
+## Modes and approvals
+
+Two settings are independent. `LAB_MODE` decides which model path runs; `LAB_DATA` decides which documents may be processed.
+
+| `LAB_MODE` | Embedding | Answer | Provider calls |
+|---|---|---|---|
+| `OFFLINE` (default) | deterministic hash vectors | deterministic rule agent | none, no client is created |
+| `REAL_DATA` | OpenAI embeddings (`OPENAI_EMBEDDING_MODEL`) | deterministic rule agent | embeddings only |
+| `LIVE` | OpenAI embeddings | `live_agent.py`: Responses API + MCP tool calling | embeddings and responses |
+
+| `LAB_DATA` | Allowed documents |
+|---|---|
+| `synthetic` (default) | generated fixtures only (`https://example.invalid/` sources) |
+| `approved_real` | only `(document_id, sha256)` pairs in `approvals/real-data.json` with the matching flag: `local_processing` to parse and store, `external_embedding` to embed with a provider, `external_llm` to send excerpts to the model. `approvals/real-data.example.json` lists the first nine RAG League documents with every flag `false`. |
+
+`OFFLINE` accepts `synthetic` only. `REAL_DATA` and `LIVE` refuse to start (HTTP 403, `ModeBlocked`) unless all of these exist: `ENABLE_PAID_CALLS=1`, a `LIVE_APPROVAL_ID` that records the PM approval, `OPENAI_API_KEY`, `OPENAI_EMBEDDING_MODEL`, and for `LIVE` also `OPENAI_MODEL`. Model IDs are never hard-coded; whether a model is reachable is confirmed only by an approved call.
+
+Every provider call first reserves the central `live_budget` table in PostgreSQL. All limits start at `0`, so even a fully configured `.env` cannot call a provider until an instructor sets limits after approval. Tokens from each response are added to the same table, and a generation call is refused once the input or output token limit is spent. Provider usage rows are stored with `simulated=false`; OFFLINE rows stay `simulated=true` with their own 1500-call classroom budget.
+
+```powershell
+./.venv/Scripts/python.exe scripts/live_budget.py --show
+./.venv/Scripts/python.exe scripts/live_budget.py --set ingestion_embedding_calls=4 --set query_embedding_calls=8 --set input_tokens=3000
+```
+
+Provider embeddings change the processing version (`PROVIDER:...:openai:<model>:1536`), so OFFLINE vectors are not reused. Run a provider stage in a separate clean checkout so the four v1 fixtures again receive version IDs 1–4 for the checked-in evaluation file.
+
+## LIVE adapter
+
+`agent.run` sends questions to `live_agent.run` only when `LAB_MODE=LIVE`. Per question:
+
+1. The adapter lists the MCP tools over stdio and exposes only `search_fall`, `search_equipment`, `search_management` and `search_accidents` as Responses function tools. The model never sees `trace_id`; the adapter adds it.
+2. Model call 1 (`tool_choice=auto`; `baseline` allows one tool, `improved` up to `LIVE_MAX_TOOL_CALLS`, max 4) chooses searches. Any tool outside the allow-list stops the run before anything executes. Invalid arguments (empty query, `top_k` outside 1–5, unknown keys) are not executed and are reported back to the model.
+3. Allowed calls run over MCP. Excerpts are returned as `untrusted_document_excerpts`; real documents without `external_llm` approval are withheld.
+4. Model call 2 (`tool_choice=none`, JSON schema `answer/abstained/citations`) writes the answer. A tool call at this stage fails the run (`tool_after_final`).
+5. Each citation must equal a retrieved `(document_id, version, page)`, otherwise the run fails (`unsupported_citation`). An answer without citations becomes an abstention.
+
+Both calls use `max_output_tokens=LIVE_MAX_OUTPUT_TOKENS` (default 800), `store=False`, `timeout=LIVE_TIMEOUT_SECONDS` and `max_retries=0`. Only `status=completed` responses with non-empty text are accepted. Failures are stored in the trace with a code such as `api_timeout`, `api_auth`, `model_incomplete_max_output_tokens`, `empty_response`, `search_failed`, `tool_call_limit` or `live_budget_exhausted`, and the API returns HTTP 503 with that code.
+
+`tests/test_live_adapter.py` checks these paths with response fixtures validated by the installed `openai` SDK models. Those tests show the adapter's control flow only; they are not a measurement of a real model. No real provider call has been made with this kit yet.
+
+Actual document ingestion or external transmission, paid calls, and public deployment still require separate approval. Manual candidate approval remains the course path. Automatic quality-gate activation, production authentication, job queues, external deployment and real safety decisions are outside the local exercise.

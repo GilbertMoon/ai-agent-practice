@@ -7,8 +7,8 @@ import uuid
 from psycopg.types.json import Jsonb
 
 from common import (
-    BudgetExceeded, CATEGORIES, ModeBlocked, db, record_usage, require_offline,
-    reserve_usage, usage,
+    BudgetExceeded, CATEGORIES, ModeBlocked, current_mode, db, record_usage, require_mode,
+    require_offline, reserve_usage, usage,
 )
 from mcp_client import search_tools
 
@@ -58,7 +58,14 @@ def _persist(question, result):
 
 
 async def run(question, profile="improved"):
-    require_offline()
+    mode = current_mode()
+    if mode == "LIVE":
+        # Approved model path: Responses API tool calling over the same MCP tools.
+        from live_agent import run as live_run
+        return await live_run(question, profile)
+    # OFFLINE keeps its original guard. REAL_DATA uses provider embeddings for search but
+    # still answers with the deterministic rule below, so no generation call is billed.
+    require_offline() if mode == "OFFLINE" else require_mode()
     if not isinstance(question, str) or not question.strip() or len(question) > 3000:
         raise ValueError("Invalid question")
     if profile not in {"baseline", "improved"}:
@@ -68,13 +75,14 @@ async def run(question, profile="improved"):
     categories = _categories(question)
     planned = categories[:1] if profile == "baseline" else categories
     result = {
-        "trace_id": trace_id, "status": "success", "mode": "OFFLINE", "profile": profile,
+        "trace_id": trace_id, "status": "success", "mode": mode, "profile": profile,
         "answer": _ABSTENTION, "abstained": True, "citations": [], "hits": [], "steps": [],
         "input_tokens": 0, "output_tokens": 0, "tokens": 0,
     }
     if planned:
         # Reserve one deterministic generation operation. No provider client exists on this path.
-        await asyncio.to_thread(reserve_usage, "llm_generation_calls", trace_id)
+        if mode == "OFFLINE":
+            await asyncio.to_thread(reserve_usage, "llm_generation_calls", trace_id)
         try:
             hits = await search_tools(planned, question, trace_id)
             result["hits"] = hits

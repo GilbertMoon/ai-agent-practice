@@ -73,7 +73,11 @@ def agent_tab():
     else:
         st.success(result.get("answer", ""))
     trace = result.get("trace_id")
-    st.caption(f"Trace: {trace} · {result.get('latency_ms', '미측정')}ms · 외부 모델 호출 0회")
+    calls = (result.get("usage") or {}).get("llm_generation_calls", 0) if result.get("mode") == "LIVE" else 0
+    st.caption(f"Trace: {trace} · {result.get('latency_ms', '미측정')}ms · 모드 {result.get('mode', 'OFFLINE')} · "
+               f"외부 모델 호출 {calls}회 · 토큰 {result.get('input_tokens', 0)}/{result.get('output_tokens', 0)}")
+    if result.get("error"):
+        st.caption(f"오류 분류: {result['error']}")
     st.dataframe(result.get("citations", []))
     with st.expander("검색 근거 및 MCP 호출"):
         st.json(result.get("hits", []))
@@ -169,7 +173,9 @@ def evaluation_tab():
 def main():
     st.set_page_config(page_title="Safety Agent Lab", layout="wide")
     st.title("산업안전 AI Agent (교육용)")
-    st.caption("OFFLINE · 가상 교육용 PDF · 실제 산업안전 판단 및 작업 허가 용도로 사용할 수 없습니다.")
+    mode = os.getenv("LAB_MODE", "OFFLINE").strip().upper()
+    data = os.getenv("LAB_DATA", "synthetic").strip().lower()
+    st.caption(f"{mode} · 데이터 {data} · 실제 산업안전 판단 및 작업 허가 용도로 사용할 수 없습니다.")
     tabs = st.tabs(["AI Agent", "DataOps", "LLMOps"])
     for tab, render in zip(tabs, (agent_tab, data_tab, evaluation_tab), strict=True):
         with tab:

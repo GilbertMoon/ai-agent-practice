@@ -9,13 +9,18 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from common import CATEGORIES, require_offline
+from common import CATEGORIES, is_live_provider, require_mode
 
 SERVER = Path(__file__).with_name("mcp_server.py").resolve()
 PASSTHROUGH = (
     "READ_DATABASE_URL", "LAB_MODE", "LAB_PROCESSING_PROFILE", "LAB_CHUNK_SIZE",
     "LAB_CHUNK_OVERLAP", "LAB_EMBEDDING_MODEL", "LAB_MIN_SCORE", "LAB_DATA_DIR",
-    "LAB_MAX_QUERY_CALLS",
+    "LAB_MAX_QUERY_CALLS", "LAB_DATA", "LAB_DATA_APPROVAL_FILE",
+)
+# Provider settings reach the MCP subprocess only in approved provider modes.
+PROVIDER_PASSTHROUGH = (
+    "ENABLE_PAID_CALLS", "LIVE_APPROVAL_ID", "OPENAI_API_KEY", "OPENAI_EMBEDDING_MODEL",
+    "OPENAI_MODEL", "LIVE_TIMEOUT_SECONDS",
 )
 
 
@@ -24,8 +29,9 @@ class ToolFailure(RuntimeError):
 
 
 def server():
-    require_offline()
-    env = {key: os.environ[key] for key in PASSTHROUGH if key in os.environ}
+    require_mode()
+    names = PASSTHROUGH + (PROVIDER_PASSTHROUGH if is_live_provider() else ())
+    env = {key: os.environ[key] for key in names if key in os.environ}
     env["PYTHONUTF8"] = "1"
     return StdioServerParameters(
         command=sys.executable, args=[str(SERVER)], cwd=str(SERVER.parent), env=env

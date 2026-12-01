@@ -1,4 +1,4 @@
-"""Ingest synthetic lab PDFs and manage validated database version pointers."""
+"""Ingest synthetic (or separately approved) lab PDFs and manage validated version pointers."""
 import argparse
 import hashlib
 import json
@@ -14,7 +14,8 @@ from psycopg.types.json import Jsonb
 
 from common import (
     CATEGORIES, FIXTURE_SUBJECT, Conflict, Missing, data_root, db, embed,
-    processing_version, profile, record_usage, require_offline,
+    data_source, is_live_provider, processing_version, profile, record_usage,
+    require_data_permission, require_mode,
 )
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -40,14 +41,16 @@ def check_deadline(deadline):
         raise TimeoutError("Offline processing exceeded its time limit.")
 
 
-def parse_pdf(raw, deadline=None):
+def parse_pdf(raw, deadline=None, *, synthetic=True):
     if deadline is None:
         deadline = time.monotonic() + TIME_LIMIT
     try:
         with pymupdf.open(stream=raw, filetype="pdf") as document:
             if not 1 <= len(document) <= MAX_PAGES:
                 raise ValueError("PDF page limit exceeded.")
-            if document.needs_pass or document.metadata.get("subject") != FIXTURE_SUBJECT:
+            if document.needs_pass:
+                raise ValueError("Encrypted PDFs are not accepted.")
+            if synthetic and document.metadata.get("subject") != FIXTURE_SUBJECT:
                 raise ValueError("Only generated synthetic PDFs are accepted in OFFLINE mode.")
             pages = []
             for page in document:
@@ -112,15 +115,20 @@ def lock_document(connection, doc):
 
 
 def ingest(doc, category, title, url, path, expected_sha, activate=True):
-    require_offline()
+    require_mode()
+    synthetic = data_source() == "synthetic"
     deadline = time.monotonic() + TIME_LIMIT
     trace_id = uuid4().hex
     calls = 0
     try:
         if category not in CATEGORIES or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", doc):
             raise ValueError("Invalid document ID or category.")
-        if not title.strip() or not url.startswith(("fixture://", "https://example.invalid/")):
+        if not title.strip():
+            raise ValueError("A document title is required.")
+        if synthetic and not url.startswith(("fixture://", "https://example.invalid/")):
             raise ValueError("Use a title and synthetic document source identifier.")
+        if not synthetic and not url.startswith("https://"):
+            raise ValueError("Approved real documents need their official https source URL.")
         if not re.fullmatch(r"[0-9a-fA-F]{64}", expected_sha):
             raise ValueError("A SHA-256 value is required.")
         root = data_root()
@@ -128,6 +136,10 @@ def ingest(doc, category, title, url, path, expected_sha, activate=True):
         digest = hashlib.sha256(raw).hexdigest()
         if digest != expected_sha.lower():
             raise ValueError("SHA mismatch.")
+        # Separate approvals: storing/parsing a real document, and sending its text out.
+        require_data_permission(doc, digest, "local_processing")
+        if is_live_provider():
+            require_data_permission(doc, digest, "external_embedding")
         processing = processing_version()
         size, overlap, _model = profile()
         with db() as connection:
@@ -145,7 +157,7 @@ def ingest(doc, category, title, url, path, expected_sha, activate=True):
             if found:
                 detail = {"status": "SKIPPED", "version": found["id"], "trace_id": trace_id, "embedding_calls": 0}
             else:
-                pages = parse_pdf(raw, deadline)
+                pages = parse_pdf(raw, deadline, synthetic=synthetic)
                 chunks = chunk_pages(pages, size, overlap, deadline)
                 dest = root / "raw" / (digest + ".pdf")
                 if not existing:

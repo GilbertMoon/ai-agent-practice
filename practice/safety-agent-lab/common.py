@@ -1,5 +1,12 @@
-"""Offline configuration, deterministic vectors and persistent lab telemetry."""
+"""Mode gates, deterministic or approved provider vectors, and persistent lab telemetry.
+
+OFFLINE is the default and never creates a provider client. REAL_DATA (provider
+embeddings) and LIVE (provider embeddings + Responses API agent) run only when the
+model approval flags, an API key, model IDs and a non-zero database budget all exist.
+Whether real documents may be processed is a separate approval (LAB_DATA).
+"""
 import hashlib
+import json
 import math
 import os
 import re
@@ -17,6 +24,10 @@ VECTOR_SIZE = 1536
 CALL_KINDS = ("ingestion_embedding_calls", "query_embedding_calls", "llm_generation_calls")
 USAGE_KINDS = CALL_KINDS + ("failed_calls", "retry_calls", "input_tokens", "output_tokens")
 EMBEDDING_MODELS = ("hash-v1", "hash-v2")
+MODES = ("OFFLINE", "REAL_DATA", "LIVE")
+DATA_SOURCES = ("synthetic", "approved_real")
+DATA_PERMISSIONS = ("local_processing", "external_embedding", "external_llm")
+APPROVAL_ID = re.compile(r"[A-Za-z0-9._-]{3,64}")
 
 
 class ModeBlocked(RuntimeError):
@@ -39,13 +50,83 @@ def current_mode():
     return os.getenv("LAB_MODE", "OFFLINE").strip().upper()
 
 
+def data_source():
+    return os.getenv("LAB_DATA", "synthetic").strip().lower()
+
+
 def require_offline():
     if current_mode() != "OFFLINE":
         raise ModeBlocked("REAL_DATA and LIVE require separate data, transfer and model approvals.")
 
 
+def is_live_provider():
+    return current_mode() in ("REAL_DATA", "LIVE")
+
+
+def require_model_approval(mode=None):
+    """Model approval only: flags, approval ID, key and model IDs. No network access."""
+    mode = mode or current_mode()
+    if os.getenv("ENABLE_PAID_CALLS", "0").strip() != "1":
+        raise ModeBlocked("Paid provider calls are disabled (ENABLE_PAID_CALLS=1 required after approval).")
+    if not APPROVAL_ID.fullmatch(os.getenv("LIVE_APPROVAL_ID", "").strip()):
+        raise ModeBlocked("LIVE_APPROVAL_ID must record the PM approval reference.")
+    if not os.getenv("OPENAI_API_KEY", "").strip():
+        raise ModeBlocked("OPENAI_API_KEY is not configured.")
+    if not os.getenv("OPENAI_EMBEDDING_MODEL", "").strip():
+        raise ModeBlocked("OPENAI_EMBEDDING_MODEL is not configured.")
+    if mode == "LIVE" and not os.getenv("OPENAI_MODEL", "").strip():
+        raise ModeBlocked("OPENAI_MODEL is not configured.")
+
+
+def data_approvals():
+    """Return {(document_id, sha256): permissions} from the approved-data file."""
+    path = Path(os.getenv("LAB_DATA_APPROVAL_FILE", "approvals/real-data.json"))
+    if not path.is_absolute():
+        path = Path(__file__).resolve().parent / path
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise ModeBlocked("Real-data approval file is missing or unreadable.") from None
+    if not isinstance(payload, dict) or not APPROVAL_ID.fullmatch(str(payload.get("approval_id", ""))):
+        raise ModeBlocked("Real-data approval file needs an approval_id.")
+    approvals = {}
+    for row in payload.get("documents", []):
+        if not isinstance(row, dict) or not re.fullmatch(r"[0-9a-f]{64}", str(row.get("sha256", ""))):
+            raise ModeBlocked("Each approved document needs a lowercase SHA-256.")
+        approvals[(str(row.get("document_id")), row["sha256"])] = {
+            key: row.get(key) is True for key in DATA_PERMISSIONS
+        }
+    return approvals
+
+
+def require_data_permission(document_id, sha256, permission):
+    """Synthetic fixtures need no document approval; real documents need an explicit flag."""
+    if permission not in DATA_PERMISSIONS:
+        raise ValueError("Unknown data permission.")
+    if data_source() == "synthetic":
+        return
+    if not data_approvals().get((document_id, str(sha256).lower()), {}).get(permission):
+        raise ModeBlocked(f"Document {document_id} is not approved for {permission}.")
+
+
+def require_mode():
+    """Gate for every DB, search and provider path. OFFLINE behaviour is unchanged."""
+    mode = current_mode()
+    source = data_source()
+    if mode not in MODES or source not in DATA_SOURCES:
+        raise ModeBlocked("Unknown lab mode or data source.")
+    if mode == "OFFLINE":
+        if source != "synthetic":
+            raise ModeBlocked("OFFLINE accepts generated synthetic documents only.")
+        return mode
+    require_model_approval(mode)
+    if source == "approved_real":
+        data_approvals()
+    return mode
+
+
 def db(readonly=False):
-    require_offline()
+    require_mode()
     key = "READ_DATABASE_URL" if readonly else "DATABASE_URL"
     conn = psycopg.connect(
         os.environ[key], row_factory=dict_row, connect_timeout=5,
@@ -62,9 +143,14 @@ def db(readonly=False):
 def profile():
     size = int(os.getenv("LAB_CHUNK_SIZE", "700"))
     overlap = int(os.getenv("LAB_CHUNK_OVERLAP", "100"))
-    model = os.getenv("LAB_EMBEDDING_MODEL", EMBEDDING_MODELS[0])
     if not 100 <= size <= 2000 or not 0 <= overlap < size:
         raise ValueError("Invalid chunk size or overlap.")
+    if is_live_provider():
+        model = os.getenv("OPENAI_EMBEDDING_MODEL", "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", model):
+            raise ValueError("Invalid provider embedding model ID.")
+        return size, overlap, "openai:" + model
+    model = os.getenv("LAB_EMBEDDING_MODEL", EMBEDDING_MODELS[0])
     if model not in EMBEDDING_MODELS:
         raise ValueError("Unsupported offline embedding model.")
     return size, overlap, model
@@ -72,7 +158,8 @@ def profile():
 
 def processing_version():
     size, overlap, model = profile()
-    return f"OFFLINE:page-char-v2:{size}:{overlap}:{model}:{VECTOR_SIZE}"
+    prefix = "OFFLINE" if current_mode() == "OFFLINE" else "PROVIDER"
+    return f"{prefix}:page-char-v2:{size}:{overlap}:{model}:{VECTOR_SIZE}"
 
 
 def data_root():
@@ -81,25 +168,33 @@ def data_root():
 
 
 def reserve_usage(category, trace_id=None):
-    require_offline()
+    """Reserve one call. OFFLINE uses lab_budget; provider modes use live_budget (default 0)."""
+    require_mode()
     if category not in CALL_KINDS:
         raise ValueError("Unknown call type.")
     readonly = category == "query_embedding_calls"
+    live = is_live_provider()
     with db(readonly=readonly) as conn:
         if readonly:
-            row = conn.execute("SELECT reserve_safety_query(%s) AS reserved", (trace_id,)).fetchone()
+            function = "reserve_live_query" if live else "reserve_safety_query"
+            row = conn.execute(f"SELECT {function}(%s) AS reserved", (trace_id,)).fetchone()
         else:
-            row = conn.execute("SELECT reserve_safety_call(%s,%s) AS reserved", (category, trace_id)).fetchone()
+            function = "reserve_live_call" if live else "reserve_safety_call"
+            row = conn.execute(f"SELECT {function}(%s,%s) AS reserved", (category, trace_id)).fetchone()
     if not row["reserved"]:
-        raise BudgetExceeded("Offline team request budget exhausted.")
+        raise BudgetExceeded("Team request budget exhausted." if live else "Offline team request budget exhausted.")
 
 
-def record_usage(category, trace_id=None, amount=1):
-    require_offline()
+def record_usage(category, trace_id=None, amount=1, *, readonly=False):
+    require_mode()
     if category not in USAGE_KINDS or category in CALL_KINDS or type(amount) is not int or amount < 0:
         raise ValueError("Invalid usage record.")
-    with db() as conn:
-        conn.execute("INSERT INTO lab_usage(kind,trace_id,amount) VALUES(%s,%s,%s)", (category, trace_id, amount))
+    with db(readonly=readonly) as conn:
+        if is_live_provider():
+            function = "record_live_query_usage" if readonly else "record_live_usage"
+            conn.execute(f"SELECT {function}(%s,%s,%s)", (category, trace_id, amount))
+        else:
+            conn.execute("INSERT INTO lab_usage(kind,trace_id,amount) VALUES(%s,%s,%s)", (category, trace_id, amount))
 
 
 def usage(trace_id=None):
@@ -127,10 +222,52 @@ def offline_vector(text, model):
     return [value / norm for value in vector]
 
 
+def provider_timeout():
+    try:
+        seconds = float(os.getenv("LIVE_TIMEOUT_SECONDS", "30"))
+    except ValueError:
+        raise ValueError("LIVE_TIMEOUT_SECONDS must be a number.") from None
+    if not 5 <= seconds <= 120:
+        raise ValueError("LIVE_TIMEOUT_SECONDS must be between 5 and 120.")
+    return seconds
+
+
+def openai_client():
+    """The only place a provider client is created. Never called in OFFLINE."""
+    if not is_live_provider():
+        raise ModeBlocked("Provider clients are unavailable in OFFLINE mode.")
+    require_model_approval()
+    from openai import OpenAI
+    return OpenAI(api_key=os.environ["OPENAI_API_KEY"], timeout=provider_timeout(), max_retries=0)
+
+
+def provider_vectors(texts, category, trace_id):
+    """Approved embeddings: reserve first, never retry, validate count and dimension."""
+    readonly = category == "query_embedding_calls"
+    reserve_usage(category, trace_id)
+    model = os.environ["OPENAI_EMBEDDING_MODEL"].strip()
+    try:
+        response = openai_client().embeddings.create(model=model, input=list(texts))
+    except Exception:
+        record_usage("failed_calls", trace_id, readonly=readonly)
+        raise
+    tokens = getattr(getattr(response, "usage", None), "prompt_tokens", None)
+    if type(tokens) is int and tokens >= 0:
+        record_usage("input_tokens", trace_id, tokens, readonly=readonly)
+    rows = sorted(response.data, key=lambda item: item.index)
+    vectors = [list(item.embedding) for item in rows]
+    if len(vectors) != len(texts) or any(len(vector) != VECTOR_SIZE for vector in vectors):
+        record_usage("failed_calls", trace_id, readonly=readonly)
+        raise RuntimeError("Provider embedding count or dimension mismatch.")
+    return vectors
+
+
 def embed(texts, category="ingestion_embedding_calls", trace_id=None):
-    require_offline()
+    require_mode()
     if not 1 <= len(texts) <= 32:
         raise ValueError("Embedding batch must contain 1–32 items.")
+    if is_live_provider():
+        return provider_vectors(texts, category, trace_id)
     reserve_usage(category, trace_id)
     model = profile()[2]
     return [offline_vector(text, model) for text in texts]

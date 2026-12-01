@@ -7,12 +7,13 @@ from pydantic import BaseModel, Field, StringConstraints
 import psycopg
 
 from agent import run
-from common import BudgetExceeded, Conflict, Missing, ModeBlocked, db, require_offline, usage
+from common import BudgetExceeded, Conflict, Missing, ModeBlocked, db, require_mode, usage
 from pipeline import activate_version, deactivate, ingest
 
 app = FastAPI(
     title="Safety Agent Lab",
-    description="Local classroom lab. OFFLINE output is deterministic and cannot be used as safety guidance.",
+    description=("Local classroom lab. OFFLINE output is deterministic. REAL_DATA/LIVE run only after "
+                 "separate data and model approvals. No output can be used as safety guidance."),
 )
 Identifier = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
 TraceId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
@@ -87,13 +88,13 @@ def health():
 
 @app.get("/ready", responses={403: ERRORS[403], 503: ERRORS[503]})
 def ready():
-    require_offline()
+    mode = require_mode()
     try:
         with db() as connection:
             connection.execute("SELECT 1 FROM documents LIMIT 1")
     except Exception:
         raise HTTPException(503, "Local database is unavailable.") from None
-    return {"status": "db_ready", "mode": "OFFLINE"}
+    return {"status": "db_ready", "mode": mode}
 
 
 @app.post("/agent/run", responses={code: ERRORS[code] for code in (403, 422, 429, 503)})
@@ -102,8 +103,9 @@ async def agent(q: Question):
     if result["status"] == "failed":
         return JSONResponse(
             status_code=503,
-            content={"status": "failed", "detail": "Local search failed.",
-                     "trace_id": result["trace_id"], "mode": "OFFLINE"},
+            content={"status": "failed", "detail": "Agent run failed.",
+                     "error": result.get("error", "search_failed"),
+                     "trace_id": result["trace_id"], "mode": result["mode"]},
         )
     return result
 
@@ -168,7 +170,11 @@ def evaluations():
 
 @app.get("/usage")
 def usage_totals():
-    return {"mode": "OFFLINE", "billing": "not billed", "usage": usage()}
+    mode = require_mode()
+    with db() as connection:
+        budget = connection.execute("SELECT kind,max_amount,used_amount FROM live_budget ORDER BY kind").fetchall()
+    billing = "not billed" if mode == "OFFLINE" else "provider usage recorded; confirm cost on the provider usage dashboard"
+    return {"mode": mode, "billing": billing, "usage": usage(), "live_budget": budget}
 
 
 @app.post("/feedback", responses={404: ERRORS[404]})

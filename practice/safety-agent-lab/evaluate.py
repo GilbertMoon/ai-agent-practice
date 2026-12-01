@@ -1,4 +1,4 @@
-"""Run a reproducible OFFLINE evaluation against the localhost lab API."""
+"""Run a reproducible evaluation against the localhost lab API (OFFLINE or approved LIVE)."""
 import argparse
 import hashlib
 import json
@@ -60,7 +60,7 @@ class Dataset(BaseModel):
 
 class AgentResult(BaseModel):
     model_config = ConfigDict(strict=True)
-    mode: Literal["OFFLINE"]
+    mode: Literal["OFFLINE", "REAL_DATA", "LIVE"]
     status: Literal["success", "failed"]
     answer: str
     abstained: bool
@@ -116,7 +116,7 @@ def _evaluate_question(question, profile, post):
                trace_id=None, answer=None, citations=[], retrieved_evidence=[], correct=False,
                evidence_correct=False, retrieval_evidence_covered=False,
                abstention_correct=False, false_answer=False, input_tokens=None,
-               output_tokens=None, latency_ms=None, agent_latency_ms=None, error=None)
+               output_tokens=None, latency_ms=None, agent_latency_ms=None, agent_mode=None, error=None)
     try:
         response = AgentResult.model_validate(post(question.question, profile))
     except requests.Timeout:
@@ -139,7 +139,7 @@ def _evaluate_question(question, profile, post):
     except requests.RequestException:
         row["error"] = "transport_error"
     else:
-        row.update(trace_id=response.trace_id, answer=response.answer,
+        row.update(trace_id=response.trace_id, answer=response.answer, agent_mode=response.mode,
                    citations=[item.model_dump() for item in response.citations],
                    retrieved_evidence=[item.model_dump() for item in response.hits],
                    input_tokens=response.input_tokens, output_tokens=response.output_tokens,
@@ -161,7 +161,9 @@ def _evaluate_question(question, profile, post):
 
 def evaluate(dataset: Dataset, digest: str, profile: str, post) -> dict:
     items = [_evaluate_question(question, profile, post) for question in dataset.questions]
+    modes = sorted({row["agent_mode"] for row in items if row.get("agent_mode")})
     return {
+        "agent_mode": modes[0] if len(modes) == 1 else ("mixed" if modes else None),
         "dataset_id": dataset.dataset_id, "dataset_version": dataset.dataset_version,
         "dataset_sha256": digest, "data_type": dataset.data_type, "profile": profile,
         "review_method": "offline_exact_normalized_synthetic", "items": items,

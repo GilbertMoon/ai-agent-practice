@@ -97,9 +97,95 @@ SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 AS $$ SELECT public.reserve_safety_call('query_embedding_calls', call_trace) $$;
 
+-- Provider (REAL_DATA/LIVE) usage is billable, so it is recorded with simulated=false
+-- against a separate budget whose limits start at 0. Only an instructor sets them
+-- (scripts/live_budget.py) after the PM approves call and token limits.
+ALTER TABLE lab_usage DROP CONSTRAINT IF EXISTS lab_usage_simulated_check;
+CREATE TABLE IF NOT EXISTS live_budget (
+  kind text PRIMARY KEY CHECK(kind IN (
+    'ingestion_embedding_calls','query_embedding_calls','llm_generation_calls',
+    'input_tokens','output_tokens'
+  )),
+  max_amount bigint NOT NULL DEFAULT 0 CHECK(max_amount>=0),
+  used_amount bigint NOT NULL DEFAULT 0 CHECK(used_amount>=0)
+);
+INSERT INTO live_budget(kind) VALUES
+  ('ingestion_embedding_calls'),('query_embedding_calls'),('llm_generation_calls'),
+  ('input_tokens'),('output_tokens')
+ON CONFLICT DO NOTHING;
+
+CREATE OR REPLACE FUNCTION reserve_live_call(call_kind text, call_trace text)
+RETURNS boolean
+LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+  IF call_kind NOT IN ('ingestion_embedding_calls','query_embedding_calls','llm_generation_calls') THEN
+    RAISE EXCEPTION 'Invalid call type';
+  END IF;
+  -- A call is refused once a token budget it consumes is spent.
+  IF EXISTS (
+    SELECT 1 FROM public.live_budget
+    WHERE used_amount >= max_amount
+      AND (kind = 'input_tokens' OR (kind = 'output_tokens' AND call_kind = 'llm_generation_calls'))
+  ) THEN
+    RETURN false;
+  END IF;
+  UPDATE public.live_budget SET used_amount=used_amount+1
+   WHERE kind=call_kind AND used_amount<max_amount;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  INSERT INTO public.lab_usage(kind,trace_id,amount,simulated) VALUES(call_kind, call_trace, 1, false);
+  RETURN true;
+END $$;
+
+CREATE OR REPLACE FUNCTION record_live_usage(usage_kind text, usage_trace text, usage_amount bigint)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+  IF usage_kind NOT IN ('failed_calls','retry_calls','input_tokens','output_tokens')
+     OR usage_amount < 0 OR usage_amount > 1000000 THEN
+    RAISE EXCEPTION 'Invalid live usage record';
+  END IF;
+  IF usage_kind IN ('input_tokens','output_tokens') THEN
+    UPDATE public.live_budget SET used_amount=used_amount+usage_amount WHERE kind=usage_kind;
+  END IF;
+  INSERT INTO public.lab_usage(kind,trace_id,amount,simulated) VALUES(usage_kind, usage_trace, usage_amount, false);
+END $$;
+
+-- The read-only MCP account may reserve query embeddings and record their usage only.
+CREATE OR REPLACE FUNCTION reserve_live_query(call_trace text)
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$ SELECT public.reserve_live_call('query_embedding_calls', call_trace) $$;
+
+CREATE OR REPLACE FUNCTION record_live_query_usage(usage_kind text, usage_trace text, usage_amount bigint)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+  IF usage_kind NOT IN ('failed_calls','input_tokens') THEN
+    RAISE EXCEPTION 'Invalid query usage record';
+  END IF;
+  PERFORM public.record_live_usage(usage_kind, usage_trace, usage_amount);
+END $$;
+
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON FUNCTION reserve_safety_call(text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION reserve_safety_query(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION reserve_live_call(text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION record_live_usage(text,text,bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION reserve_live_query(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION record_live_query_usage(text,text,bigint) FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO safety_reader;
 GRANT SELECT ON documents,versions,pages,chunks TO safety_reader;
 GRANT EXECUTE ON FUNCTION reserve_safety_query(text) TO safety_reader;
+GRANT EXECUTE ON FUNCTION reserve_live_query(text) TO safety_reader;
+GRANT EXECUTE ON FUNCTION record_live_query_usage(text,text,bigint) TO safety_reader;
