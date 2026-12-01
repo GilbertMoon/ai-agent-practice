@@ -206,13 +206,31 @@ def main():
             return response.json()
 
         result = evaluate(dataset, digest, args.profile, post)
-    from common import db
+    return save(digest, result)
+
+
+def save(digest, result):
+    """Store the run. The evaluator never calls a provider, so it uses the writer DB directly
+    instead of the provider approval gate; results are kept in a file even if storing fails."""
+    import os
+
+    import psycopg
+    from dotenv import load_dotenv
     from psycopg.types.json import Jsonb
 
-    with db() as conn:
-        saved = conn.execute("INSERT INTO evaluation_runs(dataset_sha,result) VALUES(%s,%s) RETURNING id",
-                             (digest, Jsonb(result))).fetchone()
-    print(json.dumps({"run_id": saved["id"], **result}, ensure_ascii=False, indent=2))
+    backup = Path(__file__).with_name("data") / "results" / f"evaluation-{digest[:12]}-{result['profile']}-{int(time.time())}.json"
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    backup.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    load_dotenv(Path(__file__).with_name(".env"))
+    try:
+        with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=5) as conn:
+            run_id = conn.execute("INSERT INTO evaluation_runs(dataset_sha,result) VALUES(%s,%s) RETURNING id",
+                                  (digest, Jsonb(result))).fetchone()[0]
+    except (KeyError, psycopg.Error):
+        print(f"evaluation not stored in DB; result kept at {backup}", file=sys.stderr)
+        print(json.dumps({"run_id": None, **result}, ensure_ascii=False, indent=2))
+        return 1
+    print(json.dumps({"run_id": run_id, **result}, ensure_ascii=False, indent=2))
     return 0
 
 
