@@ -1,5 +1,5 @@
 """Create/stop only the DB resources owned by this checkout."""
-import hashlib, json, secrets, socket, subprocess, sys
+import hashlib, json, os, secrets, socket, subprocess, sys
 from pathlib import Path
 from urllib.parse import urlsplit
 from dotenv import dotenv_values
@@ -48,7 +48,8 @@ def setup(backend, bin_path):
     if (writer.hostname, writer.port, writer.path, writer.username) != ("127.0.0.1",PORT,"/safety","safety_writer") or (reader.hostname,reader.port,reader.path,reader.username)!=("127.0.0.1",PORT,"/safety","safety_reader"):
         raise RuntimeError("Setup accepts only this lab's local DB endpoints")
     if backend == "Docker":
-        run(["docker","compose","-p",PROJECT,"up","-d","--wait"])
+        docker_env = {**os.environ, "POSTGRES_PASSWORD": cfg["DB_PASSWORD"]}
+        run(["docker","compose","-p",PROJECT,"up","-d","--wait"], env=docker_env)
     else:
         pg = Path(meta["pg_bin"])
         extension = pg.parent/"share/extension/vector.control"
