@@ -68,8 +68,14 @@ def setup(backend, bin_path):
         if status.returncode != 0:
             with socket.socket() as s:
                 s.bind(("127.0.0.1",PORT))
-            run([pg/"pg_ctl.exe","-D",CLUSTER,"-l",STATE/"postgres.log",
-                 "-o",f"-h 127.0.0.1 -p {PORT}","-w","start"])
+            # The server inherits pg_ctl's handles. Detach them so a piped or logged setup
+            # (for example `| Tee-Object`) does not wait forever; details go to postgres.log.
+            try:
+                run([pg/"pg_ctl.exe","-D",CLUSTER,"-l",STATE/"postgres.log",
+                     "-o",f"-h 127.0.0.1 -p {PORT}","-w","start"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except subprocess.CalledProcessError:
+                raise RuntimeError(f"PostgreSQL did not start; see {STATE/'postgres.log'}") from None
         with psycopg.connect(dsn.rsplit("/",1)[0]+"/postgres",autocommit=True) as c:
             if not c.execute("SELECT 1 FROM pg_database WHERE datname='safety'").fetchone():
                 c.execute("CREATE DATABASE safety")
