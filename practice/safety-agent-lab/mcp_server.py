@@ -1,6 +1,11 @@
 """Expose only the four classroom search tools over MCP stdio."""
 from typing import Annotated
 
+# Windows: importing an extension module for the first time inside a tool call (worker
+# thread) while the stdio reader is blocked on the pipe can hang. The OpenAI SDK imports
+# numpy lazily to decode embeddings, so load the provider-path modules before serving.
+import numpy  # noqa: F401
+import openai  # noqa: F401
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 from retrieval import search

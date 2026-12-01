@@ -349,6 +349,17 @@ class ApprovalGuardTests(unittest.TestCase):
             attempt("REAL_DATA", local_processing=True, external_embedding=False)
 
 
+class McpServerStartupTests(unittest.TestCase):
+    def test_provider_extensions_are_loaded_before_serving(self):
+        # Regression: a first numpy import inside an MCP tool call hung on Windows (Stage A).
+        import subprocess
+        import sys
+        code = "import sys, mcp_server; print('numpy' in sys.modules and 'openai' in sys.modules)"
+        out = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parents[1],
+                             capture_output=True, text=True, timeout=120, env={**os.environ, "LAB_MODE": "OFFLINE"})
+        self.assertEqual(out.stdout.strip(), "True", out.stderr[-500:])
+
+
 class ProviderEmbeddingTests(unittest.TestCase):
     def embedding(self, dims, count=1):
         return CreateEmbeddingResponse.model_validate({
