@@ -1,0 +1,14 @@
+param([ValidateSet('Local','Docker')][string]$Backend='Local',[string]$PgBin='C:/Program Files/PostgreSQL/18/bin')
+$ErrorActionPreference='Stop'
+$env:PYTHONUTF8='1'
+Push-Location (Split-Path $PSScriptRoot -Parent)
+try {
+ if(!(Test-Path .venv/Scripts/python.exe)){py -3.12 -m venv .venv; if($LASTEXITCODE){throw 'venv creation failed'}}
+ $python='.venv/Scripts/python.exe'
+ & $python -m pip install -r requirements-lock.txt
+ if($LASTEXITCODE){throw 'dependency installation failed'}
+ & $python scripts/bootstrap.py $Backend $PgBin
+ if($LASTEXITCODE){throw 'database setup failed'}
+ & $python scripts/generate_fixture.py
+ if($LASTEXITCODE){throw 'fixture creation failed'}
+} finally {Pop-Location}
