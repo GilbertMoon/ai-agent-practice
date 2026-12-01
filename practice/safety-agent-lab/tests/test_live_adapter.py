@@ -360,17 +360,33 @@ class ProviderEmbeddingTests(unittest.TestCase):
     def test_embedding_response_is_reserved_validated_and_metered(self):
         client = MagicMock()
         client.embeddings.create.return_value = self.embedding(common.VECTOR_SIZE, 2)
-        with patch.dict(os.environ, dict(APPROVED_ENV, LAB_MODE="REAL_DATA")), \
-                patch.object(common, "openai_client", return_value=client), \
-                patch.object(common, "reserve_usage") as reserve, patch.object(common, "record_usage") as record:
-            vectors = common.embed(["a", "b"], "query_embedding_calls", "f" * 32)
+        with patch.dict(os.environ, dict(APPROVED_ENV, LAB_MODE="REAL_DATA")),                 patch.object(common, "openai_client", return_value=client),                 patch.object(common, "reserve_usage") as reserve, patch.object(common, "record_usage"),                 patch.object(common, "_reserve_tokens", return_value=41) as tokens,                 patch.object(common, "_settle_tokens") as settle:
+            vectors = common.embed(["ab", "한국"], "query_embedding_calls", "f" * 32)
             self.assertEqual(len(vectors), 2)
             reserve.assert_called_once_with("query_embedding_calls", "f" * 32)
-            record.assert_called_once_with("input_tokens", "f" * 32, 7, readonly=True)
+            # Upper bound = UTF-8 bytes (2 + 6), reserved before the request is sent.
+            tokens.assert_called_once_with("f" * 32, 8, readonly=True)
+            settle.assert_called_once_with(41, 7, readonly=True)
             self.assertTrue(common.processing_version().startswith("PROVIDER:page-char-v2:700:100:openai:embedding-test"))
             client.embeddings.create.return_value = self.embedding(3)
             with self.assertRaises(RuntimeError):
                 common.embed(["a"], "query_embedding_calls", "f" * 32)
+
+    def test_token_reservation_failure_blocks_request(self):
+        client = MagicMock()
+        with patch.dict(os.environ, dict(APPROVED_ENV, LAB_MODE="REAL_DATA")),                 patch.object(common, "openai_client", return_value=client),                 patch.object(common, "reserve_usage"), patch.object(common, "_reserve_tokens", return_value=None):
+            with self.assertRaises(common.BudgetExceeded):
+                common.embed(["Lab code"], "query_embedding_calls", "f" * 32)
+        client.embeddings.create.assert_not_called()
+
+    def test_provider_error_releases_token_reservation(self):
+        client = MagicMock()
+        client.embeddings.create.side_effect = openai.APITimeoutError(request=REQUEST)
+        with patch.dict(os.environ, dict(APPROVED_ENV, LAB_MODE="REAL_DATA")),                 patch.object(common, "openai_client", return_value=client),                 patch.object(common, "reserve_usage"), patch.object(common, "record_usage") as record,                 patch.object(common, "_reserve_tokens", return_value=5), patch.object(common, "_settle_tokens") as settle:
+            with self.assertRaises(openai.APITimeoutError):
+                common.embed(["Lab code"], "ingestion_embedding_calls", "f" * 32)
+        settle.assert_called_once_with(5, 0, readonly=False)
+        record.assert_called_once_with("failed_calls", "f" * 32, readonly=False)
 
 
 @unittest.skipUnless(os.getenv("SAFETY_TEST_DB") == "1", "isolated starter DB explicitly required")
@@ -390,6 +406,7 @@ class LiveBudgetDatabaseTests(unittest.TestCase):
             self.writer.execute("UPDATE live_budget SET max_amount=%s,used_amount=%s WHERE kind=%s",
                                 (row["max_amount"], row["used_amount"], row["kind"]))
         self.writer.execute("DELETE FROM lab_usage WHERE trace_id='live-budget-test'")
+        self.writer.execute("DELETE FROM live_token_reservations WHERE trace_id='live-budget-test'")
 
     def reserve(self, kind):
         return self.writer.execute("SELECT reserve_live_call(%s,'live-budget-test') AS ok", (kind,)).fetchone()["ok"]
@@ -406,6 +423,26 @@ class LiveBudgetDatabaseTests(unittest.TestCase):
         rows = self.writer.execute(
             "SELECT DISTINCT simulated FROM lab_usage WHERE trace_id='live-budget-test'").fetchall()
         self.assertEqual(rows, [{"simulated": False}])
+
+    def test_token_reservation_is_preflight_and_settled_once(self):
+        import psycopg
+        self.writer.execute("UPDATE live_budget SET max_amount=100,used_amount=0 WHERE kind='input_tokens'")
+        first = self.writer.execute("SELECT reserve_live_tokens('live-budget-test',60) AS id").fetchone()["id"]
+        self.assertIsNone(self.writer.execute("SELECT reserve_live_tokens('live-budget-test',41) AS id").fetchone()["id"])
+        self.writer.execute("SELECT settle_live_tokens(%s,12)", (first,))
+        used = self.writer.execute("SELECT used_amount FROM live_budget WHERE kind='input_tokens'").fetchone()
+        self.assertEqual(used["used_amount"], 12)
+        with self.assertRaises(psycopg.errors.RaiseException):
+            self.writer.execute("SELECT settle_live_tokens(%s,0)", (first,))
+        with psycopg.connect(os.environ["READ_DATABASE_URL"], autocommit=True) as reader:
+            held = reader.execute("SELECT reserve_live_query_tokens('live-budget-test',30)").fetchone()[0]
+            reader.execute("SELECT settle_live_query_tokens(%s,4)", (held,))
+            with self.assertRaises(psycopg.errors.RaiseException):
+                reader.execute("SELECT settle_live_query_tokens(%s,0)", (held,))
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                reader.execute("SELECT settle_live_tokens(1,0)")
+        used = self.writer.execute("SELECT used_amount FROM live_budget WHERE kind='input_tokens'").fetchone()
+        self.assertEqual(used["used_amount"], 16)
 
     def test_reader_may_only_reserve_queries(self):
         import psycopg

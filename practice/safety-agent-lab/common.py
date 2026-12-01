@@ -241,19 +241,42 @@ def openai_client():
     return OpenAI(api_key=os.environ["OPENAI_API_KEY"], timeout=provider_timeout(), max_retries=0)
 
 
+def token_upper_bound(texts):
+    """A BPE token covers at least one UTF-8 byte, so bytes bound the input tokens."""
+    return sum(len(text.encode("utf-8")) for text in texts)
+
+
+def _reserve_tokens(trace_id, amount, *, readonly):
+    function = "reserve_live_query_tokens" if readonly else "reserve_live_tokens"
+    with db(readonly=readonly) as conn:
+        return conn.execute(f"SELECT {function}(%s,%s) AS id", (trace_id, amount)).fetchone()["id"]
+
+
+def _settle_tokens(reservation, actual, *, readonly):
+    function = "settle_live_query_tokens" if readonly else "settle_live_tokens"
+    with db(readonly=readonly) as conn:
+        conn.execute(f"SELECT {function}(%s,%s)", (reservation, actual))
+
+
 def provider_vectors(texts, category, trace_id):
-    """Approved embeddings: reserve first, never retry, validate count and dimension."""
+    """Approved embeddings: reserve the call and a token upper bound first, never retry,
+    then settle the reservation to the provider-reported tokens and validate the vectors."""
     readonly = category == "query_embedding_calls"
     reserve_usage(category, trace_id)
+    reservation = _reserve_tokens(trace_id, token_upper_bound(texts), readonly=readonly)
+    if reservation is None:
+        raise BudgetExceeded("Input token budget cannot cover this request.")
     model = os.environ["OPENAI_EMBEDDING_MODEL"].strip()
     try:
         response = openai_client().embeddings.create(model=model, input=list(texts))
     except Exception:
+        _settle_tokens(reservation, 0, readonly=readonly)
         record_usage("failed_calls", trace_id, readonly=readonly)
         raise
     tokens = getattr(getattr(response, "usage", None), "prompt_tokens", None)
-    if type(tokens) is int and tokens >= 0:
-        record_usage("input_tokens", trace_id, tokens, readonly=readonly)
+    # Without a provider count the conservative reservation stays charged.
+    actual = tokens if type(tokens) is int and tokens >= 0 else token_upper_bound(texts)
+    _settle_tokens(reservation, actual, readonly=readonly)
     rows = sorted(response.data, key=lambda item: item.index)
     vectors = [list(item.embedding) for item in rows]
     if len(vectors) != len(texts) or any(len(vector) != VECTOR_SIZE for vector in vectors):

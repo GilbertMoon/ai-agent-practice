@@ -177,7 +177,79 @@ BEGIN
   PERFORM public.record_live_usage(usage_kind, usage_trace, usage_amount);
 END $$;
 
+-- Input tokens are reserved before an embedding request using a conservative upper
+-- bound, so the approved token limit cannot be exceeded by the request in flight.
+-- A reservation can be settled exactly once, so no caller can release more than it held.
+CREATE TABLE IF NOT EXISTS live_token_reservations (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  trace_id text,
+  amount bigint NOT NULL CHECK(amount>=0),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION reserve_live_tokens(token_trace text, token_amount bigint)
+RETURNS bigint
+LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE reservation bigint;
+BEGIN
+  IF token_amount < 0 OR token_amount > 1000000 THEN
+    RAISE EXCEPTION 'Invalid token reservation';
+  END IF;
+  UPDATE public.live_budget SET used_amount=used_amount+token_amount
+   WHERE kind='input_tokens' AND used_amount+token_amount<=max_amount;
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+  INSERT INTO public.live_token_reservations(trace_id,amount) VALUES(token_trace, token_amount)
+  RETURNING id INTO reservation;
+  RETURN reservation;
+END $$;
+
+-- Replace one reservation by the provider-reported amount and log it as billable usage.
+CREATE OR REPLACE FUNCTION settle_live_tokens(reservation bigint, actual bigint)
+RETURNS boolean
+LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE held bigint; held_trace text;
+BEGIN
+  IF actual < 0 OR actual > 1000000 THEN
+    RAISE EXCEPTION 'Invalid token settlement';
+  END IF;
+  DELETE FROM public.live_token_reservations WHERE id=reservation RETURNING amount, trace_id INTO held, held_trace;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Unknown or settled token reservation';
+  END IF;
+  UPDATE public.live_budget SET used_amount=GREATEST(used_amount-held+actual,0) WHERE kind='input_tokens';
+  IF actual > 0 THEN
+    INSERT INTO public.lab_usage(kind,trace_id,amount,simulated) VALUES('input_tokens', held_trace, actual, false);
+  END IF;
+  RETURN true;
+END $$;
+
+CREATE OR REPLACE FUNCTION reserve_live_query_tokens(token_trace text, token_amount bigint)
+RETURNS bigint
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$ SELECT public.reserve_live_tokens(token_trace, token_amount) $$;
+
+CREATE OR REPLACE FUNCTION settle_live_query_tokens(reservation bigint, actual bigint)
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$ SELECT public.settle_live_tokens(reservation, actual) $$;
+
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON FUNCTION reserve_live_tokens(text,bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION settle_live_tokens(bigint,bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION reserve_live_query_tokens(text,bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION settle_live_query_tokens(bigint,bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION reserve_live_query_tokens(text,bigint) TO safety_reader;
+GRANT EXECUTE ON FUNCTION settle_live_query_tokens(bigint,bigint) TO safety_reader;
 REVOKE ALL ON FUNCTION reserve_safety_call(text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION reserve_safety_query(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION reserve_live_call(text,text) FROM PUBLIC;
