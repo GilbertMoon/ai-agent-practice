@@ -97,6 +97,8 @@ def settings(profile):
         "max_output_tokens": _bounded_int("LIVE_MAX_OUTPUT_TOKENS", 800, 64, 4000),
         "max_tool_calls": 1 if profile == "baseline" else _bounded_int("LIVE_MAX_TOOL_CALLS", 4, 1, 4),
         "reasoning_effort": _reasoning_effort(),
+        # Explicit tier so the approved Standard price applies; "auto" could pick another tier.
+        "service_tier": os.getenv("LIVE_SERVICE_TIER", "default").strip() or "default",
         "top_k": 5,
     }
 
@@ -275,6 +277,8 @@ async def _model_call(client, trace_id, record, **kwargs):
         await asyncio.to_thread(_settle_tokens, held[kind], actual, readonly=False)
         record[kind] += actual
     record["steps"].append({"type": "model", "status": getattr(response, "status", None),
+                            "model": getattr(response, "model", None),
+                            "service_tier": getattr(response, "service_tier", None),
                             "input_tokens": getattr(tokens, "input_tokens", None),
                             "output_tokens": getattr(tokens, "output_tokens", None)})
     return checked_response(response)
@@ -306,7 +310,7 @@ async def answer(question, profile, client, host, trace_id, record):
         model=config["model"], instructions=INSTRUCTIONS, tools=tools,
         max_output_tokens=config["max_output_tokens"], text={"format": ANSWER_FORMAT},
         store=False, include=["reasoning.encrypted_content"],
-        reasoning={"effort": config["reasoning_effort"]},
+        reasoning={"effort": config["reasoning_effort"]}, service_tier=config["service_tier"],
     )
     conversation = [{"role": "user", "content": question}]
     first = await _model_call(

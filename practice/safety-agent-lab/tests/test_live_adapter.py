@@ -161,6 +161,7 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertEqual(self.settlements, [("input_tokens", 100), ("output_tokens", 20),
                                             ("input_tokens", 150), ("output_tokens", 30)])
         self.assertEqual(first["reasoning"], {"effort": "low"})
+        self.assertEqual(first["service_tier"], "default")
         self.assertEqual(self.persisted[0]["trace_id"], result["trace_id"])
 
     def test_multiple_tool_calls_and_baseline_single_tool(self):
