@@ -246,8 +246,13 @@ def token_upper_bound(texts):
     return sum(len(text.encode("utf-8")) for text in texts)
 
 
-def _reserve_tokens(trace_id, amount, *, readonly):
-    function = "reserve_live_query_tokens" if readonly else "reserve_live_tokens"
+def _reserve_tokens(trace_id, amount, *, readonly, kind="input_tokens"):
+    if kind == "output_tokens":
+        if readonly:
+            raise ValueError("Output tokens are reserved by the writer only.")
+        function = "reserve_live_output_tokens"
+    else:
+        function = "reserve_live_query_tokens" if readonly else "reserve_live_tokens"
     with db(readonly=readonly) as conn:
         return conn.execute(f"SELECT {function}(%s,%s) AS id", (trace_id, amount)).fetchone()["id"]
 

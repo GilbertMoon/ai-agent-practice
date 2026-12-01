@@ -186,6 +186,8 @@ CREATE TABLE IF NOT EXISTS live_token_reservations (
   amount bigint NOT NULL CHECK(amount>=0),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE live_token_reservations ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'input_tokens'
+  CHECK(kind IN ('input_tokens','output_tokens'));
 
 CREATE OR REPLACE FUNCTION reserve_live_tokens(token_trace text, token_amount bigint)
 RETURNS bigint
@@ -207,24 +209,46 @@ BEGIN
   RETURN reservation;
 END $$;
 
+-- Generation calls also reserve max_output_tokens before the request (writer only).
+CREATE OR REPLACE FUNCTION reserve_live_output_tokens(token_trace text, token_amount bigint)
+RETURNS bigint
+LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE reservation bigint;
+BEGIN
+  IF token_amount < 0 OR token_amount > 1000000 THEN
+    RAISE EXCEPTION 'Invalid token reservation';
+  END IF;
+  UPDATE public.live_budget SET used_amount=used_amount+token_amount
+   WHERE kind='output_tokens' AND used_amount+token_amount<=max_amount;
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+  INSERT INTO public.live_token_reservations(trace_id,amount,kind) VALUES(token_trace, token_amount, 'output_tokens')
+  RETURNING id INTO reservation;
+  RETURN reservation;
+END $$;
+
 -- Replace one reservation by the provider-reported amount and log it as billable usage.
 CREATE OR REPLACE FUNCTION settle_live_tokens(reservation bigint, actual bigint)
 RETURNS boolean
 LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp
 AS $$
-DECLARE held bigint; held_trace text;
+DECLARE held bigint; held_trace text; held_kind text;
 BEGIN
   IF actual < 0 OR actual > 1000000 THEN
     RAISE EXCEPTION 'Invalid token settlement';
   END IF;
-  DELETE FROM public.live_token_reservations WHERE id=reservation RETURNING amount, trace_id INTO held, held_trace;
+  DELETE FROM public.live_token_reservations WHERE id=reservation
+  RETURNING amount, trace_id, kind INTO held, held_trace, held_kind;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Unknown or settled token reservation';
   END IF;
-  UPDATE public.live_budget SET used_amount=GREATEST(used_amount-held+actual,0) WHERE kind='input_tokens';
+  UPDATE public.live_budget SET used_amount=GREATEST(used_amount-held+actual,0) WHERE kind=held_kind;
   IF actual > 0 THEN
-    INSERT INTO public.lab_usage(kind,trace_id,amount,simulated) VALUES('input_tokens', held_trace, actual, false);
+    INSERT INTO public.lab_usage(kind,trace_id,amount,simulated) VALUES(held_kind, held_trace, actual, false);
   END IF;
   RETURN true;
 END $$;
@@ -245,6 +269,7 @@ AS $$ SELECT public.settle_live_tokens(reservation, actual) $$;
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON FUNCTION reserve_live_tokens(text,bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION reserve_live_output_tokens(text,bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION settle_live_tokens(bigint,bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION reserve_live_query_tokens(text,bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION settle_live_query_tokens(bigint,bigint) FROM PUBLIC;

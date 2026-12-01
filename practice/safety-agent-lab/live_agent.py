@@ -19,8 +19,8 @@ import uuid
 from psycopg.types.json import Jsonb
 
 from common import (
-    CATEGORIES, BudgetExceeded, ModeBlocked, data_source, db, openai_client, record_usage,
-    require_data_permission, require_mode, reserve_usage, usage,
+    CATEGORIES, BudgetExceeded, ModeBlocked, _reserve_tokens, _settle_tokens, data_source, db,
+    openai_client, record_usage, require_data_permission, require_mode, reserve_usage, usage,
 )
 
 ALLOWED_TOOLS = tuple(f"search_{category}" for category in CATEGORIES)
@@ -83,11 +83,20 @@ def _bounded_int(name, default, low, high):
     return value
 
 
+def _reasoning_effort():
+    # Reasoning tokens count as output tokens, so a low effort keeps answers within max_output_tokens.
+    effort = os.getenv("LIVE_REASONING_EFFORT", "low").strip().lower()
+    if effort not in {"none", "low", "medium", "high", "xhigh", "max"}:
+        raise ValueError("LIVE_REASONING_EFFORT must be none, low, medium, high, xhigh or max.")
+    return effort
+
+
 def settings(profile):
     return {
         "model": os.environ.get("OPENAI_MODEL", "").strip(),
         "max_output_tokens": _bounded_int("LIVE_MAX_OUTPUT_TOKENS", 800, 64, 4000),
         "max_tool_calls": 1 if profile == "baseline" else _bounded_int("LIVE_MAX_TOOL_CALLS", 4, 1, 4),
+        "reasoning_effort": _reasoning_effort(),
         "top_k": 5,
     }
 
@@ -233,21 +242,38 @@ def _create(client, **kwargs):
     return client.responses.create(**kwargs)
 
 
+def input_upper_bound(kwargs):
+    # Request JSON bytes exceed the tokenized prompt, including per-message formatting.
+    return len(json.dumps(kwargs, ensure_ascii=False, default=str).encode("utf-8"))
+
+
 async def _model_call(client, trace_id, record, **kwargs):
+    """Reserve the call, an input upper bound and max_output_tokens before the request."""
     await asyncio.to_thread(reserve_usage, "llm_generation_calls", trace_id)
+    bounds = {"input_tokens": input_upper_bound(kwargs), "output_tokens": kwargs["max_output_tokens"]}
+    held = {}
+    for kind, amount in bounds.items():
+        held[kind] = await asyncio.to_thread(_reserve_tokens, trace_id, amount, readonly=False, kind=kind)
+        if held[kind] is None:
+            for other in (k for k in held if held[k] is not None):
+                await asyncio.to_thread(_settle_tokens, held[other], 0, readonly=False)
+            raise BudgetExceeded("Token budget cannot cover this request.")
     try:
         response = await asyncio.to_thread(_create, client, **kwargs)
     except Exception as exc:
+        # The provider may have processed the request: keep the reservations charged.
+        for kind in bounds:
+            await asyncio.to_thread(_settle_tokens, held[kind], bounds[kind], readonly=False)
         code = provider_error_code(exc)
         if code is None:
             raise
         raise LiveFailure(code) from None
     tokens = getattr(response, "usage", None)
-    for kind in ("input_tokens", "output_tokens"):
+    for kind in bounds:
         amount = getattr(tokens, kind, None)
-        if type(amount) is int and amount >= 0:
-            await asyncio.to_thread(record_usage, kind, trace_id, amount)
-            record[kind] += amount
+        actual = amount if type(amount) is int and amount >= 0 else bounds[kind]
+        await asyncio.to_thread(_settle_tokens, held[kind], actual, readonly=False)
+        record[kind] += actual
     record["steps"].append({"type": "model", "status": getattr(response, "status", None),
                             "input_tokens": getattr(tokens, "input_tokens", None),
                             "output_tokens": getattr(tokens, "output_tokens", None)})
@@ -280,6 +306,7 @@ async def answer(question, profile, client, host, trace_id, record):
         model=config["model"], instructions=INSTRUCTIONS, tools=tools,
         max_output_tokens=config["max_output_tokens"], text={"format": ANSWER_FORMAT},
         store=False, include=["reasoning.encrypted_content"],
+        reasoning={"effort": config["reasoning_effort"]},
     )
     conversation = [{"role": "user", "content": question}]
     first = await _model_call(
