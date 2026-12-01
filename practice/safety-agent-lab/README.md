@@ -74,8 +74,24 @@ Provider embeddings change the processing version (`PROVIDER:...:openai:<model>:
 4. Model call 2 (`tool_choice=none`, JSON schema `answer/abstained/citations`) writes the answer. A tool call at this stage fails the run (`tool_after_final`).
 5. Each citation must equal a retrieved `(document_id, version, page)`, otherwise the run fails (`unsupported_citation`). An answer without citations becomes an abstention.
 
-Both calls use `max_output_tokens=LIVE_MAX_OUTPUT_TOKENS` (default 800), `store=False`, `timeout=LIVE_TIMEOUT_SECONDS` and `max_retries=0`. Only `status=completed` responses with non-empty text are accepted. Failures are stored in the trace with a code such as `api_timeout`, `api_auth`, `model_incomplete_max_output_tokens`, `empty_response`, `search_failed`, `tool_call_limit` or `live_budget_exhausted`, and the API returns HTTP 503 with that code.
+Both calls use `max_output_tokens=LIVE_MAX_OUTPUT_TOKENS` (default 800), `reasoning.effort=LIVE_REASONING_EFFORT` (default `low`; reasoning tokens count toward the output limit), `store=False`, `timeout=LIVE_TIMEOUT_SECONDS` and `max_retries=0`. Before each call the adapter reserves the call, an input upper bound (request JSON bytes) and `max_output_tokens`, and settles them to the reported usage afterwards. Only `status=completed` responses with non-empty text are accepted. Failures are stored in the trace with a code such as `api_timeout`, `api_auth`, `model_incomplete_max_output_tokens`, `empty_response`, `search_failed`, `tool_call_limit` or `live_budget_exhausted`, and the API returns HTTP 503 with that code.
 
 `tests/test_live_adapter.py` checks these paths with response fixtures validated by the installed `openai` SDK models. Those tests show the adapter's control flow only; they are not a measurement of a real model. No real provider call has been made with this kit yet.
+
+## Retrieval-quality experiment (optional)
+
+The classroom fixtures have one chunk per category, so their evidence coverage says little about retrieval quality. `scripts/retrieval_quality.py` adds a small Korean synthetic set: A/B documents that differ only in site and code (similar but wrong), an unrelated cafeteria notice, an outdated version (7 → 14 days), unrelated questions and cross-category questions (`evaluation/retrieval-v1.json`). Run it only in a separate clean checkout because the extra documents change the main evaluation.
+
+```powershell
+./.venv/Scripts/python.exe scripts/retrieval_quality.py generate
+./.venv/Scripts/python.exe scripts/retrieval_quality.py seed
+./.venv/Scripts/python.exe scripts/retrieval_quality.py eval --mcp
+```
+
+It reports Hit@1, Hit@5 (evidence coverage), similar-but-wrong ranked lower, outdated version excluded, cross-category top-1, and the top scores of relevant versus unrelated questions. In OFFLINE the hash vectors measure word overlap only; with approved provider embeddings (REAL_DATA) the same run takes 13 ingestion and 37 query embedding calls.
+
+## Cost confirmation (instructor)
+
+Billing is not part of the student exercise. After an approved run, the instructor compares `scripts/live_budget.py --show` (calls and tokens recorded with `simulated=false`) with the provider usage page for the same time window and model, and multiplies tokens by the official price. Provider billing is not queried automatically.
 
 Actual document ingestion or external transmission, paid calls, and public deployment still require separate approval. Manual candidate approval remains the course path. Automatic quality-gate activation, production authentication, job queues, external deployment and real safety decisions are outside the local exercise.
