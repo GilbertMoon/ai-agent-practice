@@ -10,7 +10,14 @@ from agent import run
 from common import BudgetExceeded, Conflict, Missing, ModeBlocked, db, require_mode, usage
 from pipeline import activate_version, deactivate, ingest
 
+class UTF8JSONResponse(JSONResponse):
+    """Declare UTF-8 explicitly: Windows PowerShell 5.1 Invoke-RestMethod otherwise decodes
+    Korean text in JSON responses as ISO-8859-1 (for example "건" shown as "ê±´")."""
+    media_type = "application/json; charset=utf-8"
+
+
 app = FastAPI(
+    default_response_class=UTF8JSONResponse,
     title="Safety Agent Lab",
     description=("Local classroom lab. OFFLINE output is deterministic. REAL_DATA/LIVE run only after "
                  "separate data and model approvals. No output can be used as safety guidance."),
@@ -64,7 +71,7 @@ ERRORS = {
 
 def domain_error(code, detail):
     async def handler(_request: Request, _error: Exception):
-        return JSONResponse(status_code=code, content={"detail": detail})
+        return UTF8JSONResponse(status_code=code, content={"detail": detail})
     return handler
 
 
@@ -81,7 +88,7 @@ for error_type, code, detail in (
 
 @app.exception_handler(Exception)
 async def unexpected_error(_request: Request, _error: Exception):
-    return JSONResponse(status_code=500, content={"detail": "Internal lab error."})
+    return UTF8JSONResponse(status_code=500, content={"detail": "Internal lab error."})
 
 
 @app.get("/health")
@@ -104,7 +111,7 @@ def ready():
 async def agent(q: Question):
     result = await run(q.question, q.profile, q.categories)
     if result["status"] == "failed":
-        return JSONResponse(
+        return UTF8JSONResponse(
             status_code=503,
             content={"status": "failed", "detail": "Agent run failed.",
                      "error": result.get("error", "search_failed"),
