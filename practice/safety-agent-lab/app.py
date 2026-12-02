@@ -23,6 +23,9 @@ Category = Literal["fall", "equipment", "management", "accidents"]
 class Question(BaseModel):
     question: Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=3000)]
     profile: Literal["baseline", "improved"] = "improved"
+    # Optional explicit routing for non-lab-code questions (tables, charts, OCR ...).
+    # OFFLINE answers them with the deterministic key-value reader; omitted = original behaviour.
+    categories: list[Category] | None = Field(default=None, max_length=4)
 
     model_config = {"json_schema_extra": {"examples": [
         {"question": "What are the fall and management lab codes?", "profile": "improved"}
@@ -99,7 +102,7 @@ def ready():
 
 @app.post("/agent/run", responses={code: ERRORS[code] for code in (403, 422, 429, 503)})
 async def agent(q: Question):
-    result = await run(q.question, q.profile)
+    result = await run(q.question, q.profile, q.categories)
     if result["status"] == "failed":
         return JSONResponse(
             status_code=503,
@@ -124,7 +127,11 @@ def versions(doc: Identifier):
         if not connection.execute("SELECT 1 FROM documents WHERE id=%s", (doc,)).fetchone():
             raise Missing()
         return connection.execute(
-            "SELECT id,sha256,processing_version,created_at FROM versions WHERE document_id=%s ORDER BY id",
+            """SELECT v.id,v.sha256,v.processing_version,v.created_at,v.status,v.pages_total,v.pages_done,
+                      v.detail,(SELECT count(*) FROM chunks c WHERE c.version_id=v.id) AS chunks,
+                      (SELECT jsonb_object_agg(content_type,n) FROM (SELECT content_type,count(*) AS n FROM chunks c
+                        WHERE c.version_id=v.id GROUP BY content_type) t) AS content_types
+               FROM versions v WHERE v.document_id=%s ORDER BY v.id""",
             (doc,),
         ).fetchall()
 
