@@ -38,7 +38,7 @@ def _supported_answer(categories, hits):
         for hit in hits:
             if hit.get("category") != category:
                 continue
-            code = pattern.fullmatch(hit["content"].strip())
+            code = pattern.fullmatch(" ".join(hit["content"].split()))  # structure-aware chunks keep line breaks
             if code:
                 matches.append((code[1], hit))
         if len({code for code, _ in matches}) != 1:
