@@ -160,12 +160,24 @@ def find_bar_charts(page, blocks, used):
             boxes.extend(label_boxes)
             value = v1 + (bar[1] - y1) * slope
             value = int(round(value)) if abs(value - round(value)) < 0.15 else round(value, 2)
-            data.append({"label": " ".join(label) or None, "value": value, "bbox": bar})
+            # A number printed just above the bar is a value label: keep it as a cross-check.
+            printed = [(box, text) for box, text in words if NUMBER.match(text) and 0 <= bar[1] - box[3] <= 18
+                       and bar[0] - 4 <= (box[0] + box[2]) / 2 <= bar[2] + 4]
+            point = {"label": " ".join(label) or None, "value": value, "bbox": bar}
+            if printed:
+                boxes.append(printed[0][0])
+                point["printed_label"] = printed[0][1]
+                point["label_agrees"] = float(printed[0][1].replace(",", "")) == float(value)
+            data.append(point)
         region = _union(boxes)
         for block in blocks:
             if _inside(block["bbox"], region):
                 used.add(id(block))
         title_block, title = _title_above(region, blocks, used, 60)
+        if title_block is None:  # titles are often set farther above; accept the nearest larger text
+            sizes = sorted(b["size"] for b in blocks)
+            body = sizes[len(sizes) // 2] if sizes else 0
+            title_block, title = _title_above(region, [b for b in blocks if b["size"] > body], used, 150)
         if title_block is not None:
             used.add(id(title_block))
         found = re.search(r"\(([^()]{1,20})\)", title or "")
@@ -215,6 +227,8 @@ def analyze_page(page, *, run_ocr=True):
         page_type = "blank"
     elif chars < 20 and not images:
         page_type = "low_text"
+    elif chars < 20:
+        page_type = "image_only"  # figure without a text layer: OCR/vision needed for its content
     else:
         page_type = "text"
     elements = []
