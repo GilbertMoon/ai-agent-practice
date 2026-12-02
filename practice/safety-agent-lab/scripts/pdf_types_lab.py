@@ -5,6 +5,7 @@ categories with the 12-question classroom set.
 
     ./.venv/Scripts/python.exe scripts/generate_pdf_types.py          # 8 PDFs + 30 questions
     ./.venv/Scripts/python.exe scripts/pdf_types_lab.py verify        # PDF -> structure vs truth
+    ./.venv/Scripts/python.exe scripts/pdf_types_lab.py chunks --doc TYPE-TABLE --strategy baseline
     ./.venv/Scripts/python.exe scripts/pdf_types_lab.py compare       # 3 strategies, same questions
     ./.venv/Scripts/python.exe scripts/pdf_types_lab.py seed --strategy advanced   # for API/MCP/Agent
     ./.venv/Scripts/python.exe scripts/pdf_types_lab.py export-eval   # evaluate.py file with versions
@@ -313,6 +314,29 @@ def compare(strategies):
             "by_pdf_type": {s: r["by_pdf_type"] for s, r in results.items()}}
 
 
+def preview_chunks(document_id, strategy):
+    """Show what each strategy would store for one document, without touching the database."""
+    import pymupdf
+
+    from chunking import chunk_analysis
+    from extraction import analyze_page
+    from pipeline import chunk_pages
+
+    row = next(r for r in manifest() if r["document_id"] == document_id)
+    with pymupdf.open(FOLDER / row["file"]) as document:
+        pages = [analyze_page(page, run_ocr=strategy == "advanced") if strategy != "baseline"
+                 else {"page": page.number + 1, "raw_text": page.get_text()} for page in document]
+    try:
+        if strategy == "baseline":
+            rows = [(p, i, c, "text") for p, i, c in chunk_pages(pages, 700, 100)]
+        else:
+            rows = [(p, i, c, t) for p, i, c, t, _ in chunk_analysis(pages, strategy, 700, 100)]
+    except ValueError as exc:
+        return {"document_id": document_id, "strategy": strategy, "chunks": 0, "result": str(exc)}
+    return {"document_id": document_id, "strategy": strategy, "chunks": len(rows),
+            "items": [{"page": p, "chunk_index": i, "content_type": t, "content": c} for p, i, c, t in rows]}
+
+
 def export_eval():
     """evaluate.py format with this DB's active version IDs (IDs differ per environment)."""
     from common import db
@@ -337,7 +361,8 @@ def export_eval():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("verify", "compare", "seed", "export-eval"))
+    parser.add_argument("command", choices=("verify", "compare", "seed", "export-eval", "chunks"))
+    parser.add_argument("--doc", default="TYPE-TABLE", help="document_id for the chunks preview")
     parser.add_argument("--strategy", choices=("baseline", "improved", "advanced"), default="advanced")
     parser.add_argument("--strategies", default="baseline,improved,advanced")
     args = parser.parse_args()
@@ -345,6 +370,8 @@ def main():
         result = verify()
     elif args.command == "compare":
         result = compare([s.strip() for s in args.strategies.split(",") if s.strip()])
+    elif args.command == "chunks":
+        result = preview_chunks(args.doc, args.strategy)
     elif args.command == "seed":
         result = ingest_all(args.strategy, activate=True)
     else:
