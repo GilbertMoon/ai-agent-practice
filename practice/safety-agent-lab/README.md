@@ -2,7 +2,7 @@
 
 Windows PowerShell · Python 3.12 · Offline synthetic classroom lab with an approval-gated LIVE adapter. Do not use the generated documents or any model output as safety guidance or work authorization.
 
-Student guide (13 steps, Korean): [book/chapter15/chapter15_ex.md](https://github.com/GilbertMoon/ai-agent-engineering-book/blob/main/book/chapter15/chapter15_ex.md). Instructor checklist: chapter15.md, section "교수자 준비 체크리스트".
+Lecture (Korean, every exercise with expected result before and interpretation after running): [PART 1 — PDF data engineering and RAG](https://github.com/GilbertMoon/ai-agent-engineering-book/blob/main/book/chapter15/chapter15_part1.md) · [PART 2 — DataOps, MCP, Agent, LLMOps](https://github.com/GilbertMoon/ai-agent-engineering-book/blob/main/book/chapter15/chapter15_part2.md). Earlier 13-step summary: [chapter15_ex.md](https://github.com/GilbertMoon/ai-agent-engineering-book/blob/main/book/chapter15/chapter15_ex.md). Instructor checklist: chapter15.md, section "교수자 준비 체크리스트".
 
 ## Startup
 
