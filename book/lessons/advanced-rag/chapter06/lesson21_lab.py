@@ -35,7 +35,7 @@ def route(s):
     # Retain prior turn provenance separately from the current turn sources.
     prior_sources=[*s.get("source_history",[])]
     if s.get("status") in ("COMPLETED","ABSTAINED","ERROR"):
-        prior_sources.append({"question":s.get("question",""),"sources":[dict(x) for x in s.get("sources",[])]})
+        prior_sources.append({"question":s.get("history",[""])[-1],"sources":[dict(x) for x in s.get("sources",[])]})
     return {"history":history,"context_preview":history[-2:],
             "source_history":prior_sources,
             "hits":[],"sources":[],"answer":"","abstained":False,
