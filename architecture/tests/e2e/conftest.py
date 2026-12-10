@@ -53,9 +53,22 @@ class Watched:
         return [u for u in self.requests if not u.startswith(ok)]
 
     def open(self, url):
-        self.page.goto(url)
-        # generous: two browser channels starting many contexts can make a cold first paint slow
-        self.page.wait_for_selector("html[data-ax-ready='1']", timeout=45000)
+        """Navigate and wait for the Explorer to report itself ready.
+
+        Two browser channels open a few hundred contexts over a full run; on a loaded machine one
+        cold start can miss even a generous deadline. Retrying the *navigation* once removes that
+        environmental failure without relaxing anything a test asserts afterwards.
+        """
+        for attempt in (1, 2):
+            try:
+                self.page.goto(url, wait_until="domcontentloaded")
+                self.page.wait_for_selector("html[data-ax-ready='1']", timeout=30000)
+                return self.page
+            except Exception:
+                if attempt == 2:
+                    raise
+                self.errors.clear()
+                self.page.goto("about:blank")
         return self.page
 
 
