@@ -265,3 +265,65 @@ def test_keyboard_activation_moves_focus_into_the_popup(make_page, server):
     assert pg.locator("#ax-pop").is_hidden()
     assert pg.evaluate("document.activeElement.getAttribute('data-block-id')") == "bb.engine.retriever"
     assert w.errors == [], w.errors
+
+
+# ---------------------------------------------------------------- C1 siblings
+@pytest.mark.parametrize("level", [1, 2])
+def test_merged_edge_labels_describe_only_this_scenario(make_page, server, level):
+    """Same family as C1: a merged edge label counted every call it can ever stand for. In a
+    scenario where one of three SQL statements runs, "외 2건" overstates what happened."""
+    w = make_page()
+    pg = w.open(url(server, f"#pipeline=query&level={level}"))
+    checked = 0
+    for sc, mode in QUERY_SCENARIOS:
+        if sc["kind"] != "EXECUTION":
+            continue
+        pg.evaluate("h => { location.hash = h }",
+                    f"#pipeline=query&mode={mode.lower()}&scenario={sc['scenario_key']}&level={level}")
+        wait_js(pg, "AX.state().scenario", sc["scenario_id"])
+        pg.wait_for_timeout(40)
+        drawn = pg.evaluate("""() => { const out = [];
+            document.querySelectorAll('.ax-edge:not(.ax-inactive)').forEach(g => {
+              const t = g.querySelector('.ax-edge-label');
+              if (t) out.push({id: g.dataset.edgeId, text: t.textContent}); });
+            return out; }""")
+        active = set(sc["edge_ids"])
+        for d in drawn:
+            srcs = pg.evaluate("id => AX.view().edge[id].sources", d["id"])
+            ran = [x for x in srcs if x in active]
+            assert ran, (sc["scenario_id"], d["id"])
+            m = re.search(r"외 (\d+)건", d["text"])
+            if m:
+                assert int(m.group(1)) + 1 <= len(ran), (sc["scenario_id"], level, d["text"], len(ran))
+            m2 = re.search(r"×(\d+)", d["text"])
+            if m2:
+                assert int(m2.group(1)) <= len(ran), (sc["scenario_id"], level, d["text"], len(ran))
+            checked += 1
+    assert checked > 80, checked          # ~107 labelled display edges per level across the scenarios
+    assert w.errors == [], w.errors
+
+
+def test_merged_edge_panel_marks_which_sources_ran(make_page, server):
+    w = make_page()
+    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=http-503-db&level=1"))
+    did = pg.evaluate("""() => (AX.view().edges.filter(e => e.kind === 'DB_QUERY' && e.sources.length > 1)[0] || {}).id""")
+    assert did
+    pg.evaluate("id => document.querySelector('[data-edge-id=\"' + id + '\"]')"
+                ".dispatchEvent(new MouseEvent('click', {bubbles: true}))", did)
+    pg.wait_for_timeout(200)
+    origin = pg.locator("#ax-edge-origin").inner_text()
+    assert "이 시나리오에서 실행" in origin and "미실행" in origin   # both states are shown
+    assert w.errors == [], w.errors
+
+
+def test_learning_steps_listed_are_the_ones_on_screen(make_page, server):
+    """The no-selection panel listed stages that the active-path filter had removed."""
+    w = make_page()
+    pg = w.open(url(server, "#pipeline=query&mode=mock&scenario=http-422&level=1"))
+    listed = pg.locator("#ax-detail-intro li").all_inner_texts()
+    drawn = set(pg.evaluate("() => [...document.querySelectorAll('.ax-stage-title')].map(t => t.textContent)"))
+    assert listed, "the panel must still teach the stages that are shown"
+    for item in listed:
+        assert any(item.startswith(d.split("…")[0][:6]) for d in drawn), (item, drawn)
+    assert len(listed) == len(drawn)
+    assert w.errors == [], w.errors

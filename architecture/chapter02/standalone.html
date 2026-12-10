@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qCCTveTxUIIYfkRqMr6otzULKnXrt9JA9ickq6z465g=' 'sha256-bICcfaknnj5p61Kk68inEEa1+y8om98ZLW3F359BiXA='; style-src 'sha256-jHjFZ4TuuNyd21sF/BzGlCodHCF4vtgzAkpDQbZJh3g='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qCCTveTxUIIYfkRqMr6otzULKnXrt9JA9ickq6z465g=' 'sha256-2RIH/D1raoBnOAl86SeSF9csB/4U2hEO7OBGIC0aroQ='; style-src 'sha256-jHjFZ4TuuNyd21sF/BzGlCodHCF4vtgzAkpDQbZJh3g='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
 <title>[독립 HTML] Chapter 02 Architecture Explorer — LangChain · Model / LCEL</title>
@@ -569,8 +569,8 @@ body.ax-pseudo-full .ax-top { display: none; }
     return AB.DETAIL;
   }
   function stageList() {
-    var v = V(), seen = {}, out = [];
-    v.nodes.forEach(function (n) { if (n.stage_id) seen[n.stage_id] = 1; });
+    var v = V(), seen = {}, out = [], act = activeSets();
+    visibleNodes(act).forEach(function (n) { if (n.stage_id) seen[n.stage_id] = 1; });
     (v.stages || []).forEach(function (s) { if (seen[s.stage_id]) out.push(s); });
     return out;
   }
@@ -977,9 +977,10 @@ body.ax-pseudo-full .ax-top { display: none; }
         var ax = a.x + a.w, bx = b.x + b.w;
         d = 'M' + ax + ',' + (a.cy + 4) + ' H' + rx + ' V' + (b.cy - 4) + ' H' + bx; pos = [rx, (a.cy + b.cy) / 2];
       }
+      var shownLabel = edgeLabelFor(e, act);
       var cls = 'ax-edge ax-ek-' + (e.kind === 'ERROR' ? 'ERROR' : e.direction) + (e.abbreviated ? ' ax-abbr' : '');
       var g = sv('g', { 'class': cls, 'data-edge-id': e.id, 'data-kind': e.kind, 'data-derived': e.derived ? '1' : null,
-        'data-sources': String(e.sources.length), tabindex: '0', role: 'button', 'aria-label': e.label });
+        'data-sources': String(e.sources.length), tabindex: '0', role: 'button', 'aria-label': shownLabel });
       g._detail = '연결: ' + nodeLabel(e.from) + ' → ' + nodeLabel(e.to) + ' · ' + EDGE_KO[e.kind] + (e.abbreviated ? ' · 축약 연결선 (원본 ' + e.sources.length + '개)' : '');
       g.appendChild(sv('path', { 'class': 'ax-edge-line', d: d, stroke: col, 'stroke-dasharray': KIND_DASH[e.kind] || null,
         'marker-end': 'url(#' + pfx + (e.abbreviated ? 'open-' : 'arrow-') + e.kind + ')' }));
@@ -987,7 +988,7 @@ body.ax-pseudo-full .ax-top { display: none; }
       if (lx !== undefined) {
         /* the abbreviation marker is a shape, not a glyph: adding text here would make the rendered label
            and the accessible name disagree (axe label-content-name-mismatch / WCAG 2.5.3) */
-        var txt = fit(e.label, 10.5, 320), tw = textWidth(txt, 10.5) + (e.abbreviated ? 11 : 0);
+        var txt = fit(shownLabel, 10.5, 320), tw = textWidth(txt, 10.5) + (e.abbreviated ? 11 : 0);
         var x0 = anchor === 'start' ? lx : lx - tw;
         ly = placeLabel(a.lane + '|' + b.lane, x0, x0 + tw, ly);
         if (e.abbreviated) g.appendChild(sv('circle', { 'class': 'ax-abbr-dot', cx: anchor === 'start' ? lx - 5 : lx + 5, cy: ly - 3.5, r: 3.2 }));
@@ -1046,6 +1047,16 @@ body.ax-pseudo-full .ax-top { display: none; }
     renderMinimap();
   }
   function nodeLabel(id) { var n = V().node[id]; return n ? n.label : id; }
+  /** label for a merged edge, limited to the calls the chosen scenario actually makes. */
+  function edgeLabelFor(e, act) {
+    if (e.sources.length < 2) return e.label;
+    var used = e.sources.filter(function (x) { return act.edge[x]; });
+    if (!used.length || used.length === e.sources.length) return e.label;
+    var labels = [];
+    used.forEach(function (x) { var l = IX.edge[x].label || ''; if (labels.indexOf(l) < 0) labels.push(l); });
+    if (used.length === 1) return labels[0];
+    return labels.length === 1 ? labels[0] + ' ×' + used.length : labels[0] + ' 외 ' + (used.length - 1) + '건';
+  }
   /** what to call a group's representative: only real functions/methods are called 함수. */
   function repRole(occId) {
     var k = occId && IX.occ[occId] ? IX.sym[IX.occ[occId].symbol_id].kind : null;
@@ -1385,7 +1396,7 @@ body.ax-pseudo-full .ax-top { display: none; }
       var d = v.edge[id]; if (!d) return id;
       var n2 = edgeActiveStep(d, act);
       var nums = stepNumbersOf(d.id);
-      return EDGE_KO[d.kind] + ': ' + d.label + (d.abbreviated ? ' · 축약 연결선 (원본 ' + d.sources.length + '개)' : '') + (n2 ? ' (단계 ' + nums.join(', ') + ')' : ' (이 시나리오에서 사용 안 됨)');
+      return EDGE_KO[d.kind] + ': ' + edgeLabelFor(d, act) + (d.abbreviated ? ' · 축약 연결선 (원본 ' + d.sources.length + '개)' : '') + (n2 ? ' (단계 ' + nums.join(', ') + ')' : ' (이 시나리오에서 사용 안 됨)');
     }
     var b = IX.block[id]; return b.label + ' — ' + LEARN_KO[b.learning_state] + ' · ' + IMPL_KO[b.implementation_state] + ' · 연결 함수 ' + (IX.blockSyms[id] || []).length + '개';
   }
@@ -1518,7 +1529,7 @@ body.ax-pseudo-full .ax-top { display: none; }
         if (IX.edge[id]) { var gd = el('p'); gd.appendChild(gotoDetailButton(IX.edge[id].from, primary)); b.appendChild(gd); }
         return { title: '연결선', body: b };
       }
-      title = EDGE_KO[d.kind] + ': ' + d.label;
+      title = EDGE_KO[d.kind] + ': ' + edgeLabelFor(d, act);
       row(dl, '종류', EDGE_KO[d.kind] + ' (' + d.kind + ') · ' + (d.direction === 'CALL' ? '호출 방향' : '반환·응답 방향'));
       row(dl, '출발', nodeChip(d.from));
       row(dl, '도착', nodeChip(d.to));
@@ -1537,6 +1548,9 @@ body.ax-pseudo-full .ax-top { display: none; }
         d.sources.forEach(function (sid) {
           var se = IX.edge[sid], li = el('li');
           li.appendChild(document.createTextNode(IX.occ[se.from].label + ' → ' + IX.occ[se.to].label + ' · ' + EDGE_KO[se.kind] + (se.label ? ' · ' + se.label : '') + ' '));
+          li.appendChild(el('span', { 'class': 'ax-status ' + (act.edge[sid] ? 'ok' : '') },
+            act.edge[sid] ? '이 시나리오에서 실행' : '미실행'));
+          li.appendChild(document.createTextNode(' '));
           li.appendChild(chip('원본 보기', 'edge', sid, 'ax-origin-link'));
           ul.appendChild(li);
         });
