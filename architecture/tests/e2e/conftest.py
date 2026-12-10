@@ -1,0 +1,71 @@
+"""Browser E2E fixtures: real Chrome / Edge via Playwright, local static server, request + console monitors.
+
+AX_CHANNELS=chrome,msedge (default)   AX_SHOT_DIR=<dir> to save screenshots.
+"""
+import functools
+import http.server
+import os
+import threading
+
+import pytest
+from axpaths import ROOT
+from playwright.sync_api import sync_playwright
+
+CHANNELS = [c for c in os.environ.get("AX_CHANNELS", "chrome,msedge").split(",") if c]
+
+
+@pytest.fixture(scope="session")
+def server():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    h = functools.partial(Quiet, directory=str(ROOT))
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}"
+    srv.shutdown()
+
+
+@pytest.fixture(scope="session")
+def pw():
+    with sync_playwright() as p:
+        yield p
+
+
+@pytest.fixture(scope="session", params=CHANNELS)
+def browser(pw, request):
+    b = pw.chromium.launch(channel=request.param)
+    b.channel_name = request.param
+    yield b
+    b.close()
+
+
+class Watched:
+    def __init__(self, page, origin):
+        self.page, self.origin = page, origin
+        self.errors, self.requests = [], []
+        page.on("console", lambda m: self.errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: self.errors.append(f"pageerror: {e}"))
+        page.on("request", lambda r: self.requests.append(r.url))
+
+    def external(self):
+        ok = (self.origin or "\0", "data:", "file:", "about:", "blob:")
+        return [u for u in self.requests if not u.startswith(ok)]
+
+    def open(self, url):
+        self.page.goto(url)
+        self.page.wait_for_selector("html[data-ax-ready='1']", timeout=15000)
+        return self.page
+
+
+@pytest.fixture
+def make_page(browser, server):
+    ctxs = []
+
+    def mk(w=1920, h=1080, origin=True):
+        ctx = browser.new_context(viewport={"width": w, "height": h})
+        ctxs.append(ctx)
+        return Watched(ctx.new_page(), server if origin else None)
+    yield mk
+    for c in ctxs:
+        c.close()

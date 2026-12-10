@@ -1,0 +1,18 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch09",
+ "release_id": "ch09-r1",
+ "title": "SYNTHETIC release",
+ "release_status": "DRAFT",
+ "public_source": null,
+ "public_lecture_ref": null,
+ "verification": [
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "SYNTHETIC",
+   "status": "PASS",
+   "note": "SYNTHETIC fixture"
+  }
+ ],
+ "notes": "SYNTHETIC — 테스트 전용 데이터"
+}

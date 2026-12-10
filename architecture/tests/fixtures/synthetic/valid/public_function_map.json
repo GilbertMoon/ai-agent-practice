@@ -1,0 +1,82 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch09",
+ "release_id": "ch09-r1",
+ "symbols": [
+  {
+   "symbol_id": "sym.syn.ui",
+   "name": "ui",
+   "display_name": "sym.syn.ui",
+   "kind": "UI_ELEMENT",
+   "location": "BROWSER",
+   "description": "SYNTHETIC",
+   "input": null,
+   "output": null,
+   "condition": null,
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.syn-ui"
+   ],
+   "lesson_ref": [],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "NOT_PUBLIC",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "SYNTHETIC"
+   }
+  },
+  {
+   "symbol_id": "sym.syn.api",
+   "name": "api",
+   "display_name": "sym.syn.api",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "SYNTHETIC",
+   "input": null,
+   "output": null,
+   "condition": null,
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.syn-api"
+   ],
+   "lesson_ref": [],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "NOT_PUBLIC",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "SYNTHETIC"
+   }
+  },
+  {
+   "symbol_id": "sym.ext.openai_chat",
+   "name": "openai_chat",
+   "display_name": "sym.ext.openai_chat",
+   "kind": "EXTERNAL_SERVICE",
+   "location": "EXTERNAL",
+   "description": "SYNTHETIC",
+   "input": null,
+   "output": null,
+   "condition": null,
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.syn-api"
+   ],
+   "lesson_ref": [],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "EXTERNAL",
+    "doc_url": "https://example.com/"
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "SYNTHETIC"
+   }
+  }
+ ]
+}
