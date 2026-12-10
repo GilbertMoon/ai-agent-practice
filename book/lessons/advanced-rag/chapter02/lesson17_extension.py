@@ -3,6 +3,7 @@ import argparse
 import asyncio
 import os
 import json
+import re
 from pathlib import Path
 from dotenv import dotenv_values
 from time import perf_counter
@@ -90,6 +91,24 @@ def preflight(env_file=None):
     print("PREFLIGHT " + ("PASS" if passed else "HOLD") + " (network calls=0)")
     return passed
 
+def synthetic_factual_check(answer):
+    """Conservative quantity check for this single synthetic B2 question.
+
+    Accept only known affirmative sentence shapes with one quantity and unit.
+    This is not a general semantic or evidence-entailment evaluator.
+    """
+    match = re.fullmatch(
+        r"(?:안전대\s*(?:의\s*)?(?:실제\s*수량\s*(?:은|는|이|가)\s*|(?:는|가)\s*))?"
+        r"([0-9]+)\s*개(?:\s*(?:입니다|이다|다))?[.!]?",
+        answer.answer.strip(),
+    )
+    return (
+        match is not None
+        and match.group(1) == "8"
+        and answer.sources == ["FALL-01"]
+        and answer.abstained is False
+    )
+
 def live(approved=False, env_file=None):
     if not approved:
         print("LIVE HOLD: approval required")
@@ -134,9 +153,7 @@ def live(approved=False, env_file=None):
             print("LIVE: FAIL (parsing error or missing response)")
             return 1
         answer = validate_sources(Answer.model_validate(response["parsed"]), EVIDENCE)
-        # Exact match intentionally retained pending issue #67.
-        factual_check = (answer.answer == "8개" and set(answer.sources) == {"FALL-01"}
-                         and answer.abstained is False)
+        factual_check = synthetic_factual_check(answer)
         if factual_check:
             print(answer.model_dump_json())
         print("synthetic factual check:", factual_check)

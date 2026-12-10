@@ -6,7 +6,7 @@ from unittest.mock import patch
 from contextlib import redirect_stdout
 from io import StringIO
 from lesson17_lab import Answer
-from lesson17_extension import offline, validate_sources, EVIDENCE, preflight, live
+from lesson17_extension import offline, validate_sources, EVIDENCE, preflight, live, synthetic_factual_check
 
 class ExtensionTests(unittest.TestCase):
     def test_fixture_answer(self):
@@ -53,6 +53,32 @@ class ExtensionTests(unittest.TestCase):
             with redirect_stdout(StringIO()):
                 self.assertEqual(live(), 2)
             check.assert_not_called()
+
+    def test_quantity_valid_variants(self):
+        for text in ("8개", "8개입니다.", "안전대 실제 수량은 8개입니다.",
+                     "안전대의 실제 수량은 8 개이다.", "안전대는 8개입니다.", " 8개 "):
+            with self.subTest(text=text):
+                self.assertTrue(synthetic_factual_check(
+                    Answer(answer=text, sources=["FALL-01"], abstained=False)))
+
+    def test_quantity_invalid_variants(self):
+        for text in ("99개", "18개", "8개가 아니다", "8개가 아니라 10개",
+                     "8개 또는 10개", "약 8개", "8명", "8.0개", "-8개",
+                     "8개 미만", "안전대 필요 수량은 8개입니다.", "8개인지 모름",
+                     "10개 중 8개", "8개입니다. 그러나 실제로는 10개", ""):
+            with self.subTest(text=text):
+                self.assertFalse(synthetic_factual_check(
+                    Answer(answer=text, sources=["FALL-01"], abstained=False)))
+
+    def test_quantity_source_and_abstention(self):
+        for answer in (
+            Answer(answer="8개", sources=["UNKNOWN"], abstained=False),
+            Answer(answer="8개", sources=["FALL-01", "UNKNOWN"], abstained=False),
+            Answer(answer="8개", sources=["FALL-01", "FALL-01"], abstained=False),
+            Answer(answer="8개", sources=[], abstained=True),
+        ):
+            with self.subTest(answer=answer):
+                self.assertFalse(synthetic_factual_check(answer))
 
 if __name__ == "__main__":
     unittest.main()
