@@ -6,11 +6,13 @@ tests pin the things a projector in a lecture room makes or breaks.
 
 Runs in every channel of AX_CHANNELS (real Chrome and Edge).
 """
+import io
 import json
 import re
 
 import pytest
 from axpaths import ARCH, VIEWPORTS
+from PIL import Image
 
 CH = "/architecture/chapter02/"
 FLOW = json.loads((ARCH / "chapter02" / "public_execution_flow.json").read_text(encoding="utf-8"))
@@ -44,6 +46,112 @@ def wait_js(pg, expr, want, timeout=5.0):
             return
         pg.wait_for_timeout(25)
     raise AssertionError(f"{expr} != {want!r} (got {pg.evaluate('() => ' + expr)!r})")
+
+
+def painted_stroke_px(pg):
+    """Width of the ink actually painted for an edge, in device pixels.
+
+    `getComputedStyle().strokeWidth` returns the *specified* value, which does not change when the
+    diagram is scaled - so asserting on it cannot tell a non-scaling stroke from one that has
+    thinned away to a fraction of a pixel. This samples the rendered pixels instead: it finds a
+    horizontal stretch of line with nothing else drawn on it, screenshots thin columns across that
+    stretch and counts the dark rows.
+    """
+    pt = pg.evaluate("""() => {
+        const pane = document.getElementById('ax-left-vp');
+        // boxes, labels and step badges are dark too: sample only where the line is alone
+        const obstacles = () => [...document.querySelectorAll(
+            '.ax-nodes .ax-node-box, .ax-edge-label, .ax-edge-step, .ax-stage-title')].map(r => {
+            const b = r.getBoundingClientRect();
+            return {l: b.left - 6, r: b.right + 6, t: b.top - 6, b: b.bottom + 6}; });
+        // every flat run of every drawn line, in user space, longest first
+        const runs = [];
+        document.querySelectorAll('.ax-edges > .ax-edge:not(.ax-inactive) .ax-edge-line').forEach(p => {
+            const L = p.getTotalLength();
+            let start = null, prev = null;
+            for (let t = 0; t <= 1.0001; t += 0.004) {
+                const a = p.getPointAtLength(L * Math.min(1, t));
+                const flat = prev && Math.abs(a.y - prev.y) < 0.01 && Math.abs(a.x - prev.x) > 0.001;
+                if (flat && start === null) start = prev;
+                if ((!flat || t > 0.999) && start !== null) {
+                    runs.push({p: p, lo: Math.min(start.x, prev.x), hi: Math.max(start.x, prev.x),
+                               y: prev.y, len: Math.abs(prev.x - start.x)});
+                    start = null;
+                }
+                prev = a;
+            }
+        });
+        runs.sort((a, b) => b.len - a.len);
+        // Take the first run with a clear stretch, not only the longest one: a label lying across
+        // the longest run must not end the search, or the sample vanishes exactly where the
+        // measurement matters.
+        for (const run of runs.slice(0, 60)) {
+            // bring the middle of the run into the middle of the pane, whatever the zoom
+            const m0 = run.p.getScreenCTM(), r0 = pane.getBoundingClientRect();
+            pane.scrollLeft += ((run.lo + run.hi) / 2 * m0.a + m0.e) - (r0.left + r0.width / 2);
+            pane.scrollTop += (run.y * m0.d + m0.f) - (r0.top + r0.height / 2);
+            const m = run.p.getScreenCTM(), r = pane.getBoundingClientRect(), bx = obstacles();
+            const lo = run.lo * m.a + m.e, hi = run.hi * m.a + m.e, y = run.y * m.d + m.f;
+            if (!(y > r.top + 10 && y < r.bottom - 10)) continue;
+            const keep = (x) => x > r.left + 12 && x < r.right - 12
+                && !bx.some(b => x > b.l && x < b.r && y > b.t && y < b.b);
+            // stay 12px clear of both ends: an arrowhead is up to 12px of extra ink
+            let a2 = null, b2 = null;
+            for (let x = lo + 12; x <= hi - 12; x += 2) {
+                if (keep(x)) { if (a2 === null) a2 = x; b2 = x; }
+                else if (b2 !== null && b2 - a2 >= 6) break;
+                else { a2 = null; b2 = null; }
+            }
+            if (a2 !== null && b2 - a2 >= 6) return {lo: a2, hi: b2, y: y};
+        }
+        return null; }""")
+    if not pt:
+        return None
+    half, lo, hi = 12, pt["lo"], pt["hi"]
+    widths = []
+    for i in range(9):                                     # several columns: most lines are dashed
+        x = lo + (hi - lo) * i / 8.0
+        clip = {"x": max(0, x - 1), "y": max(0, pt["y"] - half), "width": 3, "height": half * 2}
+        img = Image.open(io.BytesIO(pg.screenshot(clip=clip))).convert("RGB")
+        col = [img.getpixel((img.width // 2, y)) for y in range(img.height)]
+        lum = [0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] for c in col]
+        background = sorted(lum[:4] + lum[-4:])[3]
+        ink = background - 35
+        mid = len(lum) // 2
+        if lum[mid] >= ink:
+            found = next((mid + o for o in (1, -1, 2, -2) if lum[mid + o] < ink), None)
+            if found is None:
+                continue                                   # landed in a gap of a dashed line
+            mid = found
+        width = 1
+        for d in (1, -1):
+            j = mid + d
+            while 0 <= j < len(lum) and lum[j] < ink:
+                width += 1
+                j += d
+        widths.append(width)
+    if not widths:
+        return 0
+    widths.sort()
+    return widths[len(widths) // 2]
+
+
+ALL_NON_SCALING = {"line": "non-scaling-stroke", "halo": "non-scaling-stroke",
+                   "hit": "non-scaling-stroke"}
+
+
+def stroke_scaling(pg):
+    """Whether each edge path is set to keep its stroke width in screen pixels.
+
+    Pairs with painted_stroke_px: this is deterministic and pins the mechanism, the pixel sample
+    confirms the mechanism actually reaches the screen.
+    """
+    return pg.evaluate("""() => {
+        const pick = sel => { const e = document.querySelector(sel);
+            return e ? getComputedStyle(e).vectorEffect : null; };
+        return { line: pick('.ax-edges > .ax-edge .ax-edge-line'),
+                 halo: pick('.ax-edges > .ax-edge .ax-edge-halo'),
+                 hit: pick('.ax-edges > .ax-edge .ax-edge-hit') }; }""")
 
 
 def metrics(pg):
@@ -87,15 +195,18 @@ def test_edge01b_legend_matches_the_lines_it_explains(make_page, server):
     w = make_page()
     pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=3&visibility=all"))
     legend = pg.evaluate("""() => [...document.querySelectorAll('#ax-flow-legend [data-legend]')].map(s => ({
-        kind: s.dataset.legend, stroke: getComputedStyle(s.querySelector('path')).stroke }))""")
+        kind: s.dataset.legend, stroke: getComputedStyle(s.querySelector('path')).stroke,
+        dash: getComputedStyle(s.querySelector('path')).strokeDasharray }))""")
     assert len(legend) >= 8
     for item in legend:
         assert item["stroke"] == PALETTE[item["kind"]], item
         drawn = pg.evaluate("""k => { const g = document.querySelector(
-            '.ax-edge[data-kind="' + k + '"]:not(.ax-inactive) .ax-edge-line');
-            return g ? getComputedStyle(g).stroke : null; }""", item["kind"])
+            '.ax-edges > .ax-edge[data-kind="' + k + '"]:not(.ax-inactive) .ax-edge-line');
+            return g ? {stroke: getComputedStyle(g).stroke, dash: getComputedStyle(g).strokeDasharray} : null; }""",
+            item["kind"])
         if drawn:
-            assert drawn == item["stroke"], item                # an unexecuted edge is greyed on purpose
+            assert drawn["stroke"] == item["stroke"], item      # an unexecuted edge is greyed on purpose
+            assert drawn["dash"] == item["dash"], (item, drawn)  # the swatch must draw the same pattern
     assert pg.locator("#ax-sel-legend").count() == 1          # the selection cue is explained too
     clean(w)
 
@@ -111,12 +222,12 @@ def test_edge02_arrowheads_are_large_enough_and_point_the_right_way(make_page, s
     assert 9 <= m["arrow"] <= 12.5, m
     assert m["arrowLg"] > m["arrow"], m
     # every drawn edge has a head, and it is one of the four shared markers
-    heads = pg.evaluate("""() => [...document.querySelectorAll('.ax-edge:not(.ax-inactive) .ax-edge-line')]
+    heads = pg.evaluate("""() => [...document.querySelectorAll('.ax-edges > .ax-edge:not(.ax-inactive) .ax-edge-line')]
         .map(p => getComputedStyle(p).markerEnd)""")
     assert heads and all(h.startswith("url(") for h in heads), heads[:3]
     # the head lands on the target node's border, never inside it
     inside = pg.evaluate("""() => { let bad = [];
-        document.querySelectorAll('.ax-edge:not(.ax-inactive) .ax-edge-line').forEach(p => {
+        document.querySelectorAll('.ax-edges > .ax-edge:not(.ax-inactive) .ax-edge-line').forEach(p => {
           const end = p.getPointAtLength(p.getTotalLength());
           document.querySelectorAll('.ax-node .ax-node-box').forEach(r => {
             const x = +r.getAttribute('x'), y = +r.getAttribute('y'),
@@ -127,7 +238,7 @@ def test_edge02_arrowheads_are_large_enough_and_point_the_right_way(make_page, s
     assert inside == [], inside
     # the head points the way the path runs: the last segment's direction decides it
     wrong = pg.evaluate("""() => { let bad = [];
-        document.querySelectorAll('.ax-edge:not(.ax-inactive) .ax-edge-line').forEach(p => {
+        document.querySelectorAll('.ax-edges > .ax-edge:not(.ax-inactive) .ax-edge-line').forEach(p => {
           const L = p.getTotalLength(); if (L < 4) return;
           const a = p.getPointAtLength(L - 3), b = p.getPointAtLength(L);
           if (Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01) bad.push(p.parentNode.dataset.edgeId); });
@@ -160,7 +271,7 @@ def test_edge03_selecting_a_function_emphasises_its_real_connections(make_page, 
     pg.keyboard.press("Escape")
     pg.wait_for_timeout(200)
     real = {e["edge_id"] for e in FLOW["edges"] if e["from"] == "retrieve" or e["to"] == "retrieve"}
-    shown = set(pg.evaluate("() => [...document.querySelectorAll('.ax-edge.ax-hl2')].map(g => g.dataset.edgeId)"))
+    shown = set(pg.evaluate("() => [...document.querySelectorAll('.ax-edges > .ax-edge.ax-hl2')].map(g => g.dataset.edgeId)"))
     assert shown <= real, shown - real                         # never emphasise a call that is not there
     assert shown                                               # and do emphasise the ones that are
     r = pg.evaluate("""() => { const on = document.querySelector('.ax-edge.ax-hl2 .ax-edge-line');
@@ -175,19 +286,30 @@ def test_edge03_selecting_a_function_emphasises_its_real_connections(make_page, 
 def test_edge03b_highlight_scope_can_follow_the_whole_run(make_page, server):
     """STEP 03.3: an optional whole-path scope, kept in the detail panel rather than the toolbar."""
     w = make_page()
-    pg = w.open(url(server, "#pipeline=query&mode=fixture&scenario=normal&level=2&node=retrieve"))
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-    direct = pg.evaluate("() => document.querySelectorAll('.ax-edge.ax-hl2').length")
-    pg.click("#ax-scope-path"); pg.wait_for_timeout(300)
-    whole = set(pg.evaluate("() => [...document.querySelectorAll('.ax-edge.ax-hl2')].map(g => g.dataset.edgeId)"))
-    assert len(whole) > direct
-    sc = [s for s in FLOW["scenarios"] if s["scenario_id"] == "query.fixture.normal"][0]
-    active = set(sc["edge_ids"])
-    for eid in whole:
-        src = pg.evaluate("id => AX.view().edge[id].sources", eid)
-        assert set(src) & active, eid                          # never lights a path this run skips
-    pg.click("#ax-scope-direct"); pg.wait_for_timeout(250)
-    assert pg.evaluate("() => document.querySelectorAll('.ax-edge.ax-hl2').length") == direct
+    for level, sid in [(2, "query.fixture.normal"), (3, "query.fixture.normal")]:
+        # level 3 defaults to visibility=all, which is where the scenario filter used to be skipped
+        pg = w.open(url(server, f"#pipeline=query&mode=fixture&scenario=normal&level={level}&node=retrieve"))
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+        direct = pg.evaluate("""() => document.querySelectorAll('.ax-edges > .ax-edge.ax-hl2').length""")
+        pg.click("#ax-scope-path"); pg.wait_for_timeout(300)
+        total = pg.evaluate("() => document.querySelectorAll('.ax-edges > .ax-edge').length")
+        walked = pg.evaluate("""() => { const sc = AX.data().flow.scenarios.find(
+                s => s.scenario_id === AX.state().scenario);
+            const act = new Set(sc.edge_ids), out = [];
+            document.querySelectorAll('.ax-edges > .ax-edge.ax-hl2:not(.ax-inactive)').forEach(g => {
+                const d = AX.view().edge[g.dataset.edgeId];
+                out.push([g.dataset.edgeId, d.sources.some(x => act.has(x))]); });
+            return out; }""")
+        assert len(walked) > direct, (level, len(walked), direct)
+        for eid, ran in walked:
+            assert ran, (level, eid)                           # never lights a path this run skips
+        if level == 3:
+            # the detail level draws unexecuted branches too, so the walk must be a proper subset.
+            # (At level 2 the diagram already shows only the executed path, so reaching all of it
+            # is the correct answer, not a bug.)
+            assert len(walked) < total, (level, len(walked), total)
+        pg.click("#ax-scope-direct"); pg.wait_for_timeout(250)
+        assert pg.evaluate("""() => document.querySelectorAll('.ax-edges > .ax-edge.ax-hl2').length""") == direct
     clean(w)
 
 
@@ -218,9 +340,9 @@ def test_edge05_building_block_lights_the_execution_path(make_page, server):
     pg.click('[data-block-id="bb.engine.langchain"]')
     pg.wait_for_timeout(250)
     assert pg.locator(".ax-node.ax-hl").count() >= 3
-    lit = pg.evaluate("() => document.querySelectorAll('.ax-edge.ax-hl, .ax-edge.ax-hl2').length")
+    lit = pg.evaluate("() => document.querySelectorAll('.ax-edges > .ax-edge.ax-hl, .ax-edges > .ax-edge.ax-hl2').length")
     assert lit >= 3, lit
-    inner = set(pg.evaluate("() => [...document.querySelectorAll('.ax-edge.ax-hl')].map(g => g.dataset.edgeId)"))
+    inner = set(pg.evaluate("() => [...document.querySelectorAll('.ax-edges > .ax-edge.ax-hl')].map(g => g.dataset.edgeId)"))
     nodes = set(pg.evaluate("() => [...document.querySelectorAll('.ax-node.ax-hl')].map(g => g.dataset.nodeId)"))
     for eid in inner:
         e = pg.evaluate("id => ({f: AX.view().edge[id].from, t: AX.view().edge[id].to})", eid)
@@ -234,19 +356,32 @@ def test_edge06_lines_stay_readable_through_zoom_and_pan(make_page, server, leve
     """EDGE-06: a line must never thin away as the diagram is scaled, nor swamp the boxes."""
     w = make_page()
     pg = w.open(url(server, f"#pipeline=query&mode=live&scenario=normal&level={level}"))
+    # The claim this release rests on: the ink keeps its width on screen while the diagram is
+    # scaled. The specified CSS width cannot show that - it reads the same either way - so pin the
+    # mechanism at every checkpoint and measure the painted pixels before and after scaling up.
+    assert stroke_scaling(pg) == ALL_NON_SCALING, stroke_scaling(pg)
+    base = painted_stroke_px(pg)
+    assert base and 1.5 <= base <= 5, (base, metrics(pg))
     seen = []
     for _ in range(5):
         pg.click("#ax-left-zout")
     pg.wait_for_timeout(250); seen.append(metrics(pg))
+    assert stroke_scaling(pg) == ALL_NON_SCALING, stroke_scaling(pg)
     for _ in range(10):
         pg.click("#ax-left-zin")
     pg.wait_for_timeout(250); seen.append(metrics(pg))
+    assert stroke_scaling(pg) == ALL_NON_SCALING, stroke_scaling(pg)
+    zoomed = painted_stroke_px(pg)
+    # a stroke that scaled with the diagram would be several times thicker here
+    assert zoomed and zoomed <= base + 2, (base, zoomed, metrics(pg))
     pg.click("#ax-left-fit"); pg.wait_for_timeout(300); seen.append(metrics(pg))
+    assert stroke_scaling(pg) == ALL_NON_SCALING, stroke_scaling(pg)
     assert seen[0]["zoom"] < seen[1]["zoom"], seen
     for m in seen:
         assert 1.8 <= m["line"] <= 2.6, m
-        assert 9 <= m["arrow"] <= 12.5, m
         assert 11.5 <= m["hit"] <= 16.5, m
+        # the head shrinks with the boxes once the diagram is tiny, but never vanishes
+        assert 5.5 <= m["arrow"] <= 12.5, m
     clean(w)
 
 
@@ -256,7 +391,10 @@ def test_edge07_fit_to_screen_keeps_heads_and_lines(make_page, server):
     pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=1"))
     pg.click("#ax-left-fit"); pg.wait_for_timeout(350)
     m = metrics(pg)
-    assert 1.8 <= m["line"] <= 2.6 and 9 <= m["arrow"] <= 12.5, m
+    assert 1.8 <= m["line"] <= 2.6 and 8 <= m["arrow"] <= 12.5, m
+    assert stroke_scaling(pg) == ALL_NON_SCALING, stroke_scaling(pg)
+    painted = painted_stroke_px(pg)
+    assert painted and 1.5 <= painted <= 5, (painted, m)
     assert pg.evaluate("""() => { const v = document.getElementById('ax-left-vp');
         return v.scrollWidth <= v.clientWidth + 1 && v.scrollHeight <= v.clientHeight + 2; }""")
     assert pg.evaluate("() => document.querySelectorAll('.ax-edge:not(.ax-inactive)').length") > 0
@@ -270,13 +408,13 @@ def test_edge08_level_policy(make_page, server):
     counts = {}
     for level in (1, 2, 3):
         pg = w.open(url(server, f"#pipeline=query&mode=live&scenario=normal&level={level}"))
-        counts[level] = pg.evaluate("() => document.querySelectorAll('.ax-edge:not(.ax-inactive)').length")
+        counts[level] = pg.evaluate("() => document.querySelectorAll('.ax-edges > .ax-edge:not(.ax-inactive)').length")
         assert pg.evaluate("() => document.querySelectorAll('.ax-edge-halo').length") == \
             pg.evaluate("() => document.querySelectorAll('.ax-edge').length")
     assert counts[1] < counts[2] < counts[3], counts
     # the detail level still draws every original edge of the pipeline
     pg = w.open(url(server, "#pipeline=query&level=3&visibility=all"))
-    drawn = set(pg.evaluate("() => [...document.querySelectorAll('.ax-edge')].map(g => g.dataset.edgeId)"))
+    drawn = set(pg.evaluate("() => [...document.querySelectorAll('.ax-edges > .ax-edge')].map(g => g.dataset.edgeId)"))
     want = {e["edge_id"] for e in FLOW["edges"] if OCC[e["from"]]["pipeline_id"] == "query"}
     assert want <= drawn, sorted(want - drawn)[:5]
     clean(w)
@@ -355,7 +493,7 @@ def test_edge12_the_current_step_is_unmistakable(make_page, server):
     pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=3"))
     base = metrics(pg)["line"]
     pg.click("#ax-next"); pg.click("#ax-next"); pg.wait_for_timeout(300)
-    assert pg.locator(".ax-edge.ax-step").count() == 1
+    assert pg.locator(".ax-edges > .ax-edge.ax-step").count() == 1
     r = pg.evaluate("""() => { const g = document.querySelector('.ax-edge.ax-step');
         const d = AX.view().edge[g.dataset.edgeId];
         return { w: parseFloat(getComputedStyle(g.querySelector('.ax-edge-line')).strokeWidth),
@@ -491,7 +629,7 @@ def test_edge19_original_execution_data_is_untouched(make_page, server):
     """EDGE-19: this release changes how lines look, never what they claim."""
     w = make_page()
     pg = w.open(url(server, "#pipeline=query&level=3&visibility=all"))
-    drawn = pg.evaluate("""() => [...document.querySelectorAll('.ax-edge')].map(g => {
+    drawn = pg.evaluate("""() => [...document.querySelectorAll('.ax-edges > .ax-edge')].map(g => {
         const d = AX.view().edge[g.dataset.edgeId];
         return {id: g.dataset.edgeId, kind: d.kind, from: d.from, to: d.to, sources: d.sources}; })""")
     for d in drawn:
