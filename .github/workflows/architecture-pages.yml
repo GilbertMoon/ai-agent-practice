@@ -1,0 +1,65 @@
+name: architecture-explorer-pages
+
+# Validates the Architecture Explorer and deploys ONLY the allowlisted files under architecture/
+# to GitHub Pages. No secrets are used; the site is static and makes no runtime API calls.
+on:
+  push:
+    branches: [main]
+    paths: ["architecture/**", ".github/workflows/architecture-pages.yml"]
+  pull_request:
+    paths: ["architecture/**", ".github/workflows/architecture-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-pages
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "jsonschema==4.26.0" "pytest==9.2.0"
+      - run: python architecture/scripts/validate_public_data.py
+      - run: python architecture/scripts/check_source_links.py
+      - run: python architecture/scripts/check_public_scope.py
+      - run: python architecture/scripts/build_block_svg.py --check
+      - run: python architecture/scripts/build_standalone.py --check
+      - run: python -m pytest architecture/tests -q --ignore=architecture/tests/e2e
+      - name: Assemble site (allowlist only)
+        run: |
+          set -euo pipefail
+          mkdir -p _site/architecture/chapter02/figures _site/architecture/shared
+          cd architecture
+          cp index.html chapters.json ../_site/architecture/
+          cp shared/explorer.css shared/explorer.js ../_site/architecture/shared/
+          cp chapter02/index.html chapter02/standalone.html chapter02/public_*.json ../_site/architecture/chapter02/
+          cp chapter02/figures/building_blocks.svg ../_site/architecture/chapter02/figures/
+          cd ..
+          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=architecture/"><title>Architecture Explorer</title><a href="architecture/">Architecture Explorer</a>\n' > _site/index.html
+          touch _site/.nojekyll
+          find _site -type f | sort
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
