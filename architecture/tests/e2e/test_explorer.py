@@ -43,7 +43,7 @@ def clean(w):
 @pytest.mark.parametrize("vp", list(VIEWPORTS))
 def test_loads_at_resolution(make_page, server, browser, vp):
     w = make_page(*VIEWPORTS[vp])
-    pg = w.open(url(server))
+    pg = w.open(url(server, "#level=3"))
     left, right = pg.locator("#ax-left-vp"), pg.locator("#ax-right-vp")
     assert left.is_visible() and right.is_visible()
     assert pg.locator(".ax-node").count() > 10 and pg.locator("[data-block-id]").count() == 16
@@ -72,10 +72,12 @@ def test_deep_link_node_popup_and_refresh(make_page, server):
 
 def test_block_click_highlights_functions(make_page, server):
     w = make_page()
-    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal"))
+    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=3"))
     pg.click('[data-block-id="bb.engine.langchain"]')
     assert "block=bb.engine.langchain" in pg.evaluate("location.hash")
     assert pg.locator(".ax-node.ax-hl").count() >= 3                     # block -> functions
+    assert pg.locator("#ax-detail-body").inner_text().strip()            # detail panel: the default view
+    pg.click("#ax-detail-pop")                                           # floating popup: still available
     assert pg.locator("#ax-pop-body").inner_text().strip()
     pg.keyboard.press("Escape"); assert pg.locator("#ax-pop").is_hidden()
     clean(w)
@@ -83,12 +85,14 @@ def test_block_click_highlights_functions(make_page, server):
 
 def test_edge_click_and_hover_tooltip(make_page, server):
     w = make_page()
-    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal"))
+    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=3"))
     p = edge_point(pg, "e-post")
     pg.mouse.move(p["x"], p["y"]); pg.wait_for_timeout(200)
     assert pg.locator("#ax-tip").is_visible()
     pg.mouse.click(p["x"], p["y"])
-    assert "edge=e-post" in pg.evaluate("location.hash") and pg.locator("#ax-pop").is_visible()
+    assert "edge=e-post" in pg.evaluate("location.hash")
+    assert pg.locator("#ax-detail-body").inner_text().strip()
+    pg.click("#ax-detail-pop"); assert pg.locator("#ax-pop").is_visible()
     clean(w)
 
 
@@ -113,7 +117,7 @@ def test_every_pipeline_mode_scenario_renders(make_page, server):
     seen = 0
     for sc in flow["scenarios"]:
         for m in sc["modes"]:
-            pg.evaluate("h => { location.hash = h }", f"#pipeline={sc['pipeline_id']}&mode={m.lower()}&scenario={sc['scenario_key']}")
+            pg.evaluate("h => { location.hash = h }", f"#pipeline={sc['pipeline_id']}&mode={m.lower()}&scenario={sc['scenario_key']}&level=3")
             wait_js(pg, "AX.state().scenario", sc["scenario_id"])
             assert pg.locator("#ax-toast").is_hidden() or "찾을 수 없" not in pg.locator("#ax-toast").inner_text()
             active = pg.evaluate("document.querySelectorAll('.ax-edge:not(.ax-inactive)').length")
@@ -132,7 +136,7 @@ def test_unknown_hash_shows_note(make_page, server):
 
 def test_step_demo_and_autoplay(make_page, server):
     w = make_page()
-    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal"))
+    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=3"))
     n = pg.evaluate("AX.data().flow.scenarios.find(s => s.scenario_id === AX.state().scenario).edge_ids.length")
     pg.click("#ax-next"); pg.click("#ax-next")
     assert pg.locator("#ax-step-label").inner_text().startswith("단계 2 /") and "step=2" in pg.evaluate("location.hash")
@@ -206,10 +210,11 @@ def test_compare_engine_with_synthetic_release(make_page, server):
 
 def test_keyboard_navigation(make_page, server):
     w = make_page()
-    pg = w.open(url(server))
+    pg = w.open(url(server, "#level=3"))
     blk = pg.locator('[data-block-id="bb.engine.retriever"]')
     blk.focus(); pg.keyboard.press("Enter")
-    assert "block=bb.engine.retriever" in pg.evaluate("location.hash") and pg.locator("#ax-pop").is_visible()
+    assert "block=bb.engine.retriever" in pg.evaluate("location.hash")
+    pg.click("#ax-detail-pop"); assert pg.locator("#ax-pop").is_visible()
     assert pg.evaluate("document.activeElement.id") == "ax-pop-close"
     pg.keyboard.press("Escape")
     assert pg.evaluate("document.activeElement.getAttribute('data-block-id')") == "bb.engine.retriever"
@@ -238,7 +243,7 @@ def test_axe_index_page(make_page, server):
 
 def test_standalone_over_file_url(make_page):
     w = make_page(1366, 768, origin=False)
-    pg = w.open((ARCH / "chapter02" / "standalone.html").resolve().as_uri() + "#pipeline=query&mode=live&scenario=normal&block=bb.engine.langchain")
+    pg = w.open((ARCH / "chapter02" / "standalone.html").resolve().as_uri() + "#pipeline=query&mode=live&scenario=normal&level=3&block=bb.engine.langchain")
     assert pg.locator(".ax-node.ax-hl").count() >= 3
     assert [u for u in w.requests if not u.startswith(("file:", "data:"))] == []
     pg.click('[data-pipeline="observability"]'); pg.click("#ax-next")
@@ -259,7 +264,7 @@ def test_public_source_link_pinned_to_release_commit(make_page, server):
 
 def test_malformed_hash_keeps_page_usable(make_page, server):
     w = make_page()
-    pg = w.open(url(server, "#pipeline=query&node=%E0%A4%A"))
+    pg = w.open(url(server, "#pipeline=query&level=3&node=%E0%A4%A"))
     assert pg.locator(".ax-node").count() > 10
     assert "잘못된 주소 형식" in pg.locator("#ax-toast").inner_text()
     pg.evaluate("location.hash = '#pipeline=query&mode=live&edge=%E0%A4%A'"); pg.wait_for_timeout(200)

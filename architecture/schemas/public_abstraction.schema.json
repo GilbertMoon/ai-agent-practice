@@ -1,0 +1,231 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://gilbertmoon.github.io/ai-agent-practice/architecture/schemas/public_abstraction.schema.json",
+ "title": "Explorer abstraction levels",
+ "description": "Level 1 / Level 2 group definitions derived from public_execution_flow.json. Additive: a chapter without this file renders at the detail level only.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "chapter_id",
+  "release_id",
+  "detail_level",
+  "default_level",
+  "level_labels",
+  "pipelines"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "string",
+   "pattern": "^\\d+\\.\\d+\\.\\d+$"
+  },
+  "chapter_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}$"
+  },
+  "release_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}-r\\d+$"
+  },
+  "detail_level": {
+   "description": "the level that renders the original execution flow unchanged",
+   "type": "integer",
+   "minimum": 1
+  },
+  "default_level": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "level_labels": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "level",
+     "label",
+     "short",
+     "description",
+     "default_visibility"
+    ],
+    "properties": {
+     "level": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1
+     },
+     "short": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1
+     },
+     "default_visibility": {
+      "enum": [
+       "active",
+       "all"
+      ]
+     }
+    }
+   }
+  },
+  "pipelines": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pipeline_id",
+     "stages",
+     "levels"
+    ],
+    "properties": {
+     "pipeline_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+     },
+     "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "stage_id",
+        "label",
+        "description"
+       ],
+       "properties": {
+        "stage_id": {
+         "type": "string",
+         "pattern": "^[a-z0-9.-]+$"
+        },
+        "label": {
+         "type": "string",
+         "minLength": 1
+        },
+        "description": {
+         "type": "string",
+         "minLength": 1
+        }
+       }
+      }
+     },
+     "levels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "level",
+        "groups"
+       ],
+       "properties": {
+        "level": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "groups": {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "group_id",
+           "label",
+           "sublabel",
+           "lane",
+           "stage_id",
+           "kind",
+           "representative_occurrence_id",
+           "member_occurrence_ids",
+           "description",
+           "input",
+           "output",
+           "condition"
+          ],
+          "properties": {
+           "group_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+           },
+           "label": {
+            "type": "string",
+            "minLength": 1
+           },
+           "sublabel": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "lane": {
+            "enum": [
+             "BROWSER",
+             "BACKEND",
+             "EXTERNAL"
+            ]
+           },
+           "stage_id": {
+            "type": "string",
+            "minLength": 1
+           },
+           "kind": {
+            "enum": [
+             "FUNCTION_GROUP",
+             "CONCEPT_GROUP"
+            ]
+           },
+           "representative_occurrence_id": {
+            "description": "a real occurrence of this group, or null for a CONCEPT_GROUP (never an invented function)",
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "member_occurrence_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "description": {
+            "type": "string",
+            "minLength": 1
+           },
+           "input": {
+            "type": "string",
+            "minLength": 1
+           },
+           "output": {
+            "type": "string",
+            "minLength": 1
+           },
+           "condition": {
+            "type": "string",
+            "minLength": 1
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
