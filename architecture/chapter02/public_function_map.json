@@ -1,0 +1,2241 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch02",
+ "release_id": "ch02-r1",
+ "symbols": [
+  {
+   "symbol_id": "sym.api.Query",
+   "name": "Query",
+   "display_name": "Query (요청 모델)",
+   "kind": "CLASS",
+   "location": "BACKEND",
+   "description": "FastAPI가 요청 본문을 검증하는 Pydantic 모델이다. 빈 질문, 공백·보이지 않는 문자만 있는 질문, 1000자 초과, live와 fixture 동시 지정은 422로 거부한다. 함수 본문이 실행되기 전에 검사된다.",
+   "input": "HTTP JSON 본문",
+   "output": "Query 객체 또는 HTTP 422",
+   "condition": "모든 /api/query 요청",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "17.3 (스키마 검증)",
+    "B6 회귀 (422)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 59,
+    "end_line": 76,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L59-L76",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.api.build_response",
+   "name": "build_response",
+   "display_name": "build_response(mode, question_type, evidence, result, recorder, counts)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "기존 계약(mode/route/answer/sources/usage)에 abstained/cited_ids/validation/chain을 더한 JSON을 만든다. sources는 실제 검색된 메타데이터만 쓰며, 인용된 항목에 cited=true를 표시한다. 없는 문서·쪽 번호는 만들지 않는다.",
+   "input": "mode, question_type, evidence, result, recorder, counts",
+   "output": "dict (JSON 응답)",
+   "condition": "정상 처리",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-4 / STEP 14 계약 유지"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 134,
+    "end_line": 156,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L134-L156",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.api.check_live_access",
+   "name": "check_live_access",
+   "display_name": "check_live_access(authorization)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "LIVE 요청만 거치는 관문이다. ① LIVE_ENABLED=1 ② Bearer POC_TOKEN 일치(상수 시간 비교) ③ LIVE_MAX_REQUESTS 설정 여부(공란이면 403) ④ 프로세스 한도(take_live_slot, 초과 시 429)를 순서대로 확인한다. 실패하면 검색·임베딩·LLM 호출은 일어나지 않는다. LIVE_MAX_REQUESTS가 비어 있으면 403으로 차단한다(값이 0이거나 정수가 아니면 take_live_slot에서 429).",
+   "input": "authorization 헤더",
+   "output": "None 또는 HTTPException(403/429)",
+   "condition": "live=true일 때만",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-5 (권한 불일치·제한 초과 차단)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 121,
+    "end_line": 131,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L121-L131",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.api.is_regulation",
+   "name": "is_regulation",
+   "display_name": "is_regulation(question)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "Starter Kit의 단어 규칙을 그대로 옮긴 함수다. '법령·규정·기준…'으로 시작하거나 '~법(조사)' 형태이면 법령 질문으로 본다. '방법·기법'처럼 방법을 뜻하는 '~법'은 제외한다.",
+   "input": "question: str",
+   "output": "bool",
+   "condition": "항상",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5",
+    "Chapter 01 IMP-03 회귀"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 85,
+    "end_line": 92,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L85-L92",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.api.lab_modes",
+   "name": "lab_modes",
+   "display_name": "lab_modes()",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "POST /api/lab/modes 처리 함수. run_modes_async()를 await 해 합성 입력의 실행 방식 비교 결과를 돌려준다.",
+   "input": "없음",
+   "output": "dict",
+   "condition": "보조 경로",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.fastapi",
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.4",
+    "STEP 11~12"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 193,
+    "end_line": 195,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L193-L195",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.api.query",
+   "name": "query",
+   "display_name": "query(body, authorization)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "POST /api/query 처리 함수다. 모드(MOCK/FIXTURE/LIVE)를 정하고, LIVE이면 check_live_access()로 승인·인증·한도를 먼저 확인한다. 그다음 함수 본문에서 ① route() ② retrieve() ③ select_chat_model()(근거가 있을 때만) ④ generate_answer()(chain.invoke + 출처 검증) ⑤ build_response()를 위에서 아래로 차례대로 호출한다. LangGraph의 graph.invoke()는 쓰지 않는다. 예외는 trace_id가 붙은 503으로 바꾸고 오류 종류와 위치만 로그에 남긴다.",
+   "input": "body: Query, authorization: Authorization 헤더 문자열",
+   "output": "JSON dict (mode/route/answer/sources/usage + abstained/cited_ids/validation/chain)",
+   "condition": "예외 → 503 + X-Trace-Id",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5",
+    "STEP 14 / B6"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 165,
+    "end_line": 189,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L165-L189",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.api.route",
+   "name": "route",
+   "display_name": "route(question)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "질문 유형을 regulation(법령) 또는 prevention(예방)으로 분류한다. LangGraph 분기 노드가 아니라 일반 Python 함수이며, 결과는 검색 범위를 바꾸지 않고 프롬프트 JSON의 role 값으로만 전달된다(Chapter 01 규칙 유지).",
+   "input": "question: str",
+   "output": "'regulation' | 'prevention'",
+   "condition": "항상",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5",
+    "STEP 14 (법령/예방 회귀)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 95,
+    "end_line": 97,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L95-L97",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.api.take_live_slot",
+   "name": "take_live_slot",
+   "display_name": "take_live_slot()",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "LIVE 요청 수를 잠금(lock)으로 세어 LIVE_MAX_REQUESTS를 넘으면 False를 돌려준다. 잘못된 값은 0으로 보아 차단한다. 실패한 요청도 한 칸을 사용한다. 카운터는 서버 프로세스(서버리스 인스턴스) 메모리 값이라 재시작·콜드 스타트마다 0으로 돌아가고 인스턴스마다 따로 센다 — 전체 비용 상한이 아니다. LIVE_MAX_REQUESTS 값이 0이거나 정수가 아니면 한도 0으로 보고 429를 반환한다.",
+   "input": "환경변수 LIVE_MAX_REQUESTS",
+   "output": "bool",
+   "condition": "LIVE 인증 통과 후",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 101,
+    "end_line": 118,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L101-L118",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.api.utf8_json",
+   "name": "utf8_json",
+   "display_name": "utf8_json(request, call_next) 미들웨어",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "모든 HTTP 응답이 지나가는 FastAPI 미들웨어. JSON 응답의 content-type에 charset=utf-8을 명시해 한글이 깨지지 않게 한다. 오류 응답(422/403/429/503)도 이 미들웨어를 거친다.",
+   "input": "응답 객체",
+   "output": "charset이 지정된 응답",
+   "condition": "모든 요청",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 50,
+    "end_line": 56,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L50-L56",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.ch01.ingest",
+   "name": "Chapter 01 문서 적재",
+   "display_name": "Chapter 01 문서 적재 (이전 Chapter)",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Chapter 01에서 PDF를 청크로 나누고 임베딩해 개인 스키마의 poc_chunks 테이블에 저장한 과정이다. Chapter 02 서비스는 이 단계를 실행하지 않고, 이미 적재된 데이터를 LIVE 검색에서 읽기만 한다. Chapter 01 기준 코드가 확정되면 소스를 연결한다.",
+   "input": "PDF 문서",
+   "output": "poc_chunks 행",
+   "condition": "Chapter 01에서 실행(이 Chapter 미실행)",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.data.pdf-embedding",
+    "bb.service.llm-api",
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B0"
+   ],
+   "chapter_role": "PREVIOUS_HANDOFF",
+   "source": {
+    "status": "NOT_PUBLIC",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "이전 Chapter 인계 설명. Chapter 02 서비스가 실행하지 않는다."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.ANSWER_PARSER",
+   "name": "ANSWER_PARSER",
+   "display_name": "ANSWER_PARSER (PydanticOutputParser)",
+   "kind": "OBJECT",
+   "location": "BACKEND",
+   "description": "AIMessage 텍스트(```json 블록 포함)를 JSON으로 읽고 RagAnswer 스키마로 검증한다. 실패하면 OutputParserException.",
+   "input": "AIMessage",
+   "output": "RagAnswer",
+   "condition": "체인 마지막 단계",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.3",
+    "STEP 08~09"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/output_parser.py",
+    "start_line": 49,
+    "end_line": 49,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/output_parser.py#L49-L49",
+    "doc_url": "https://python.langchain.com/api_reference/core/output_parsers/langchain_core.output_parsers.pydantic.PydanticOutputParser.html"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.ModelCallRecorder",
+   "name": "ModelCallRecorder",
+   "display_name": "ModelCallRecorder",
+   "kind": "CLASS",
+   "location": "BACKEND",
+   "description": "Chat Model 호출 수·사용량·종료 사유를 모으는 콜백 객체다. query()가 검색보다 먼저 요청마다 새로 만들고, generate_answer()가 chain.invoke(config={'callbacks': [recorder]})로 전달한다. 실제 기록은 모델 전후 콜백 (on_chat_model_start → 모델 → on_llm_end)에서 일어나며 parser 다음 단계가 아니다. query()가 LIVE 확인 직후, route()보다 먼저 인스턴스를 만든다.",
+   "input": "콜백 이벤트",
+   "output": "chat_model_calls, usage, finish_reason",
+   "condition": "query() 시작 시 생성 (모든 모드). 콜백은 BaseChatModel 실행 시에만 발생",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.4 / LangSmith 보완",
+    "B3 (호출 수 확인)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/adapters.py",
+    "start_line": 25,
+    "end_line": 47,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/adapters.py#L25-L47",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.ModelCallRecorder.on_chat_model_start",
+   "name": "on_chat_model_start",
+   "display_name": "ModelCallRecorder.on_chat_model_start(…)",
+   "kind": "CALLBACK",
+   "location": "BACKEND",
+   "description": "Chat Model이 실행되기 직전 LangChain 콜백 관리자가 호출한다. 호출 수(chat_model_calls)만 1 늘린다. BaseChatModel(LIVE의 ChatOpenAI, 테스트의 ScriptedChatModel)에서만 발생하며 FIXTURE의 RunnableLambda 모델에서는 발생하지 않는다(FIXTURE 응답의 usage.llm_calls=0인 이유).",
+   "input": "LangChain 콜백 이벤트",
+   "output": "chat_model_calls += 1",
+   "condition": "콜백: 모델 호출 직전",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.langchain",
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "17.4 / LangSmith 보완",
+    "B3 (호출 수 확인)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/adapters.py",
+    "start_line": 33,
+    "end_line": 34,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/adapters.py#L33-L34",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.ModelCallRecorder.on_llm_end",
+   "name": "on_llm_end",
+   "display_name": "ModelCallRecorder.on_llm_end(…)",
+   "kind": "CALLBACK",
+   "location": "BACKEND",
+   "description": "Chat Model 응답 직후(Output Parser보다 먼저) 호출된다. 응답 메타데이터에서 입력·출력·추론 토큰 수와 finish_reason만 기록한다. 프롬프트·답변 원문은 저장하지 않는다. finish_reason은 OUTPUT_INVALID 진단(length=출력 상한에서 잘림, stop=스키마 위반)에 쓴다.",
+   "input": "LangChain 콜백 이벤트",
+   "output": "usage, finish_reason",
+   "condition": "콜백: 모델 응답 직후, parser 이전",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.langchain",
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "17.4 / LangSmith 보완",
+    "B3 (호출 수 확인)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/adapters.py",
+    "start_line": 36,
+    "end_line": 47,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/adapters.py#L36-L47",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.RAG_PROMPT",
+   "name": "RAG_PROMPT",
+   "display_name": "RAG_PROMPT (ChatPromptTemplate)",
+   "kind": "OBJECT",
+   "location": "BACKEND",
+   "description": "system(기존 LEGACY_SYSTEM 원문 + JSON 출력 지시)과 human({payload}) 두 메시지 틀이다. invoke 결과는 ChatPromptValue이며, 변수가 빠지면 KeyError가 난다.",
+   "input": "{payload}",
+   "output": "ChatPromptValue (SystemMessage + HumanMessage)",
+   "condition": "체인 2단계",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.1",
+    "STEP 02~03"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/prompts.py",
+    "start_line": 27,
+    "end_line": 30,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/prompts.py#L27-L30",
+    "doc_url": "https://python.langchain.com/api_reference/core/prompts/langchain_core.prompts.chat.ChatPromptTemplate.html"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.RagAnswer",
+   "name": "RagAnswer",
+   "display_name": "RagAnswer (구조화 응답 스키마)",
+   "kind": "CLASS",
+   "location": "BACKEND",
+   "description": "answer(str)·sources(list[str])·abstained(bool) 세 필드만 허용(strict, extra=forbid). 답변이면 출처가 있어야 하고 보류면 출처가 없어야 한다. 스키마 통과는 내용 정확성을 뜻하지 않는다.",
+   "input": "dict",
+   "output": "RagAnswer 또는 ValidationError",
+   "condition": "파싱 시",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.3",
+    "STEP 09 / B2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/output_parser.py",
+    "start_line": 32,
+    "end_line": 45,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/output_parser.py#L32-L45",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.build_prompt_input",
+   "name": "build_prompt_input",
+   "display_name": "build_prompt_input(inputs)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "체인 입력을 Prompt 변수 {payload}로 바꾼다. 기존 build_messages()와 같은 JSON(role/question/evidence)을 만들며, 검색 근거는 human 메시지의 데이터로만 들어간다(시스템 지시에 넣지 않음).",
+   "input": "{question, route, evidence}",
+   "output": "{payload: JSON 문자열}",
+   "condition": "체인 1단계",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.1",
+    "STEP 03 / B5-2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/prompts.py",
+    "start_line": 33,
+    "end_line": 40,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/prompts.py#L33-L40",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.build_rag_chain",
+   "name": "build_rag_chain",
+   "display_name": "build_rag_chain(model)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "RunnableLambda(build_prompt_input) | RAG_PROMPT | model | ANSWER_PARSER 를 | 연산자로 연결한 RunnableSequence를 만든다. Prompt → Model → Output Parser 구조다.",
+   "input": "model: Runnable",
+   "output": "RunnableSequence",
+   "condition": "근거가 있을 때",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.2",
+    "STEP 05~06"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/rag_chain.py",
+    "start_line": 24,
+    "end_line": 26,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/rag_chain.py#L24-L26",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.create_openai_chat_model",
+   "name": "create_openai_chat_model",
+   "display_name": "create_openai_chat_model(http_counts)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "서버 환경변수 CHAT_MODEL만 사용해 ChatOpenAI를 만든다(재시도 0, 시간 제한 20초, 출력 토큰 상한 CHAT_MAX_TOKENS 기본 800, 요청 수 계측 httpx).",
+   "input": "http_counts",
+   "output": "ChatOpenAI",
+   "condition": "LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.langchain",
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "17.1 / 17.3",
+    "STEP 04 / B1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/models.py",
+    "start_line": 78,
+    "end_line": 85,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/models.py#L78-L85",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.fixture_chat_model",
+   "name": "fixture_chat_model",
+   "display_name": "fixture_chat_model(prompt_value)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "FIXTURE 모드의 가상 Chat Model. 질문과 단어가 가장 많이 겹치는 근거의 첫 문장을 인용한 JSON AIMessage를 돌려준다. 외부 호출 0회.",
+   "input": "ChatPromptValue",
+   "output": "AIMessage (JSON 문자열)",
+   "condition": "mode=FIXTURE",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.1 / 17.2",
+    "STEP 04"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/models.py",
+    "start_line": 62,
+    "end_line": 65,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/models.py#L62-L65",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.generate_answer",
+   "name": "generate_answer",
+   "display_name": "generate_answer(question, route, evidence, model, callbacks)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "근거가 없으면 모델을 부르지 않고 보류한다. 근거가 있으면 build_rag_chain()으로 만든 체인을 invoke() 한 번 실행하고, 결과의 출처 ID를 validate_sources()로 검사한다. 형식 오류·가짜 출처는 답변 보류로 바꾼다. 모델이 스스로 보류(abstained=true)하면 모델이 쓴 보류 문장 대신 서버 고정 보류 문장(MODEL_ABSTAINED_ANSWER)을 돌려준다(보류 문장에 근거 없는 사실이 섞일 수 있음). 출처 계약 위반은 UNKNOWN_SOURCE / CITATION_CONTRACT로 보류한다.",
+   "input": "question, route, evidence, model, callbacks",
+   "output": "{answer, abstained, cited_ids, validation, chain_invoked}",
+   "condition": "근거 0건 → NO_EVIDENCE 조기 반환",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.2 / 17.3",
+    "STEP 06 / B5-3"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/rag_chain.py",
+    "start_line": 29,
+    "end_line": 54,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/rag_chain.py#L29-L54",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.parse_citations",
+   "name": "parse_citations",
+   "display_name": "parse_citations(text)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "답변 본문에서 인정 표기 [출처: id] / [출처: id1, id2]의 id를 순서대로 꺼낸다. 빈 id, 공백·쉼표·대괄호가 섞인 id, 인정 표기를 뺀 나머지에 남은 인용 흔적([출처], (출처: x), 출처: x, 【출처: x】, [source: x] 등)은 malformed=True로 돌려준다. 형식을 추측해 고쳐 쓰지 않는다.",
+   "input": "answer 본문 문자열",
+   "output": "(ids: list[str], malformed: bool)",
+   "condition": "validate_sources 안에서 항상",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.3",
+    "B2 (출처 형식)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/output_parser.py",
+    "start_line": 70,
+    "end_line": 82,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/output_parser.py#L70-L82",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.parse_error_summary",
+   "name": "parse_error_summary",
+   "display_name": "parse_error_summary(exc)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "형식 검증 실패의 원인(오류 위치·종류·검증 메시지)만 요약한다. 모델 출력 원문과 입력값은 포함하지 않는다.",
+   "input": "OutputParserException",
+   "output": "list[{loc, type, msg}]",
+   "condition": "OUTPUT_INVALID 분기",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.3",
+    "B2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/output_parser.py",
+    "start_line": 52,
+    "end_line": 58,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/output_parser.py#L52-L58",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.select_chat_model",
+   "name": "select_chat_model",
+   "display_name": "select_chat_model(kind, http_counts)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "모드에 맞는 Chat Model을 고른다: fixture / fixture-alt(외부 호출 0) / openai(LIVE). 모두 ChatPromptValue → AIMessage 계약을 지키므로 체인 코드는 그대로다. 실패해도 다른 모델로 fallback 하지 않는다.",
+   "input": "kind: str, http_counts",
+   "output": "Runnable (Chat Model)",
+   "condition": "근거가 있을 때만",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.3",
+    "STEP 10 / B2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/adapters.py",
+    "start_line": 14,
+    "end_line": 22,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/adapters.py#L14-L22",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.chains.validate_sources",
+   "name": "validate_sources",
+   "display_name": "validate_sources(answer, evidence)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "출처 계약을 확인한다. ① 본문·sources의 모든 id가 이번 요청의 검색 후보에 있어야 한다(아니면 UNKNOWN_SOURCE, 우선 적용). ② 인용 형식 오류(MALFORMED_CITATION), sources 중복(DUPLICATE_SOURCES), 표기 밖 후보 id(BARE_SOURCE_ID) 금지. ③ 보류는 본문 인용 없음(ABSTAINED_WITH_CITATION), 답변은 본문 인용 1개 이상(MISSING_INLINE_CITATION)이고 본문 인용 집합 == sources 집합(INLINE_NOT_IN_SOURCES / SOURCES_NOT_CITED_INLINE). 본문 반복 인용은 허용. 위반 시 SourceValidationError(사유 코드만) → 답변 보류. 의미적 근거 검증은 하지 않으므로 semantic_grounding=NOT_VERIFIED.",
+   "input": "RagAnswer, evidence",
+   "output": "{schema, source_ids, semantic_grounding} 또는 SourceValidationError(reason, violations)",
+   "condition": "체인 성공 후",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.3",
+    "B2 / B5-4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/output_parser.py",
+    "start_line": 85,
+    "end_line": 112,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/output_parser.py#L85-L112",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.data.pdf",
+   "name": "PDF 문서",
+   "display_name": "PDF 문서 (Chapter 01 적재 대상)",
+   "kind": "DATA_OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Chapter 01에서 적재한 산업안전 PDF. 이 Explorer는 문서 원문을 포함하지 않는다.",
+   "input": "-",
+   "output": "-",
+   "condition": "Chapter 01",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.data.pdf-embedding"
+   ],
+   "lesson_ref": [
+    "B0"
+   ],
+   "chapter_role": "PREVIOUS_HANDOFF",
+   "source": {
+    "status": "NOT_PUBLIC",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "이전 Chapter 인계 설명. Chapter 02 서비스가 실행하지 않는다."
+   }
+  },
+  {
+   "symbol_id": "sym.data.poc_chunks",
+   "name": "poc_chunks",
+   "display_name": "poc_chunks (vector(1536) 청크 테이블)",
+   "kind": "DATA_OBJECT",
+   "location": "EXTERNAL",
+   "description": "개인 스키마에 저장된 청크·임베딩 테이블. Chapter 02 LIVE 검색은 poc_match_chunks 함수로 이 테이블을 읽기 전용으로 조회한다.",
+   "input": "-",
+   "output": "-",
+   "condition": "Chapter 01에서 적재",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B0"
+   ],
+   "chapter_role": "PREVIOUS_HANDOFF",
+   "source": {
+    "status": "NOT_PUBLIC",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "이전 Chapter 인계 설명. Chapter 02 서비스가 실행하지 않는다."
+   }
+  },
+  {
+   "symbol_id": "sym.db.connect",
+   "name": "connect",
+   "display_name": "connect(settings, read_only=True)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "개인 계정으로 TLS 접속(연결 제한 10초, 재시도 없음)하고, 첫 쿼리 전에 읽기 전용으로 설정한 뒤 verify_identity()로 실제 신원을 확인한다. 신원 확인이 끝난 다음 SET LOCAL statement_timeout(15초)을 건다(신원 확인 쿼리 자체에는 statement_timeout이 아직 적용되지 않음).",
+   "input": "DbSettings",
+   "output": "psycopg.Connection",
+   "condition": "LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B0",
+    "B0 / Chapter 01 A2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/database/connection.py",
+    "start_line": 66,
+    "end_line": 82,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/database/connection.py#L66-L82",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.db.load_db_settings",
+   "name": "load_db_settings",
+   "display_name": "load_db_settings()",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "DB_HOST 등 7개 환경변수를 읽고 형식을 검사한다. DB_SCHEMA가 ax2_ 개인 스키마인지, DB_USER가 <schema>_user인지, TLS가 강제되는지 확인한다. 외부 접속은 하지 않는다.",
+   "input": "환경변수",
+   "output": "DbSettings",
+   "condition": "LIVE 검색 시작 시",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B0",
+    "B0 / Chapter 01 A2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/database/connection.py",
+    "start_line": 43,
+    "end_line": 63,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/database/connection.py#L43-L63",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.db.schema_object",
+   "name": "schema_object",
+   "display_name": "schema_object(settings, name)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "승인된 객체(poc_chunks, poc_match_chunks)만 개인 스키마로 한정한 sql.Identifier를 돌려준다. 다른 이름이나 사용자 입력은 거부한다.",
+   "input": "settings, name",
+   "output": "sql.Identifier",
+   "condition": "LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B0",
+    "B0"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/database/connection.py",
+    "start_line": 96,
+    "end_line": 100,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/database/connection.py#L96-L100",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.db.verify_identity",
+   "name": "verify_identity",
+   "display_name": "verify_identity(conn, settings)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "SELECT current_user, session_user, current_schema()를 실행해 승인된 개인 계정·스키마와 다르면 DatabaseGateError로 즉시 중단한다(임베딩 호출 전).",
+   "input": "conn, settings",
+   "output": "None 또는 DatabaseGateError",
+   "condition": "접속 직후",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B0",
+    "B0 (스키마 격리)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/database/connection.py",
+    "start_line": 85,
+    "end_line": 93,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/database/connection.py#L85-L93",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.dec.evidence",
+   "name": "if evidence:",
+   "display_name": "근거 존재 확인 (if evidence)",
+   "kind": "DECISION",
+   "location": "BACKEND",
+   "description": "근거가 1건 이상일 때만 select_chat_model()로 모델을 준비한다. 근거가 없으면 모델을 만들지 않고 generate_answer()가 NO_EVIDENCE로 바로 보류한다.",
+   "input": "evidence 목록",
+   "output": "모델 준비 여부",
+   "condition": "항상",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 175,
+    "end_line": 176,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L175-L176",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.dec.mode",
+   "name": "mode = \"LIVE\" if body.live",
+   "display_name": "모드 결정 (body.live / body.fixture)",
+   "kind": "DECISION",
+   "location": "BACKEND",
+   "description": "query() 첫 줄에서 live=true이면 LIVE, fixture=true이면 FIXTURE, 둘 다 아니면 MOCK으로 정한다. LIVE일 때만 check_live_access()를 호출한다.",
+   "input": "Query 본문",
+   "output": "MOCK | FIXTURE | LIVE",
+   "condition": "항상",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 166,
+    "end_line": 168,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L166-L168",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.dec.retrieve_mode",
+   "name": "if mode == \"MOCK\"",
+   "display_name": "검색 모드 분기 (retrieve 내부)",
+   "kind": "DECISION",
+   "location": "BACKEND",
+   "description": "retrieve()가 모드에 따라 MOCK이면 빈 목록, FIXTURE이면 retrieve_fixture(), LIVE이면 retrieve_live()를 실행한다.",
+   "input": "mode",
+   "output": "검색 함수 선택",
+   "condition": "항상",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.engine.retriever"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/retrieval/retriever.py",
+    "start_line": 46,
+    "end_line": 52,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/retrieval/retriever.py#L46-L52",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.ext.langsmith",
+   "name": "Trace 수집",
+   "display_name": "LangSmith (선택 관측 서비스)",
+   "kind": "EXTERNAL_SERVICE",
+   "location": "EXTERNAL",
+   "description": "메인 질의응답 흐름에 포함되지 않는다. 서버는 항상 추적 OFF이고, 승인된 별도 실습(scripts/trace_synthetic.py)만 합성 입력의 Trace를 보낸다. 답변 생성에 필요한 순차 호출이 아니다.",
+   "input": "합성 실습의 Trace 데이터(단계별 입력·출력·시간)",
+   "output": "관측 결과 + Run ID",
+   "condition": "승인된 별도 실습에서만",
+   "modes": "OPTIONAL",
+   "block_ids": [
+    "bb.data.langsmith"
+   ],
+   "lesson_ref": [
+    "B4",
+    "B4"
+   ],
+   "chapter_role": "OPTIONAL",
+   "source": {
+    "status": "EXTERNAL",
+    "doc_url": "https://docs.smith.langchain.com/"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.ext.openai_chat",
+   "name": "POST /v1/chat/completions",
+   "display_name": "LLM API (CHAT_MODEL)",
+   "kind": "EXTERNAL_SERVICE",
+   "location": "EXTERNAL",
+   "description": "외부 LLM 서비스다. LangChain이 만든 메시지(시스템 지시 + 질문·근거 JSON)를 받아 AI 응답을 돌려준다.",
+   "input": "Prompt(system + human JSON) + max_tokens",
+   "output": "AI 응답 텍스트 + usage + finish_reason",
+   "condition": "LIVE, 근거가 있을 때",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "17.1",
+    "B1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "EXTERNAL",
+    "doc_url": "https://platform.openai.com/docs/guides/text-generation"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.ext.openai_embeddings",
+   "name": "POST /v1/embeddings",
+   "display_name": "OpenAI Embedding API",
+   "kind": "EXTERNAL_SERVICE",
+   "location": "EXTERNAL",
+   "description": "FastAPI 밖의 외부 서비스다. 질문 텍스트를 받아 1536차원 벡터를 돌려준다. FastAPI 안에서 실행되는 함수가 아니다.",
+   "input": "질문 텍스트 + 모델명",
+   "output": "임베딩 벡터(1536)",
+   "condition": "LIVE, DB 신원 검증 통과 후",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "EXTERNAL",
+    "doc_url": "https://platform.openai.com/docs/guides/embeddings"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.ext.supabase_pgvector",
+   "name": "<schema>.poc_match_chunks(vector, 4)",
+   "display_name": "Supabase PostgreSQL / pgvector",
+   "kind": "EXTERNAL_SERVICE",
+   "location": "EXTERNAL",
+   "description": "외부 DB 서버(개인 Supabase PostgreSQL/pgvector)다. 한 요청에서 같은 TLS 연결로 세 번 경계를 넘는다: ① db.connect(): TLS 접속·인증 ② db.verify_identity(): SELECT current_user/session_user/current_schema(), 이어서 SET LOCAL statement_timeout ③ search_personal_schema(): 개인 스키마 poc_match_chunks(vector, k=4). ①②는 임베딩 호출보다 먼저 일어나므로 설정·신원 오류에는 임베딩 비용이 들지 않는다.",
+   "input": "검색 벡터 + k=4 (개인 계정, 읽기 전용 트랜잭션)",
+   "output": "문서 청크 행 (id/source/page/content/similarity)",
+   "condition": "LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B0 / B5",
+    "B5-1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "EXTERNAL",
+    "doc_url": "https://supabase.com/docs/guides/database/extensions/pgvector"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.run_modes_async",
+   "name": "run_modes_async",
+   "display_name": "run_modes_async(questions)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "같은 합성 입력 3건으로 invoke 반복, batch(max_concurrency=2), ainvoke(asyncio.gather), stream(RunnableGenerator 조각)을 실행해 출력 수·순서·일치·시간·실패 처리(batch return_exceptions)를 기록한다. 실제 모델 토큰 스트리밍이 아니다.",
+   "input": "questions (기본 3건)",
+   "output": "dict (runs, failure_handling, order_preserved)",
+   "condition": "보조 경로",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.4",
+    "STEP 11~12 / B3"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/chains/lab.py",
+    "start_line": 92,
+    "end_line": 130,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/chains/lab.py#L92-L130",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.ChatOpenAI.invoke",
+   "name": "ChatOpenAI.invoke",
+   "display_name": "ChatOpenAI.invoke()",
+   "kind": "LIBRARY_CALL",
+   "location": "BACKEND",
+   "description": "외부 LLM API 경계(라이브러리). 실제 HTTPS 요청이 OpenAI로 1회 나간다(재시도 0).",
+   "input": "ChatPromptValue",
+   "output": "AIMessage (usage_metadata 포함)",
+   "condition": "mode=LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.langchain",
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "17.1",
+    "B1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": "https://python.langchain.com/api_reference/openai/chat_models/langchain_openai.chat_models.base.ChatOpenAI.html"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.OpenAIEmbeddings.embed_query",
+   "name": "OpenAIEmbeddings.embed_query",
+   "display_name": "OpenAIEmbeddings.embed_query()",
+   "kind": "LIBRARY_CALL",
+   "location": "BACKEND",
+   "description": "외부 임베딩 API 경계(라이브러리 함수). 실제 HTTPS 요청이 OpenAI로 나간다.",
+   "input": "question 문자열",
+   "output": "벡터",
+   "condition": "LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": "https://python.langchain.com/api_reference/openai/embeddings/langchain_openai.embeddings.base.OpenAIEmbeddings.html"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.Runnable.ainvoke",
+   "name": "ainvoke",
+   "display_name": "chain.ainvoke(x) × N (asyncio.gather)",
+   "kind": "LIBRARY_CALL",
+   "location": "BACKEND",
+   "description": "비동기 실행. asyncio.gather로 여러 입력을 기다린다.",
+   "input": "합성 입력",
+   "output": "RagAnswer 또는 조각",
+   "condition": "17.4 실습",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": "https://python.langchain.com/api_reference/core/runnables/langchain_core.runnables.base.Runnable.html"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.Runnable.batch",
+   "name": "batch",
+   "display_name": "chain.batch(inputs, max_concurrency=2)",
+   "kind": "LIBRARY_CALL",
+   "location": "BACKEND",
+   "description": "같은 입력 목록을 동시 실행 수 2로 한 번에 처리한다. 결과 순서는 입력 순서를 유지한다.",
+   "input": "합성 입력",
+   "output": "RagAnswer 또는 조각",
+   "condition": "17.4 실습",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": "https://python.langchain.com/api_reference/core/runnables/langchain_core.runnables.base.Runnable.html"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.Runnable.stream",
+   "name": "stream",
+   "display_name": "stream_chain.stream(x)",
+   "kind": "LIBRARY_CALL",
+   "location": "BACKEND",
+   "description": "답변 문자열을 조각으로 나눠 순서대로 내보낸다. 실제 모델 토큰 스트리밍이 아니라 합성 조각이다.",
+   "input": "합성 입력",
+   "output": "RagAnswer 또는 조각",
+   "condition": "17.4 실습",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": "https://python.langchain.com/api_reference/core/runnables/langchain_core.runnables.base.Runnable.html"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.RunnableSequence.invoke",
+   "name": "RunnableSequence.invoke",
+   "display_name": "RunnableSequence.invoke()",
+   "kind": "LIBRARY_CALL",
+   "location": "BACKEND",
+   "description": "LCEL 체인 실행(라이브러리). 아래 네 단계를 순서대로 호출하고 콜백(ModelCallRecorder)에 이벤트를 보낸다.",
+   "input": "{question, route, evidence}",
+   "output": "RagAnswer",
+   "condition": "근거가 있을 때",
+   "modes": "FIXTURE/LIVE",
+   "block_ids": [
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "17.2",
+    "STEP 06"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": "https://python.langchain.com/api_reference/core/runnables/langchain_core.runnables.base.RunnableSequence.html"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.tracing_context",
+   "name": "tracing_context",
+   "display_name": "langsmith.tracing_context(enabled=True)",
+   "kind": "LIBRARY_CALL",
+   "location": "OFFLINE_SCRIPT",
+   "description": "with 블록 안에서만 추적을 켠다. 블록을 나오면 다시 꺼진다.",
+   "input": "client, 목적지",
+   "output": "추적 컨텍스트",
+   "condition": "명시 실행 시에만",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.data.langsmith"
+   ],
+   "lesson_ref": [
+    "B4"
+   ],
+   "chapter_role": "OPTIONAL",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": "https://docs.smith.langchain.com/"
+   },
+   "verification": {
+    "status": "NOT_APPLICABLE",
+    "note": "외부 서비스·라이브러리: 이 저장소의 코드가 아니다."
+   }
+  },
+  {
+   "symbol_id": "sym.obs.tracing_off",
+   "name": "os.environ[\"LANGSMITH_TRACING\"] = \"false\"",
+   "display_name": "서버 시작 시 LangSmith 추적 OFF",
+   "kind": "DECISION",
+   "location": "BACKEND",
+   "description": "질의응답 서버(api/index.py)는 import 시 LANGSMITH_TRACING=false, LANGCHAIN_TRACING_V2=false로 설정한다. 서버 질의응답 경로는 LangSmith로 아무것도 보내지 않는다.",
+   "input": "환경변수",
+   "output": "추적 OFF",
+   "condition": "서버 시작 시",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi",
+    "bb.data.langsmith"
+   ],
+   "lesson_ref": [
+    "B4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 30,
+    "end_line": 32,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L30-L32",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.query.except",
+   "name": "except Exception as exc",
+   "display_name": "query() 예외 처리 → HTTP 503",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "검색·모델 단계에서 예외가 나면 trace_id를 만들고 오류 종류와 코드 위치만 로그에 남긴 뒤 HTTP 503(X-Trace-Id 헤더)으로 바꾼다. 질문·문서 원문은 로그에 남기지 않는다.",
+   "input": "예외",
+   "output": "HTTPException 503",
+   "condition": "예외 발생 시",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.fastapi"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/api/index.py",
+    "start_line": 180,
+    "end_line": 189,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/api/index.py#L180-L189",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.AnswerView",
+   "name": "AnswerView",
+   "display_name": "AnswerView({ body })",
+   "kind": "REACT_COMPONENT",
+   "location": "BROWSER",
+   "description": "callQuery 결과가 setResult로 저장되어 App이 다시 그려질 때 실행된다. 답변, 보류 여부, 검색 후보(인용 표시), 검증 결과, 외부 호출 수를 화면에 표시한다. 오류 응답이면 detail을 보여 준다. 출처 계약 위반 시 validation.violations 코드 목록(#validation-violations)도 표시한다.",
+   "input": "body: API JSON",
+   "output": "화면(JSX)",
+   "condition": "result가 있을 때",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5",
+    "STEP 14 (UI)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 49,
+    "end_line": 91,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L49-L91",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.App",
+   "name": "App",
+   "display_name": "App()",
+   "kind": "REACT_COMPONENT",
+   "location": "BROWSER",
+   "description": "화면을 처음 그릴 때 실행되는 최상위 컴포넌트다. 질문 입력창, 모드 선택(MOCK/FIXTURE/LIVE), 질문 버튼, 결과 영역을 만든다. 질문 버튼을 누를 때마다 실행되는 함수가 아니라, 상태(result)가 바뀔 때 다시 그려진다.",
+   "input": "없음 (브라우저가 index.html의 #root에 렌더링)",
+   "output": "화면(JSX)",
+   "condition": "페이지 접속 시 1회 + 상태 변경 시 재렌더링",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5/STEP 14",
+    "Chapter 01 UI 계약 유지"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 131,
+    "end_line": 182,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L131-L182",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.LabPanel",
+   "name": "LabPanel",
+   "display_name": "LabPanel()",
+   "kind": "REACT_COMPONENT",
+   "location": "BROWSER",
+   "description": "17.4 실행 방식 비교 패널. 버튼을 누르면 runModes()가 POST /api/lab/modes를 호출해 invoke/batch/ainvoke/stream 결과 표를 보여 준다(FIXTURE, 외부 호출 0).",
+   "input": "없음",
+   "output": "화면(표)",
+   "condition": "보조 경로",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "17.4",
+    "STEP 11~12 / B3"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 94,
+    "end_line": 129,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L94-L129",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.ask",
+   "name": "ask",
+   "display_name": "ask(e)",
+   "kind": "FUNCTION",
+   "location": "BROWSER",
+   "description": "사용자가 질문 버튼을 클릭(form submit)했을 때 실행되는 이벤트 처리 함수다. 기본 제출 동작을 막고 진행 상태(busy)를 켠 뒤 callQuery()를 호출하고, 받은 결과를 setResult로 상태에 저장한다.",
+   "input": "e: form submit 이벤트, 상태 question/mode/token",
+   "output": "setResult(callQuery 결과) → App 재렌더링",
+   "condition": "질문 버튼 클릭",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5",
+    "STEP 14 (UI 회귀)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 139,
+    "end_line": 147,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L139-L147",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.callQuery",
+   "name": "callQuery",
+   "display_name": "callQuery(question, live, token, fixture)",
+   "kind": "FUNCTION",
+   "location": "BROWSER",
+   "description": "POST /api/query 요청을 보낸다. 요청 본문 JSON에는 question/live/fixture만 넣고, LIVE 인증 토큰은 Authorization HTTP Header에만 넣는다. 응답을 network(연결 실패) / body-read(헤더 수신 후 본문 스트림 실패) / json / non-json 네 종류로 정리해 돌려준다. 예외를 밖으로 던지지 않으므로 ask()의 로딩 표시가 항상 끝난다.",
+   "input": "question: str, live: bool, token: str, fixture: bool",
+   "output": "{kind, status, ok, traceId, body}",
+   "condition": "fetch 실패 → kind=network, 본문 읽기 실패 → kind=body-read",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5",
+    "STEP 14"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 6,
+    "end_line": 38,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L6-L38",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.runModes",
+   "name": "runModes",
+   "display_name": "runModes()",
+   "kind": "FUNCTION",
+   "location": "BROWSER",
+   "description": "실행 방식 비교 버튼의 이벤트 처리 함수. /api/lab/modes를 호출하고 결과를 상태에 저장한다.",
+   "input": "없음",
+   "output": "setData(결과)",
+   "condition": "버튼 클릭",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "17.4",
+    "STEP 11~12"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 98,
+    "end_line": 108,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L98-L108",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.setData",
+   "name": "setData",
+   "display_name": "setData (LabPanel 상태)",
+   "kind": "REACT_HOOK",
+   "location": "BROWSER",
+   "description": "LabPanel의 비교 결과 상태를 바꾼다. 상태가 바뀌면 LabPanel이 다시 렌더링된다.",
+   "input": "응답 JSON",
+   "output": "data 상태",
+   "condition": "응답 수신 후",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "17.4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 95,
+    "end_line": 95,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L95-L95",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.setResult",
+   "name": "setResult",
+   "display_name": "setResult(callQuery 결과)",
+   "kind": "REACT_HOOK",
+   "location": "BROWSER",
+   "description": "ask()가 callQuery()의 결과(HTTP 상태 + JSON 본문)를 React 상태에 저장한다. 상태가 바뀌면 React가 App을 다시 그리고 AnswerView가 답변을 표시한다.",
+   "input": "{kind, status, ok, traceId, body}",
+   "output": "App 재렌더링",
+   "condition": "callQuery 응답 수신 후",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5",
+    "STEP 14 (UI)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "NOT_PUBLIC",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.react.statusLine",
+   "name": "statusLine",
+   "display_name": "statusLine(result)",
+   "kind": "FUNCTION",
+   "location": "BROWSER",
+   "description": "callQuery() 결과 종류에 따라 상태 문장을 만든다. 네트워크 오류(응답 없음), 본문 수신 실패(body-read), JSON 여부를 구분한다.",
+   "input": "result {kind, status, ok}",
+   "output": "상태 문자열",
+   "condition": "result가 있을 때 렌더링 중 호출",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 40,
+    "end_line": 46,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L40-L46",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.retrieval.embed_question",
+   "name": "embed_question",
+   "display_name": "embed_question(question, http_counts)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "질문을 1536차원 벡터로 바꾼다. OpenAIEmbeddings.embed_query를 재시도 0·시간 제한 15초로 1회 호출하고, 실제 보낸 HTTP 요청 수를 센다. 길이와 유한값을 검사한다.",
+   "input": "question, http_counts",
+   "output": "list[float] (1536)",
+   "condition": "LIVE, DB 검증 통과 후",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.retriever",
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/retrieval/retriever.py",
+    "start_line": 74,
+    "end_line": 83,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/retrieval/retriever.py#L74-L83",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.retrieval.embedding_model_name",
+   "name": "embedding_model_name",
+   "display_name": "embedding_model_name()",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "OPENAI_EMBEDDING_MODEL이 저장된 vector(1536)와 같은 승인 모델(text-embedding-3-small)인지 확인한다. 다르면 DB 접속 전에 거부한다.",
+   "input": "환경변수",
+   "output": "모델 이름 str",
+   "condition": "LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.retriever",
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/retrieval/retriever.py",
+    "start_line": 67,
+    "end_line": 71,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/retrieval/retriever.py#L67-L71",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.retrieval.retrieve",
+   "name": "retrieve",
+   "display_name": "retrieve(question, mode, http_counts)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "모드별 검색 입구다. MOCK은 검색하지 않고 빈 목록, FIXTURE는 합성 근거 검색, LIVE는 개인 스키마 pgvector Top-4 검색을 호출한다.",
+   "input": "question, mode, http_counts",
+   "output": "list[{id, source, page, content, similarity}]",
+   "condition": "mode 분기",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.engine.retriever"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/retrieval/retriever.py",
+    "start_line": 44,
+    "end_line": 52,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/retrieval/retriever.py#L44-L52",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.retrieval.retrieve_fixture",
+   "name": "retrieve_fixture",
+   "display_name": "retrieve_fixture(question)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "외부 호출 없이 합성 근거 4건 중 질문과 단어가 겹치는 것을 점수순으로 최대 4건 돌려준다. 문서 내부 악성 지시 시험용 근거(SYN-INJECT-01)도 들어 있다.",
+   "input": "question: str",
+   "output": "list[dict] (최대 4건)",
+   "condition": "mode=FIXTURE",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.retriever"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-1 (합성 evidence로 먼저 테스트)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/retrieval/retriever.py",
+    "start_line": 55,
+    "end_line": 64,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/retrieval/retriever.py#L55-L64",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.retrieval.retrieve_live",
+   "name": "retrieve_live",
+   "display_name": "retrieve_live(question, http_counts)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "LIVE 검색 순서를 지키는 함수다. ① 환경변수·임베딩 모델 승인 확인 → ② 개인 DB 접속과 계정·스키마 검증 → ③ 질문 임베딩 1회 → ④ 개인 스키마 poc_match_chunks Top-4. 설정·권한 오류는 임베딩 비용이 생기기 전에 멈춘다. 다른 DB로 fallback 하지 않는다.",
+   "input": "question, http_counts",
+   "output": "list[dict] (Top-4)",
+   "condition": "mode=LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.retriever",
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-1 / Chapter 01 A5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/retrieval/retriever.py",
+    "start_line": 124,
+    "end_line": 130,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/retrieval/retriever.py#L124-L130",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.retrieval.search_personal_schema",
+   "name": "search_personal_schema",
+   "display_name": "search_personal_schema(conn, settings, vector)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "개인 스키마의 고정 함수 poc_match_chunks(query_embedding, 4)를 sql.Identifier로 한정하고 값은 %s 파라미터로 바인딩해 호출한다(코사인 거리 오름차순 Top-4).",
+   "input": "conn, settings, vector",
+   "output": "list[dict] (id/source/page/content/similarity)",
+   "condition": "LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.retriever",
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-1 / Chapter 01 A5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/retrieval/retriever.py",
+    "start_line": 86,
+    "end_line": 94,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/retrieval/retriever.py#L86-L94",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.retrieval.validate_rows",
+   "name": "validate_rows",
+   "display_name": "validate_rows(rows)",
+   "kind": "FUNCTION",
+   "location": "BACKEND",
+   "description": "DB 함수 반환 계약을 확인한다: 목록 최대 4건(Top-4), 각 행 dict + id/source/page/content/similarity, id는 출처 표기와 호환되는 문자열(공백·쉼표·대괄호 없음)이고 행 사이 중복 없음, source·content는 빈 문자열 아님, page는 0 이상 정수, similarity는 -1~1의 유한 실수. 하나라도 어긋나면 일부만 쓰지 않고 전체를 거부(503)한다.",
+   "input": "rows",
+   "output": "list[dict]",
+   "condition": "LIVE",
+   "modes": "LIVE",
+   "block_ids": [
+    "bb.engine.retriever"
+   ],
+   "lesson_ref": [
+    "B5",
+    "B5-4 (메타데이터 보존)"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/retrieval/retriever.py",
+    "start_line": 109,
+    "end_line": 121,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/retrieval/retriever.py#L109-L121",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_UNIT_TESTED",
+    "note": "로컬 단위 테스트(모의 객체)로 확인. 실제 LIVE 외부 연동은 운영 검증 미완료(NOT_VERIFIED)."
+   }
+  },
+  {
+   "symbol_id": "sym.trace.main",
+   "name": "main",
+   "display_name": "trace_synthetic.main() (별도 합성 관측 스크립트)",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "교수자가 --approved로 명시 실행할 때만 동작하는 별도 스크립트. 실제 LLM 없이 합성 질문으로 FIXTURE 체인(정상 1회, 형식 오류 1회)을 tracing_context 안에서 실행하고 결과 Trace를 다시 읽어 확인한다. 서버 경로가 아니다.",
+   "input": "--approved, 승인된 목적지",
+   "output": "PASS/FAIL JSON",
+   "condition": "명시 실행 시에만",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.data.langsmith",
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "B4"
+   ],
+   "chapter_role": "OPTIONAL",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/scripts/trace_synthetic.py",
+    "start_line": 59,
+    "end_line": 124,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/scripts/trace_synthetic.py#L59-L124",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.trace.read_back",
+   "name": "read_back",
+   "display_name": "read_back(client, run_id)",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "기록된 run을 LangSmith에서 다시 읽어 중첩 단계와 상태를 확인한다.",
+   "input": "run_id",
+   "output": "trace 요약",
+   "condition": "main()에서 호출",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.data.langsmith"
+   ],
+   "lesson_ref": [
+    "B4"
+   ],
+   "chapter_role": "OPTIONAL",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/scripts/trace_synthetic.py",
+    "start_line": 31,
+    "end_line": 56,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/scripts/trace_synthetic.py#L31-L56",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.ui.answer",
+   "name": "#answer · #sources · #validation",
+   "display_name": "#answer · #sources · #validation (답변 영역)",
+   "kind": "UI_ELEMENT",
+   "location": "BROWSER",
+   "description": "AnswerView()가 렌더링하는 답변·근거 목록·검증 결과 DOM 요소. 인용된 근거에는 [인용] 표시가 붙는다.",
+   "input": "응답 body",
+   "output": "화면",
+   "condition": "body.answer가 있을 때(없으면 #error-detail)",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 58,
+    "end_line": 76,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L58-L76",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.ui.ask_button",
+   "name": "button#ask",
+   "display_name": "button#ask (질문 버튼)",
+   "kind": "UI_ELEMENT",
+   "location": "BROWSER",
+   "description": "form 안의 질문 버튼. 클릭하면 form submit 이벤트가 발생하고 ask()가 실행된다. 처리 중에는 비활성화된다.",
+   "input": "클릭",
+   "output": "submit 이벤트",
+   "condition": "busy=false일 때만 클릭 가능",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 163,
+    "end_line": 163,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L163-L163",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.ui.lab_run",
+   "name": "button#lab-run",
+   "display_name": "button#lab-run (실행 방식 비교 버튼)",
+   "kind": "UI_ELEMENT",
+   "location": "BROWSER",
+   "description": "LabPanel의 실행 버튼. 클릭하면 runModes()가 POST /api/lab/modes를 호출한다.",
+   "input": "클릭",
+   "output": "onClick",
+   "condition": "busy=false일 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "17.4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 113,
+    "end_line": 113,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L113-L113",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.ui.lab_table",
+   "name": "table#lab-table",
+   "display_name": "table#lab-table (비교 결과 표)",
+   "kind": "UI_ELEMENT",
+   "location": "BROWSER",
+   "description": "invoke / batch / ainvoke / stream의 출력 수·시간·invoke와 동일 여부를 표로 보여 준다.",
+   "input": "data.runs",
+   "output": "화면",
+   "condition": "결과가 있을 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "17.4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 116,
+    "end_line": 124,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L116-L124",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.ui.question",
+   "name": "textarea#question",
+   "display_name": "textarea#question (질문 입력창)",
+   "kind": "UI_ELEMENT",
+   "location": "BROWSER",
+   "description": "App()이 렌더링한 질문 입력 DOM 요소. 입력값은 question 상태에 저장된다(최대 1000자).",
+   "input": "사용자 입력",
+   "output": "question 상태",
+   "condition": "항상 표시",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 154,
+    "end_line": 154,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L154-L154",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  },
+  {
+   "symbol_id": "sym.ui.status",
+   "name": "p#status",
+   "display_name": "p#status (HTTP 상태 줄)",
+   "kind": "UI_ELEMENT",
+   "location": "BROWSER",
+   "description": "statusLine(result)의 결과를 표시하는 DOM 요소. network / body-read / json / non-json 결과를 구분해 보여 준다.",
+   "input": "result 상태",
+   "output": "화면 텍스트",
+   "condition": "result가 있을 때",
+   "modes": "ALL",
+   "block_ids": [
+    "bb.service.react-vercel"
+   ],
+   "lesson_ref": [
+    "B5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter02/src.jsx",
+    "start_line": 168,
+    "end_line": 173,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/092a8e177066fc3d1613f68f3d5e381940e99f37/completed-examples/advanced-rag/chapter02/src.jsx#L168-L173",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "로컬 자동 테스트와 MOCK/FIXTURE 브라우저 검증 PASS."
+   }
+  }
+ ]
+}

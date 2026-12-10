@@ -1,0 +1,60 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch09",
+ "release_id": "ch09-r1",
+ "svg_source": {
+  "path": "SYNTHETIC.svg",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "generated_svg": {
+  "path": "SYNTHETIC-gen.svg",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "blocks": [
+  {
+   "block_id": "bb.service.syn-ui",
+   "label": "bb.service.syn-ui",
+   "sublabel": "SYNTHETIC",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "SYNTHETIC",
+   "svg_anchor": {
+    "x": 0,
+    "y": 0,
+    "width": 10,
+    "height": 10
+   }
+  },
+  {
+   "block_id": "bb.service.syn-api",
+   "label": "bb.service.syn-api",
+   "sublabel": "SYNTHETIC",
+   "tier": "SERVICE",
+   "learning_state": "CURRENT",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "SYNTHETIC",
+   "svg_anchor": {
+    "x": 20,
+    "y": 0,
+    "width": 10,
+    "height": 10
+   }
+  },
+  {
+   "block_id": "bb.engine.syn-future",
+   "label": "bb.engine.syn-future",
+   "sublabel": "SYNTHETIC",
+   "tier": "ENGINE",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "SYNTHETIC",
+   "svg_anchor": {
+    "x": 40,
+    "y": 0,
+    "width": 10,
+    "height": 10
+   }
+  }
+ ]
+}

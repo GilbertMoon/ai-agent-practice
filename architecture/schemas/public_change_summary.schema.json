@@ -1,0 +1,159 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://gilbertmoon.github.io/ai-agent-practice/architecture/schemas/public_change_summary.schema.json",
+ "title": "Explorer change summary",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "chapter_id",
+  "release_id",
+  "previous_release",
+  "first_release",
+  "added",
+  "changed",
+  "removed",
+  "unchanged_count",
+  "id_aliases",
+  "evidence_status"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "string",
+   "pattern": "^\\d+\\.\\d+\\.\\d+$"
+  },
+  "chapter_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}$"
+  },
+  "release_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}-r\\d+$"
+  },
+  "previous_release": {
+   "anyOf": [
+    {
+     "type": "string",
+     "pattern": "^ch\\d{2}-r\\d+$"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "first_release": {
+   "type": "boolean"
+  },
+  "added": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "type",
+     "label"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "SYMBOL",
+       "OCCURRENCE",
+       "EDGE",
+       "BLOCK",
+       "SCENARIO"
+      ]
+     },
+     "label": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "changed": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "type",
+     "label",
+     "change"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "SYMBOL",
+       "OCCURRENCE",
+       "EDGE",
+       "BLOCK",
+       "SCENARIO"
+      ]
+     },
+     "label": {
+      "type": "string"
+     },
+     "change": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "removed": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "type",
+     "label"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "SYMBOL",
+       "OCCURRENCE",
+       "EDGE",
+       "BLOCK",
+       "SCENARIO"
+      ]
+     },
+     "label": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "unchanged_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "id_aliases": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "evidence_status": {
+   "enum": [
+    "FIRST_RELEASE",
+    "VERIFIED",
+    "SYNTHETIC"
+   ]
+  },
+  "note": {
+   "type": "string"
+  }
+ }
+}

@@ -1,0 +1,3 @@
+# hashes, reproducible builds and the standalone check compare exact bytes
+* text=auto eol=lf
+*.png binary

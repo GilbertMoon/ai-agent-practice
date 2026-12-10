@@ -1,0 +1,164 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch09",
+ "release_id": "ch09-r1",
+ "modes": [
+  "MOCK",
+  "LIVE"
+ ],
+ "default_mode": "MOCK",
+ "lanes": [
+  {
+   "lane_id": "BROWSER",
+   "label": "A"
+  },
+  {
+   "lane_id": "BACKEND",
+   "label": "B"
+  },
+  {
+   "lane_id": "EXTERNAL",
+   "label": "C"
+  }
+ ],
+ "pipelines": [
+  {
+   "pipeline_id": "demo",
+   "label": "Demo",
+   "kind": "MAIN",
+   "default_scenario": "normal",
+   "description": "SYNTHETIC"
+  }
+ ],
+ "occurrences": [
+  {
+   "occurrence_id": "syn-ui",
+   "pipeline_id": "demo",
+   "symbol_id": "sym.syn.ui",
+   "lane": "BROWSER",
+   "depth": 0,
+   "order": 1,
+   "label": "syn-ui",
+   "note": null,
+   "executed_in_modes": [
+    "MOCK",
+    "FIXTURE",
+    "LIVE"
+   ]
+  },
+  {
+   "occurrence_id": "syn-api",
+   "pipeline_id": "demo",
+   "symbol_id": "sym.syn.api",
+   "lane": "BACKEND",
+   "depth": 0,
+   "order": 2,
+   "label": "syn-api",
+   "note": null,
+   "executed_in_modes": [
+    "MOCK",
+    "FIXTURE",
+    "LIVE"
+   ]
+  },
+  {
+   "occurrence_id": "syn-chat",
+   "pipeline_id": "demo",
+   "symbol_id": "sym.ext.openai_chat",
+   "lane": "EXTERNAL",
+   "depth": 0,
+   "order": 3,
+   "label": "syn-chat",
+   "note": null,
+   "executed_in_modes": [
+    "LIVE"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "edge_id": "e-syn-post",
+   "kind": "HTTP_REQUEST",
+   "from": "syn-ui",
+   "to": "syn-api",
+   "direction": "CALL",
+   "label": "e-syn-post",
+   "data": null,
+   "condition": null
+  },
+  {
+   "edge_id": "e-syn-chat",
+   "kind": "EXTERNAL_REQUEST",
+   "from": "syn-api",
+   "to": "syn-chat",
+   "direction": "CALL",
+   "label": "e-syn-chat",
+   "data": null,
+   "condition": null
+  }
+ ],
+ "scenarios": [
+  {
+   "scenario_id": "demo.mock.normal",
+   "scenario_key": "normal",
+   "pipeline_id": "demo",
+   "modes": [
+    "MOCK"
+   ],
+   "kind": "EXECUTION",
+   "label": "SYNTHETIC MOCK",
+   "description": "SYNTHETIC",
+   "edge_ids": [
+    "e-syn-post"
+   ],
+   "occurrence_ids": [
+    "syn-ui",
+    "syn-api"
+   ],
+   "outcome": {
+    "http_status": 200,
+    "result": "OK",
+    "chain": "not_invoked"
+   },
+   "external_calls": {
+    "db_connect": 0,
+    "db_query": 0,
+    "embedding_api": 0,
+    "chat_api": 0,
+    "trace_api": 0
+   }
+  },
+  {
+   "scenario_id": "demo.live.normal",
+   "scenario_key": "normal",
+   "pipeline_id": "demo",
+   "modes": [
+    "LIVE"
+   ],
+   "kind": "EXECUTION",
+   "label": "SYNTHETIC LIVE",
+   "description": "SYNTHETIC",
+   "edge_ids": [
+    "e-syn-post",
+    "e-syn-chat"
+   ],
+   "occurrence_ids": [
+    "syn-ui",
+    "syn-api",
+    "syn-chat"
+   ],
+   "outcome": {
+    "http_status": 200,
+    "result": "OK",
+    "chain": "invoked"
+   },
+   "external_calls": {
+    "db_connect": 0,
+    "db_query": 0,
+    "embedding_api": 0,
+    "chat_api": 1,
+    "trace_api": 0
+   }
+  }
+ ]
+}

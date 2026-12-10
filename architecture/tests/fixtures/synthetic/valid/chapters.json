@@ -1,0 +1,21 @@
+{
+ "schema_version": "1.0.0",
+ "chapters": [
+  {
+   "chapter_id": "ch09",
+   "number": 9,
+   "title": "SYNTHETIC 테스트 챕터",
+   "status": "PUBLISHED",
+   "route": "chapter09/",
+   "release_id": "ch09-r1"
+  },
+  {
+   "chapter_id": "ch10",
+   "number": 10,
+   "title": "SYNTHETIC 준비 중",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  }
+ ]
+}

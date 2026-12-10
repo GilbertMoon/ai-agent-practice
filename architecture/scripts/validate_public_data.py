@@ -1,0 +1,194 @@
+"""Validate Explorer public data: JSON Schema (Draft 2020-12) + referential integrity (plan §9.6).
+
+usage: python architecture/scripts/validate_public_data.py [--chapter-dir DIR] [--no-svg-hash]
+Exit code 0 = PASS. Prints a JSON report.
+"""
+import argparse
+import hashlib
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+ARCH = Path(__file__).resolve().parents[1]
+ROOT = ARCH.parent
+SCHEMAS = ARCH / "schemas"
+FILES = {"public_release.json": "public_release.schema.json",
+         "public_function_map.json": "public_function_map.schema.json",
+         "public_execution_flow.json": "public_execution_flow.schema.json",
+         "public_building_blocks.json": "public_building_blocks.schema.json",
+         "public_change_summary.json": "public_change_summary.schema.json"}
+EXTERNAL_KINDS = {"EXTERNAL_REQUEST": None, "DB_CONNECT": "db_connect", "DB_QUERY": "db_query"}
+
+
+def load(p):
+    return json.loads(Path(p).read_text(encoding="utf-8"))
+
+
+def schema_errors(data, schema_name):
+    v = Draft202012Validator(load(SCHEMAS / schema_name), format_checker=FormatChecker())
+    return [f"{schema_name}: {'/'.join(map(str, e.path)) or '<root>'}: {e.message}" for e in v.iter_errors(data)]
+
+
+def integrity(d):
+    """d: dict of loaded public files. Returns (errors, warnings, stats)."""
+    errs, warns = [], []
+    fm, flow, bb, rel, cs = (d["public_function_map.json"], d["public_execution_flow.json"],
+                             d["public_building_blocks.json"], d["public_release.json"], d["public_change_summary.json"])
+    ids = {(f["chapter_id"], f["release_id"]) for f in (fm, flow, bb, rel, cs)}
+    if len(ids) != 1:
+        errs.append(f"chapter/release mismatch across files: {sorted(ids)}")
+
+    def dup(name, items):
+        for k, n in Counter(items).items():
+            if n > 1:
+                errs.append(f"duplicate {name}: {k}")
+
+    syms = {s["symbol_id"]: s for s in fm["symbols"]}
+    blocks = {b["block_id"]: b for b in bb["blocks"]}
+    occ = {o["occurrence_id"]: o for o in flow["occurrences"]}
+    edges = {e["edge_id"]: e for e in flow["edges"]}
+    pipes = {p["pipeline_id"]: p for p in flow["pipelines"]}
+    dup("symbol_id", [s["symbol_id"] for s in fm["symbols"]])
+    dup("block_id", [b["block_id"] for b in bb["blocks"]])
+    dup("occurrence_id", [o["occurrence_id"] for o in flow["occurrences"]])
+    dup("edge_id", [e["edge_id"] for e in flow["edges"]])
+    dup("scenario_id", [s["scenario_id"] for s in flow["scenarios"]])
+    # global id namespace must not collide (deep links use bare ids)
+    dup("global id", list(occ) + list(edges) + list(blocks))
+
+    for s in fm["symbols"]:
+        for b in s["block_ids"]:
+            if b not in blocks:
+                errs.append(f"{s['symbol_id']}: unknown block {b}")
+        src = s["source"]
+        if src["status"] == "PUBLIC_VERIFIED" and src["start_line"] > src["end_line"]:
+            errs.append(f"{s['symbol_id']}: start_line > end_line")
+    for o in flow["occurrences"]:
+        if o["symbol_id"] not in syms:
+            errs.append(f"{o['occurrence_id']}: unknown symbol {o['symbol_id']}")
+        if o["pipeline_id"] not in pipes:
+            errs.append(f"{o['occurrence_id']}: unknown pipeline {o['pipeline_id']}")
+    for e in flow["edges"]:
+        for end in ("from", "to"):
+            if e[end] not in occ:
+                errs.append(f"{e['edge_id']}: unknown {end} occurrence {e[end]}")
+        if e["from"] in occ and e["to"] in occ and occ[e["from"]]["pipeline_id"] != occ[e["to"]]["pipeline_id"]:
+            errs.append(f"{e['edge_id']}: crosses pipelines")
+        if e["kind"] == "CONDITIONAL" and not e.get("condition"):
+            warns.append(f"{e['edge_id']}: CONDITIONAL edge without condition")
+        kinds_to_external = {"EXTERNAL_REQUEST", "DB_CONNECT", "DB_QUERY"}
+        if e["kind"] in kinds_to_external and e["to"] in occ:
+            tgt = syms.get(occ[e["to"]]["symbol_id"], {})
+            if tgt.get("kind") != "EXTERNAL_SERVICE":
+                errs.append(f"{e['edge_id']}: {e['kind']} must target an EXTERNAL_SERVICE")
+        if e["kind"] == "HTTP_REQUEST" and e["to"] in occ:
+            if syms.get(occ[e["to"]]["symbol_id"], {}).get("kind") == "EXTERNAL_SERVICE":
+                errs.append(f"{e['edge_id']}: browser HTTP_REQUEST must not target an external service (use EXTERNAL_REQUEST/DB_*)")
+
+    modes = set(flow["modes"])
+    if flow["default_mode"] not in modes:
+        errs.append("default_mode not in modes")
+    for p in flow["pipelines"]:
+        if not any(s["pipeline_id"] == p["pipeline_id"] and s["scenario_key"] == p["default_scenario"] for s in flow["scenarios"]):
+            errs.append(f"pipeline {p['pipeline_id']}: default_scenario {p['default_scenario']} missing")
+    combos = Counter()
+    for s in flow["scenarios"]:
+        sid = s["scenario_id"]
+        if s["pipeline_id"] not in pipes:
+            errs.append(f"{sid}: unknown pipeline")
+        if not set(s["modes"]) <= modes:
+            errs.append(f"{sid}: unsupported mode")
+        for m in s["modes"]:
+            combos[(s["pipeline_id"], m, s["scenario_key"])] += 1
+        ends = set()
+        for k in s["edge_ids"]:
+            if k not in edges:
+                errs.append(f"{sid}: unknown edge {k}")
+                continue
+            ends |= {edges[k]["from"], edges[k]["to"]}
+            if occ.get(edges[k]["from"], {}).get("pipeline_id") != s["pipeline_id"]:
+                errs.append(f"{sid}: edge {k} belongs to another pipeline")
+        for o in s["occurrence_ids"]:
+            if o not in occ:
+                errs.append(f"{sid}: unknown occurrence {o}")
+        if not ends <= set(s["occurrence_ids"]):
+            errs.append(f"{sid}: edge endpoints missing from occurrence_ids: {sorted(ends - set(s['occurrence_ids']))}")
+        if s["kind"] == "EXECUTION":
+            cnt = Counter()
+            for k in s["edge_ids"]:
+                e = edges.get(k)
+                if not e:
+                    continue
+                if e["kind"] in ("DB_CONNECT", "DB_QUERY"):
+                    cnt[EXTERNAL_KINDS[e["kind"]]] += 1
+                elif e["kind"] == "EXTERNAL_REQUEST":
+                    sym = occ[e["to"]]["symbol_id"]
+                    cnt[{"sym.ext.openai_embeddings": "embedding_api", "sym.ext.openai_chat": "chat_api",
+                         "sym.ext.langsmith": "trace_api"}.get(sym, "other")] += 1
+            for k, v in s["external_calls"].items():
+                if cnt.get(k, 0) != v:
+                    errs.append(f"{sid}: external_calls.{k}={v} but edges give {cnt.get(k, 0)}")
+            if cnt.get("other"):
+                errs.append(f"{sid}: external request to unclassified service")
+        for o in s["occurrence_ids"]:
+            if s["kind"] == "EXECUTION" and o in occ and not set(s["modes"]) <= set(occ[o]["executed_in_modes"]):
+                errs.append(f"{sid}: occurrence {o} executed_in_modes inconsistent")
+    for k, n in combos.items():
+        if n > 1:
+            errs.append(f"ambiguous scenario for pipeline/mode/key {k}")
+    used_syms = {o["symbol_id"] for o in flow["occurrences"]}
+    for s in syms:
+        if s not in used_syms:
+            warns.append(f"symbol without occurrence: {s}")
+    unused_blocks = set(blocks) - {b for s in fm["symbols"] for b in s["block_ids"]}
+    for b in sorted(unused_blocks):
+        warns.append(f"block without mapped symbol (expected for future-learning blocks): {b}")
+    for new in cs["id_aliases"].values():
+        if new not in occ and new not in edges and new not in blocks:
+            errs.append(f"id_alias target missing: {new}")
+    stats = {"symbols": len(syms), "occurrences": len(occ), "edges": len(edges), "scenarios": len(flow["scenarios"]),
+             "blocks": len(blocks), "symbol_block_links": sum(len(s["block_ids"]) for s in fm["symbols"]),
+             "blocks_with_symbols": len(blocks) - len(unused_blocks),
+             "public_source_links": sum(1 for s in fm["symbols"] if s["source"]["status"] == "PUBLIC_VERIFIED")}
+    return errs, warns, stats
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--chapter-dir", default=str(ARCH / "chapter02"))
+    ap.add_argument("--chapters", default=str(ARCH / "chapters.json"))
+    ap.add_argument("--no-svg-hash", action="store_true")
+    a = ap.parse_args()
+    cdir = Path(a.chapter_dir)
+    errors, data = [], {}
+    chapters = load(a.chapters)
+    errors += schema_errors(chapters, "chapters.schema.json")
+    for f, sch in FILES.items():
+        data[f] = load(cdir / f)
+        errors += schema_errors(data[f], sch)
+    if errors:
+        print(json.dumps({"status": "FAIL", "errors": errors}, ensure_ascii=False, indent=1))
+        return 1
+    ierr, warns, stats = integrity(data)
+    errors += ierr
+    if not a.no_svg_hash:
+        bb = data["public_building_blocks.json"]
+        src = ROOT / bb["svg_source"]["path"]
+        if hashlib.sha256(src.read_bytes()).hexdigest() != bb["svg_source"]["sha256"]:
+            errors.append("original lecture SVG changed: re-run build_block_svg.py and re-verify")
+        gen = ROOT / bb["generated_svg"]["path"]
+        if hashlib.sha256(gen.read_bytes()).hexdigest() != bb["generated_svg"]["sha256"]:
+            errors.append("generated SVG does not match recorded hash")
+    ch_ids = {c["chapter_id"] for c in chapters["chapters"]}
+    if data["public_release.json"]["chapter_id"] not in ch_ids:
+        errors.append("chapter not listed in chapters.json")
+    print(json.dumps({"status": "PASS" if not errors else "FAIL", "errors": errors, "warnings": warns, "stats": stats},
+                     ensure_ascii=False, indent=1))
+    return 0 if not errors else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
