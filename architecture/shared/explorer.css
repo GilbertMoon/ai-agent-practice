@@ -87,6 +87,9 @@ body.ax-pseudo-full .ax-top { display: none; }
 .ax-minimap { position: absolute; right: 12px; bottom: 44px; z-index: 6; background: #ffffffee; border: 1px solid #7b8da1;
   border-radius: 6px; padding: 3px 3px 1px; box-shadow: 0 2px 10px #0b1c3030; }
 .ax-minimap[hidden] { display: none; }
+/* sits in a corner of the flow: stays legible without hiding what is underneath it */
+.ax-minimap { opacity: .84; transition: opacity .15s; }
+.ax-minimap:hover, .ax-minimap:focus-within { opacity: 1; }
 .ax-minimap svg { cursor: crosshair; border-radius: 3px; }
 .ax-mm-node { fill: #c3cedb; }
 .ax-mm-node.ax-mm-sel { fill: var(--ax-hl); }
