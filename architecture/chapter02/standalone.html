@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qCCTveTxUIIYfkRqMr6otzULKnXrt9JA9ickq6z465g=' 'sha256-2RIH/D1raoBnOAl86SeSF9csB/4U2hEO7OBGIC0aroQ='; style-src 'sha256-jHjFZ4TuuNyd21sF/BzGlCodHCF4vtgzAkpDQbZJh3g='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qCCTveTxUIIYfkRqMr6otzULKnXrt9JA9ickq6z465g=' 'sha256-j42JJp+GP+WRGpxGR/IJrNX5+7sIXd16qb24CvSw6cA='; style-src 'sha256-jHjFZ4TuuNyd21sF/BzGlCodHCF4vtgzAkpDQbZJh3g='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
 <title>[독립 HTML] Chapter 02 Architecture Explorer — LangChain · Model / LCEL</title>
@@ -462,6 +462,8 @@ body.ax-pseudo-full .ax-top { display: none; }
   var EXT_KO = { db_connect: 'DB 연결', db_query: 'SQL 요청', embedding_api: 'Embedding API', chat_api: 'Chat API', trace_api: 'LangSmith' };
   var SPEEDS = [['0.5배', 2600], ['1배', 1300], ['2배', 650]];
   var EXT_KINDS = ['EXTERNAL_REQUEST', 'DB_QUERY', 'DB_CONNECT'];
+  /* things a student would call a function; a DECISION, OBJECT or DATA_OBJECT is not one */
+  var CALLABLE_KINDS = ['FUNCTION', 'METHOD', 'REACT_COMPONENT', 'REACT_HOOK', 'LIBRARY_CALL', 'CALLBACK'];
 
   var D = null, IX = null, S = null, ui = {};
   var AB = window.AXAbstract;
@@ -1060,7 +1062,7 @@ body.ax-pseudo-full .ax-top { display: none; }
   /** what to call a group's representative: only real functions/methods are called 함수. */
   function repRole(occId) {
     var k = occId && IX.occ[occId] ? IX.sym[IX.occ[occId].symbol_id].kind : null;
-    return k === 'FUNCTION' || k === 'METHOD' ? '대표 함수' : '대표 요소';
+    return CALLABLE_KINDS.indexOf(k) >= 0 ? '대표 함수' : '대표 요소';
   }
 
   /* ---------- mini map (STEP 08) ---------- */

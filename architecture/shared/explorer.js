@@ -34,6 +34,8 @@
   var EXT_KO = { db_connect: 'DB 연결', db_query: 'SQL 요청', embedding_api: 'Embedding API', chat_api: 'Chat API', trace_api: 'LangSmith' };
   var SPEEDS = [['0.5배', 2600], ['1배', 1300], ['2배', 650]];
   var EXT_KINDS = ['EXTERNAL_REQUEST', 'DB_QUERY', 'DB_CONNECT'];
+  /* things a student would call a function; a DECISION, OBJECT or DATA_OBJECT is not one */
+  var CALLABLE_KINDS = ['FUNCTION', 'METHOD', 'REACT_COMPONENT', 'REACT_HOOK', 'LIBRARY_CALL', 'CALLBACK'];
 
   var D = null, IX = null, S = null, ui = {};
   var AB = window.AXAbstract;
@@ -632,7 +634,7 @@
   /** what to call a group's representative: only real functions/methods are called 함수. */
   function repRole(occId) {
     var k = occId && IX.occ[occId] ? IX.sym[IX.occ[occId].symbol_id].kind : null;
-    return k === 'FUNCTION' || k === 'METHOD' ? '대표 함수' : '대표 요소';
+    return CALLABLE_KINDS.indexOf(k) >= 0 ? '대표 함수' : '대표 요소';
   }
 
   /* ---------- mini map (STEP 08) ---------- */
