@@ -275,6 +275,12 @@ def classify_error(exc: BaseException) -> dict:
     names = {c.__name__ for c in type(exc).__mro__}
     response = getattr(exc, "response", None)
     status = getattr(exc, "status_code", None) or getattr(response, "status_code", None)
+    if type(exc).__module__.startswith("psycopg"):
+        # Personal PostgreSQL backend: SQLSTATE only (57014 = statement timeout / cancel).
+        state = getattr(exc, "sqlstate", None)
+        state = state if isinstance(state, str) and len(state) <= 16 else None
+        return {"kind": "TIMEOUT" if state == "57014" else "DB_ERROR", "type": type(exc).__name__,
+                "status_code": None, "code": state}
     if "APITimeoutError" in names or isinstance(exc, (httpx.TimeoutException, TimeoutError)):
         kind = "TIMEOUT"
     elif "APIConnectionError" in names or isinstance(exc, (httpx.TransportError, ConnectionError)):
