@@ -1,0 +1,101 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch02",
+ "release_id": "ch02-r1",
+ "title": "Chapter 02 — LangChain · Model / LCEL",
+ "release_status": "APPROVED",
+ "public_source": {
+  "repo": "GilbertMoon/ai-agent-practice",
+  "commit": "092a8e177066fc3d1613f68f3d5e381940e99f37",
+  "base_path": "completed-examples/advanced-rag/chapter02",
+  "approved": true
+ },
+ "public_lecture_ref": "Chapter 02 강의안 — 전체 아키텍처",
+ "verification": [
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "고정 기준 소스",
+   "status": "PASS",
+   "note": "교수자용 Private Reference의 고정 소스 Commit을 기준으로 매핑했다(식별자는 비공개 기록)."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "함수 매핑 일치",
+   "status": "PASS",
+   "note": "기준 함수 매핑 문서(비공개) 49개 항목의 위치·순서를 실제 소스와 대조했다(AST·수동 검토). 공개 데이터는 이를 확장한 심볼 72개이며 공개 링크 57개는 별도 자동 검사한다."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "로컬 자동 테스트",
+   "status": "PASS",
+   "note": "pytest 196개, 강의안 Fixture 12개, 오프라인 검사 전 단계 PASS."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "로컬 MOCK/FIXTURE 브라우저 검증",
+   "status": "PASS",
+   "note": "MOCK 브라우저 E2E 9개 PASS."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "독립 코드 검수",
+   "status": "PASS",
+   "note": "재검수 판정 APPROVE_WITH_NOTES (CRITICAL·MAJOR 0건)."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "교수자 기준 코드 승인",
+   "status": "PASS",
+   "note": "교수자 승인 완료 (2026-12-10). 남은 Minor 검수 의견 4건은 후속 보완 대상으로 공개 기록한다."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "완료 코드 공개",
+   "status": "PASS",
+   "note": "교수자 승인 범위 11개 파일을 기준 소스와 바이트 동일하게 공개했다(PR #62). 함수 소스 링크는 이 고정 커밋의 줄 번호를 가리킨다."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "공개 범위·비밀정보 검사",
+   "status": "PASS",
+   "note": "공개 데이터·화면·완료 코드에서 비밀값·내부 경로·비공개 식별자 패턴 0건(승인된 예외 1건: 검토 항목 라벨 주석)."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "Explorer 브라우저 E2E·접근성",
+   "status": "PASS",
+   "note": "Chrome·Edge 실제 브라우저, 4개 해상도, 콘솔 오류 0·외부 요청 0·axe WCAG 2.1 AA 위반 0 (로컬 실행). 원격 CI는 비브라우저 검사만 실행한다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "원격 CI",
+   "status": "NOT_VERIFIED",
+   "note": "원격 Job이 시작되지 않아 미검증. 로컬 결과로 대체하지 않는다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "수정 후 클라우드 배포 검증",
+   "status": "NOT_VERIFIED",
+   "note": "수정 후 소스는 클라우드에 배포·검증되지 않았다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "LIVE 외부 서비스 검증",
+   "status": "NOT_VERIFIED",
+   "note": "LIVE 경로는 코드와 단위 테스트에 근거한 설명용 시각화다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "운영 보안·비용 통제",
+   "status": "NOT_VERIFIED",
+   "note": "LIVE 호출 한도는 프로세스 단위이며 전역 비용 상한이 아니다."
+  },
+  {
+   "axis": "SEMANTIC",
+   "item": "답변 의미적 근거 검증",
+   "status": "NOT_VERIFIED",
+   "note": "출처 ID·인용 형식만 자동 검증하며, 답변 내용의 사실 정확성은 자동 검증하지 않는다."
+  }
+ ],
+ "notes": "이 Explorer는 실제 코드를 실행하지 않는 정적 시각화다. 사이트는 모델·Embedding·DB·LangSmith에 어떤 요청도 보내지 않는다."
+}
