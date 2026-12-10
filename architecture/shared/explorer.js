@@ -181,6 +181,7 @@
   }
   function applyHash(initial) {
     var h = parseHash(), notes = h.bad.length ? ['잘못된 주소 형식 무시: ' + h.bad.join(', ')] : [];
+    if (initial && D.absNote) notes.push(D.absNote);
     var p = h.pipeline && pipeline(h.pipeline) ? h.pipeline : null;
     if (h.pipeline && !p) notes.push('알 수 없는 파이프라인: ' + h.pipeline);
     var prevLevel = S.level, prevPipe = S.pipeline;
@@ -880,7 +881,6 @@
   }
   function select(type, id, opt) {
     opt = opt || {};
-    stopPlay(); S.step = -1; S.srcStep = -1;
     // merged edges have a synthetic, level-local id; remember a real one so the selection and the
     // deep link stay valid at every level and across releases
     if (type === 'edge' && String(id).indexOf(AB.PREFIX) === 0) {
@@ -889,6 +889,7 @@
       var actNow = activeSets();
       id = dsp.sources.filter(function (x) { return actNow.edge[x]; })[0] || dsp.sources[0];
     }
+    stopPlay(); S.step = -1; S.srcStep = -1;
     S.sel = { type: type, id: id };
     var r = applyHighlight(); renderStrip(currentScenario()); updateStepLabel(); renderDetail();
     scrollToHighlights(r, type);
@@ -1088,16 +1089,27 @@
       var extTally = {}, extOrder = [];
       pe.forEach(function (e) {
         if (!inSet[e.from] || inSet[e.to] || EXT_KINDS.indexOf(e.kind) < 0) return;
-        var key = IX.occ[e.to].label + ' · ' + EDGE_KO[e.kind];
-        if (!extTally[key]) { extTally[key] = 0; extOrder.push(key); }
+        var key = IX.occ[e.to].label + '|' + EDGE_KO[e.kind];
+        if (!(key in extTally)) { extTally[key] = 0; extOrder.push(key); }
         if (act.edge[e.edge_id]) extTally[key] += 1;
       });
-      extOrder.forEach(function (key) {
-        if (extTally[key]) ran.push(key + ' ' + extTally[key] + '회'); else never.push(key);
-      });
+      extOrder.forEach(function (key) { (extTally[key] ? ran : never).push(key); });
       var extNode = el('span');
-      extNode.appendChild(el('div', null, '이 시나리오에서: ' + (ran.length ? ran.join(' · ') : '호출 없음 (0회)')));
-      if (never.length) extNode.appendChild(el('div', { 'class': 'ax-note' }, '다른 모드·시나리오에서만: ' + never.join(' · ')));
+      extNode.appendChild(el('div', { 'class': 'ax-ext-head' }, '이 시나리오에서'));
+      if (ran.length) ran.forEach(function (key) {
+        var parts = key.split('|');
+        extNode.appendChild(el('div', { 'class': 'ax-extline', 'data-ext': key + '|' + extTally[key] },
+          parts[0] + ' — ' + parts[1] + ' ' + extTally[key] + '회'));
+      });
+      else extNode.appendChild(el('div', { 'class': 'ax-extline', 'data-ext': '' }, '호출 없음 (0회)'));
+      if (never.length) {
+        extNode.appendChild(el('div', { 'class': 'ax-ext-head ax-note' }, '다른 모드·시나리오에서만'));
+        never.forEach(function (key) {
+          var parts = key.split('|');
+          extNode.appendChild(el('div', { 'class': 'ax-extline ax-note', 'data-ext-never': key },
+            parts[0] + ' — ' + parts[1]));
+        });
+      }
       row(dl, '관련 외부 서비스', extNode);
       row(dl, '관련 Building Block', frag(Object.keys(blocks).map(function (x) { return chip(IX.block[x].label, 'block', x); })));
       var acts = el('span');
@@ -1576,7 +1588,6 @@
       }
     });
     window.addEventListener('resize', function () { if (!ui.pop.hidden) placePopup(ui.popAnchor); updateMinimapView(); });
-    if (D.absNote) toast(D.absNote);
     window.AX.ready = true;
     document.documentElement.setAttribute('data-ax-ready', '1');
   }

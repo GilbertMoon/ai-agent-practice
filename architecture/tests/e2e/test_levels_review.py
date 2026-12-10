@@ -40,17 +40,26 @@ def groups(pipeline, level):
     return [lv for lv in pa["levels"] if lv["level"] == level][0]["groups"]
 
 
-def expected_external(scenario, pipeline, level):
-    """Per group of EITHER derived level: how many external calls this scenario makes out of its own
-    members. Deliberately independent of which level is on screen - that is the claim under test."""
+def expected_external(scenario, pipeline):
+    """Per group of EITHER derived level: the exact per-service breakdown of the external calls this
+    scenario makes out of its own members, in the order the renderer walks the edges. Deliberately
+    independent of which level is on screen - that is the claim under test."""
+    pipe_edges = [e for e in FLOW["edges"] if OCC[e["from"]]["pipeline_id"] == pipeline]
+    active = set(scenario["edge_ids"])
     out = {}
     for g in groups(pipeline, 1) + groups(pipeline, 2):
         inside = set(g["member_occurrence_ids"])
-        total = sum(1 for eid in scenario["edge_ids"]
-                    if EDGE[eid]["kind"] in EXT_KINDS
-                    and EDGE[eid]["from"] in inside and EDGE[eid]["to"] not in inside)
-        if total:
-            out[g["group_id"]] = {("", ""): total}
+        tally, order = {}, []
+        for e in pipe_edges:
+            if e["from"] not in inside or e["to"] in inside or e["kind"] not in EXT_KINDS:
+                continue
+            key = OCC[e["to"]]["label"] + "|" + KIND_KO[e["kind"]]
+            if key not in tally:
+                tally[key] = 0
+                order.append(key)
+            if e["edge_id"] in active:
+                tally[key] += 1
+        out[g["group_id"]] = [f"{k}|{tally[k]}" for k in order if tally[k]]
     return out
 
 
@@ -65,7 +74,7 @@ def test_group_panel_never_claims_a_call_the_scenario_does_not_make(make_page, s
     for sc, mode in QUERY_SCENARIOS:
         if sc["kind"] != "EXECUTION":
             continue
-        want = expected_external(sc, "query", level)
+        want = expected_external(sc, "query")
         # groups of the other derived level too: one can be reached by deep link or kept selected
         # across a level change, and its panel must still tell the truth
         for g in groups("query", 1) + groups("query", 2):
@@ -75,16 +84,17 @@ def test_group_panel_never_claims_a_call_the_scenario_does_not_make(make_page, s
                         f"&level={level}&visibility=all&group={gid}")
             wait_js(pg, "AX.state().sel && AX.state().sel.id", gid)
             pg.wait_for_timeout(40)
-            text = pg.locator("#ax-detail-body").inner_text()
-            line = [l for l in text.split("\n") if l.startswith("이 시나리오에서:")]
-            assert len(line) == 1, (gid, sc["scenario_id"])
-            shown = {(m.group(1).strip(), m.group(2)): int(m.group(3))
-                     for m in re.finditer(r"([^·]+) · (외부 API 요청|SQL 요청|DB 연결) (\d+)회", line[0])}
-            mine = want.get(gid, {})
-            assert sum(shown.values()) == sum(mine.values()), (
-                sc["scenario_id"], level, gid, line[0], mine)
+            shown = pg.evaluate("() => [...document.querySelectorAll('#ax-detail-body .ax-extline[data-ext]')]"
+                                ".map(e => e.dataset.ext).filter(Boolean)")
+            mine = want[gid]
+            # exact per-service breakdown, in order - not merely the same total
+            assert shown == mine, (sc["scenario_id"], level, gid, shown, mine)
             if not mine:
-                assert "호출 없음 (0회)" in line[0], (sc["scenario_id"], gid, line[0])
+                assert "호출 없음 (0회)" in pg.locator("#ax-detail-body").inner_text(), (sc["scenario_id"], gid)
+            # and no entry is ever listed twice
+            never = pg.evaluate("() => [...document.querySelectorAll('#ax-detail-body [data-ext-never]')]"
+                                ".map(e => e.dataset.extNever)")
+            assert len(never) == len(set(never)), (sc["scenario_id"], level, gid, never)
             checked += 1
     assert checked > 400, checked
     assert w.errors == [], w.errors
@@ -97,9 +107,9 @@ def test_c1_mock_group_panel_agrees_with_the_zero_call_strip(make_page, server):
     pg = w.open(url(server, "#pipeline=query&mode=mock&scenario=normal&level=1&group=q1.retrieval"))
     assert "외부 호출(시나리오 기준): 0회" in pg.locator("#ax-strip").inner_text()
     panel = pg.locator("#ax-detail-body").inner_text()
-    assert "이 시나리오에서: 호출 없음 (0회)" in panel
+    assert "호출 없음 (0회)" in panel.split("다른 모드")[0]
     assert "1회" not in panel.split("다른 모드")[0]
-    assert "다른 모드·시나리오에서만:" in panel      # the capability is still explained (plan STEP 05)
+    assert "다른 모드·시나리오에서만" in panel       # the capability is still explained (plan STEP 05)
     assert "Supabase PostgreSQL" in panel
     # and the execution state is no longer "all of it ran"
     assert "15개 중 4개 실행" in panel
@@ -341,10 +351,9 @@ def test_a_group_reports_the_same_calls_at_every_level(make_page, server):
         for level in (1, 2, 3):
             pg = w.open(url(server, f"#pipeline=query&mode={mode}&scenario=normal"
                                     f"&level={level}&group={gid}"))
-            line = [l for l in pg.locator("#ax-detail-body").inner_text().split("\n")
-                    if l.startswith("이 시나리오에서:")]
-            assert len(line) == 1, (gid, level)
-            seen.add(line[0])
+            shown = pg.evaluate("() => [...document.querySelectorAll('#ax-detail-body .ax-extline')]"
+                                ".map(e => e.textContent).join(' / ')")
+            seen.add(shown)
         assert len(seen) == 1, (gid, seen)          # identical wording whichever level is on screen
     # and the panel says plainly when the group belongs to another level
     pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=1&group=q2.db"))
