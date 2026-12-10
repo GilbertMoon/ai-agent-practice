@@ -115,12 +115,12 @@ CH3_BLOCKS = {
     "React UI": ("bb.query.react-ui", "SERVICE", "IMPLEMENTED", "질문 입력, 모드 선택, FIXTURE 근거 묶음·Context 정책 선택."),
     "FastAPI · query()": ("bb.query.fastapi", "SERVICE", "IMPLEMENTED", "POST /api/query, 입력 검증, LIVE 승인·인증·한도, 오류 응답."),
     "retrieve()": ("bb.query.retrieve", "ENGINE", "IMPLEMENTED", "모드별 검색 진입점. FIXTURE·LIVE는 Retriever.invoke()를 거친다."),
-    "RowsRetriever": ("bb.query.rows-retriever", "ENGINE", "IMPLEMENTED", "검색 행 ↔ Document 변환과 Retriever 콜백 기록."),
+    "RowsRetriever": ("bb.query.rows-retriever", "ENGINE", "IMPLEMENTED", "BaseRetriever 구현. invoke() 안에서 검색 함수를 부르고 검색 행 ↔ Document 변환과 콜백을 기록한다."),
     "질문 Embedding + match_v2": ("bb.query.embedding-match", "ENGINE", "IMPLEMENTED",
-                                 "LIVE에서만 Query 역할 접속 → 질문 임베딩 → match_v2 Top-4 (유사도 임계값 없음)."),
+                                 "RowsRetriever.invoke() 안에서 실행된다. LIVE에서만 Query 역할 접속 → 질문 임베딩 → match_v2 Top-4 (유사도 임계값 없음)."),
     "build_context": ("bb.query.context", "ENGINE", "IMPLEMENTED", "all / dedupe / budget(120자·2건) 정책. 근거 0건이면 모델 호출 0."),
-    "LCEL": ("bb.query.lcel", "ENGINE", "IMPLEMENTED", "Prompt → Chat Model → PydanticOutputParser (Ch02와 같은 체인)."),
-    "validate_sources": ("bb.query.validate-sources", "ENGINE", "IMPLEMENTED", "UNKNOWN_SOURCE · CITATION_CONTRACT 검사."),
+    "LCEL": ("bb.query.lcel", "ENGINE", "IMPLEMENTED", "Prompt → Chat Model → PydanticOutputParser만 체인이다. Retriever·Context는 query()가, 출처 검증은 generate_answer()가 체인 실행 뒤에 체인 밖에서 호출한다."),
+    "validate_sources": ("bb.query.validate-sources", "ENGINE", "IMPLEMENTED", "모델에 전달한 Context evidence 기준으로 UNKNOWN_SOURCE · CITATION_CONTRACT를 검사한다. Context에서 빠진 후보 인용도 UNKNOWN_SOURCE."),
     "답변 또는 보류 → React": ("bb.query.answer", "SERVICE", "IMPLEMENTED", "답변 또는 보류 문구, 근거, 검증 결과, retrieval 요약 표시."),
 }
 CH3_LEARNING_BY_BADGE = {"Ch03 신규": "CURRENT", "Ch02 유지": "PREVIOUS"}

@@ -376,7 +376,7 @@ G3 = {
          "근거가 있는 LIVE 질의에서만 1회 호출된다.", "프롬프트 메시지", "모델 응답", "LIVE"),
         ("q1.validate", "출처 검증", "validate_sources · Ch02 유지", "BACKEND", "q.s6", "validate-sources",
          ["validate-sources", "parse-citations"],
-         "인용 ID가 이번 근거 안에 있는지(UNKNOWN_SOURCE)와 인용 계약(CITATION_CONTRACT)을 검사한다.",
+         "인용 ID가 모델에 전달한 Context evidence 안에 있는지(UNKNOWN_SOURCE)와 인용 계약(CITATION_CONTRACT)을 검사한다.",
          "RagAnswer, 근거", "검증 결과 또는 보류", "구조화 출력 통과 후"),
         ("q1.response", "응답 구성", "build_response · 503 처리", "BACKEND", "q.s7", "build-response",
          ["build-response", "source-view", "query-error"],
