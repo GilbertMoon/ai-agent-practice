@@ -11,7 +11,8 @@ verified execution flow. These checks are what lets the UI claim that nothing it
      A -> B -> C chain can never be redrawn as a direct "A calls C";
   6. an external display edge never merges two different services, so per-scenario external call
      aggregation keeps its meaning;
-  7. the detail level is never redefined, so the original data stays reachable in full.
+  7. the detail level is never redefined, so the original data stays reachable in full;
+  8. each stage covers one contiguous run in execution order, so a band is never drawn twice.
 
 Imported by validate_public_data.py; runnable on its own for a quick report.
 
@@ -98,6 +99,22 @@ def abstraction_errors(abst, flow, occ, edges, blocks, level_stats):
                 errs.append("abstraction {} L{}: occurrences not covered by any group: {}".format(
                     pid, n, sorted(missing)))
             owner[n] = seen
+
+        # the renderer opens a stage band on each run of equal stage_id down the ordered nodes, so a
+        # stage must occupy one contiguous run or the same title would be drawn twice
+        for n, lv in levels_here.items():
+            seq, seen_runs = [], {}
+            for g in sorted(lv["groups"], key=lambda q: min(occ[m]["order"] for m in q["member_occurrence_ids"])):
+                if not seq or seq[-1] != g["stage_id"]:
+                    seq.append(g["stage_id"])
+            for stage in seq:
+                seen_runs[stage] = seen_runs.get(stage, 0) + 1
+            for stage, runs in seen_runs.items():
+                if runs > 1:
+                    errs.append("abstraction {} L{}: stage {} is split into {} runs; "
+                                "it must cover one contiguous range".format(pid, n, stage, runs))
+            if seq != [s for s in stage_ids if s in seq]:
+                errs.append("abstraction {} L{}: stages run out of declared order: {}".format(pid, n, seq))
 
         ordered = sorted(owner)
         for a, b in zip(ordered, ordered[1:]):

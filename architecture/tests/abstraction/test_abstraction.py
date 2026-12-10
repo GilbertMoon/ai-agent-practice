@@ -127,10 +127,15 @@ def test_a_hidden_middle_step_never_becomes_a_direct_call(level):
     for pipeline in PIPELINES:
         own = owner(pipeline, level)
         real_pairs = {(e["from"], e["to"]) for e in pipe_edges(pipeline)}
-        for (a, b, _, _), src in display_edges(pipeline, level).items():
+        for (a, b, kind, direction), src in display_edges(pipeline, level).items():
+            # the sources are exactly every real edge of that kind between those two groups -
+            # not a subset (which would under-report) and not a superset (which would invent)
+            exact = {e["edge_id"] for e in pipe_edges(pipeline)
+                     if own[e["from"]] == a and own[e["to"]] == b
+                     and e["kind"] == kind and e["direction"] == direction}
+            assert set(src) == exact, (a, b, kind, sorted(exact ^ set(src)))
             for eid in src:
-                e = EDGE[eid]
-                assert (e["from"], e["to"]) in real_pairs
+                assert (EDGE[eid]["from"], EDGE[eid]["to"]) in real_pairs
             # both ends are groups that are actually rendered at this level
             assert a in {g["group_id"] for g in groups(pipeline, level)}
             assert b in {g["group_id"] for g in groups(pipeline, level)}
@@ -267,3 +272,19 @@ def test_simple_pipelines_are_not_padded_to_look_different():
         assert n1 <= n2 <= n3, pipeline
         total = sum(len(g["member_occurrence_ids"]) for g in groups(pipeline, 1))
         assert total == n3, pipeline            # groups add nothing that is not in the original data
+
+
+@pytest.mark.parametrize("level", DERIVED_LEVELS)
+def test_stages_occupy_one_contiguous_run_in_execution_order(level):
+    """The renderer opens a band on each run of equal stage_id down the ordered nodes, so a split
+    stage would draw the same title twice."""
+    for pipeline in PIPELINES:
+        pa = [p for p in ABS["pipelines"] if p["pipeline_id"] == pipeline][0]
+        declared = [s["stage_id"] for s in pa["stages"]]
+        seq = []
+        for g in sorted(groups(pipeline, level),
+                        key=lambda q: min(OCC[m]["order"] for m in q["member_occurrence_ids"])):
+            if not seq or seq[-1] != g["stage_id"]:
+                seq.append(g["stage_id"])
+        assert len(seq) == len(set(seq)), (pipeline, level, seq)
+        assert seq == [s for s in declared if s in seq], (pipeline, level, seq)

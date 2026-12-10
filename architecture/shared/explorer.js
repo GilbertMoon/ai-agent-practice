@@ -33,6 +33,7 @@
   var EXEC_KO = { ACTIVE: '실행', CONDITIONAL: '조건부', INACTIVE: '미실행' };
   var EXT_KO = { db_connect: 'DB 연결', db_query: 'SQL 요청', embedding_api: 'Embedding API', chat_api: 'Chat API', trace_api: 'LangSmith' };
   var SPEEDS = [['0.5배', 2600], ['1배', 1300], ['2배', 650]];
+  var EXT_KINDS = ['EXTERNAL_REQUEST', 'DB_QUERY', 'DB_CONNECT'];
 
   var D = null, IX = null, S = null, ui = {};
   var AB = window.AXAbstract;
@@ -167,7 +168,7 @@
     parts.push('level=' + S.level);
     if (S.visibility !== defaultVisibility(S.level)) parts.push('visibility=' + S.visibility);
     if (S.sel) parts.push((S.sel.type === 'occ' ? 'node' : S.sel.type) + '=' + encodeURIComponent(S.sel.id));
-    if (S.step >= 0) parts.push('step=' + (S.step + 1));
+    if (S.step >= 0 && S.srcStep >= 0) parts.push('step=' + (S.srcStep + 1));   // original execution step
     return '#' + parts.join('&');
   }
   function writeHash(push) {
@@ -210,7 +211,11 @@
     if (h.release && D.release && h.release !== D.release.release_id) notes.push('링크의 릴리스(' + h.release + ')가 현재 릴리스(' + D.release.release_id + ')와 다릅니다. 현재 릴리스로 표시합니다.');
     renderAll(!initial);
     if (!initial && (S.level !== prevLevel || S.pipeline !== prevPipe)) autoFit();
-    if (h.step && S.sel === null) { var n = parseInt(h.step, 10); if (n >= 1 && n <= S.stepList.length) setStep(n - 1, true); }
+    if (h.step && S.sel === null) {
+      var n = parseInt(h.step, 10), sc0 = currentScenario(), total = sc0 ? sc0.edge_ids.length : 0;
+      if (n >= 1 && n <= total) setStepBySource(n - 1, true);
+      else notes.push('이 시나리오에 없는 단계: ' + h.step + ' (전체 ' + total + '단계)');
+    }
     else if (S.sel) select(S.sel.type, S.sel.id, { noHash: true, open: true });
     if (notes.length) toast(notes.join(' · '));
     writeHash(false);
@@ -295,7 +300,7 @@
     var vg = group('표시');
     [['active', '실행 경로만', '이 시나리오에서 실행되는 함수와 연결선만 표시'], ['all', '전체 경로', '실행되지 않는 함수도 회색·점선으로 표시']].forEach(function (x) {
       var b = el('button', { type: 'button', 'data-visibility': x[0], id: 'ax-vis-' + x[0], title: x[2], 'aria-pressed': 'false' }, x[1]);
-      b.addEventListener('click', function () { setVisibility(x[0]); }); vg.appendChild(b);
+      b.addEventListener('click', function () { S.visibilityUser = true; setVisibility(x[0]); }); vg.appendChild(b);
     });
     r2.appendChild(vg);
 
@@ -386,6 +391,7 @@
         s.appendChild(w); s.appendChild(document.createTextNode(x[1])); lg2.appendChild(s);
       });
       lg2.appendChild(el('span', null, '· 실선 화살표 = 호출·요청, 점선 = 반환·응답, 긴-짧은 점선 = 조건부, 굵은 점선 = 오류'));
+      lg2.appendChild(el('span', null, '· 회색 점선 상자 = 이 시나리오에서 실행 안 됨 (전체 경로 표시일 때)'));
       lg2.appendChild(el('span', { id: 'ax-abbr-legend' }, '· 빈 원 표시와 비어 있는 화살촉 = 그룹 내부를 거치는 축약 연결선 (클릭하면 원본 연결선 목록)'));
       pane.appendChild(lg2);
     }
@@ -576,7 +582,7 @@
       var lines = wrap2(n.label, NAME_SIZE, b.w - 20);
       lines.forEach(function (t, i) { g.appendChild(sv('text', { 'class': 'ax-node-text', x: b.x + 9, y: b.y + 17 + i * 15 }, t)); });
       var sub = isGrp
-        ? (n.concept ? '개념 묶음' : '대표 함수') + ' · 내부 ' + n.members.length + '개' + (n.sublabel ? ' · ' + n.sublabel : '')
+        ? (n.concept ? '개념 묶음' : repRole(n.rep)) + ' · 내부 ' + n.members.length + '개' + (n.sublabel ? ' · ' + n.sublabel : '')
         : (s ? KIND_KO[s.kind] + (s.source.status === 'PUBLIC_VERIFIED' ? ' · 소스 ✓' : '')
           + (s.chapter_role === 'PREVIOUS_HANDOFF' ? ' · 이전 Chapter 인계' : s.chapter_role === 'OPTIONAL' ? ' · 선택 관측' : '') : '');
       var subY = b.y + (lines.length > 1 ? 47 : 32);
@@ -612,6 +618,11 @@
     renderMinimap();
   }
   function nodeLabel(id) { var n = V().node[id]; return n ? n.label : id; }
+  /** what to call a group's representative: only real functions/methods are called 함수. */
+  function repRole(occId) {
+    var k = occId && IX.occ[occId] ? IX.sym[IX.occ[occId].symbol_id].kind : null;
+    return k === 'FUNCTION' || k === 'METHOD' ? '대표 함수' : '대표 요소';
+  }
 
   /* ---------- mini map (STEP 08) ---------- */
   function renderMinimap() {
@@ -655,7 +666,7 @@
     ui.mmView.setAttribute('x', Math.max(0, Math.min(m.W, x))); ui.mmView.setAttribute('y', Math.max(0, Math.min(m.H, y)));
     ui.mmView.setAttribute('width', Math.max(4, Math.min(m.W, w))); ui.mmView.setAttribute('height', Math.max(4, Math.min(m.H, hh)));
   }
-  function defaultMinimap(level) { return level !== 1; }
+  function defaultMinimap(level) { return level !== levelsAvail()[0]; }
   function syncMinimapDefault() {
     if (S.minimapUser) return;
     S.minimap = defaultMinimap(S.level);
@@ -727,9 +738,10 @@
       var st = g._st;
       st.classList.toggle('ax-dim', !n);
       if (n) {
-        var dsp = stepIndexOfDisplayEdge(d.id);
+        var nums = stepNumbersOf(d.id);
         st.setAttribute('transform', 'translate(' + g._pos[0] + ',' + g._pos[1] + ')');
-        st.querySelector('text').textContent = dsp >= 0 ? String(dsp + 1) : String(n); st.style.display = '';
+        st.querySelector('text').textContent = nums.length ? nums[0] + (nums.length > 1 ? '+' : '') : String(n);
+        st.style.display = '';
       } else { st.style.display = 'none'; st.querySelector('text').textContent = ''; }
     });
     ui.right.svg.querySelectorAll('[data-exec-for]').forEach(function (g) {
@@ -843,7 +855,7 @@
     });
     ui.left.svg.querySelectorAll('.ax-edge').forEach(function (g) {
       var id = g.getAttribute('data-edge-id');
-      g.classList.toggle('ax-step', id === stepE); g.classList.toggle('ax-visited', !!visited[id]);
+      g.classList.toggle('ax-step', id === stepE); g.classList.toggle('ax-visited', !!visited[id] && id !== stepE);
       g.classList.toggle('ax-hl', !!r.edge[id]); g.classList.toggle('ax-hl2', !!r.edge2[id]);
     });
     ui.right.svg.querySelectorAll('.ax-block').forEach(function (g) {
@@ -856,6 +868,12 @@
   function select(type, id, opt) {
     opt = opt || {};
     stopPlay(); S.step = -1; S.srcStep = -1;
+    // merged edges have a synthetic, level-local id; remember a real one so the selection and the
+    // deep link stay valid at every level and across releases
+    if (type === 'edge' && String(id).indexOf(AB.PREFIX) === 0) {
+      var dsp = V().edge[id];
+      if (dsp && dsp.sources.length) id = dsp.sources[0];
+    }
     S.sel = { type: type, id: id };
     var r = applyHighlight(); renderStrip(currentScenario()); updateStepLabel(); renderDetail();
     scrollToHighlights(r, type);
@@ -938,7 +956,8 @@
     if (type === 'edge') {
       var d = v.edge[id]; if (!d) return id;
       var n2 = edgeActiveStep(d, act);
-      return EDGE_KO[d.kind] + ': ' + d.label + (d.abbreviated ? ' · 축약 연결선 (원본 ' + d.sources.length + '개)' : '') + (n2 ? ' (단계 ' + (stepIndexOfDisplayEdge(d.id) + 1) + ')' : ' (이 시나리오에서 사용 안 됨)');
+      var nums = stepNumbersOf(d.id);
+      return EDGE_KO[d.kind] + ': ' + d.label + (d.abbreviated ? ' · 축약 연결선 (원본 ' + d.sources.length + '개)' : '') + (n2 ? ' (단계 ' + nums.join(', ') + ')' : ' (이 시나리오에서 사용 안 됨)');
     }
     var b = IX.block[id]; return b.label + ' — ' + LEARN_KO[b.learning_state] + ' · ' + IMPL_KO[b.implementation_state] + ' · 연결 함수 ' + (IX.blockSyms[id] || []).length + '개';
   }
@@ -1016,27 +1035,34 @@
       title = g.label + (g.sublabel ? ' — ' + g.sublabel : '');
       row(dl, '종류', (g.kind === 'CONCEPT_GROUP' ? '개념 묶음 (대표 함수 없음)' : '함수 그룹') + ' · ' + AB.levelMeta(D.abs, S.level).label);
       row(dl, '주요 역할', g.description);
-      row(dl, '대표 함수', g.representative_occurrence_id
+      row(dl, repRole(g.representative_occurrence_id), g.representative_occurrence_id
         ? chip(IX.occ[g.representative_occurrence_id].label, 'occ', g.representative_occurrence_id)
         : '없음 — 실제 함수가 아닌 개념 묶음입니다.');
       row(dl, '실행 위치', LOC_KO[g.lane]);
-      row(dl, '실행 상태', n && nodeActive(n, act) ? '현재 시나리오에서 실행됨' : '현재 시나리오에서 실행 안 됨');
+      var ranMembers = mem.filter(function (m) { return act.occ[m]; }).length;
+      row(dl, '실행 상태', ranMembers
+        ? '현재 시나리오에서 내부 함수 ' + mem.length + '개 중 ' + ranMembers + '개 실행'
+        : '현재 시나리오에서 실행 안 됨 (내부 함수 ' + mem.length + '개 모두)');
       row(dl, '입력', g.input); row(dl, '출력', g.output);
       row(dl, '실행 조건', g.condition);
       row(dl, '내부에 포함된 함수 수', mem.length + '개 (원본 실행 노드 기준)');
       row(dl, '내부 함수 목록', frag(mem.map(function (m) { return chip(IX.occ[m].label, 'occ', m, 'ax-member-chip'); })));
       var inner = (n && n.internal) || [];
       row(dl, '그룹 내부 호출', inner.length ? frag(inner.map(function (eid) { return chip(IX.edge[eid].label || eid, 'edge', eid); })) : '없음 (내부 호출 없음)');
-      var ext = {}, blocks = {};
-      mem.forEach(function (m) {
-        var sy = IX.sym[IX.occ[m].symbol_id];
-        sy.block_ids.forEach(function (x) { blocks[x] = 1; });
-        if (sy.kind === 'EXTERNAL_SERVICE') ext[sy.display_name] = 1;
-      });
+      var ran = [], never = [], blocks = {};
+      mem.forEach(function (m) { IX.sym[IX.occ[m].symbol_id].block_ids.forEach(function (x) { blocks[x] = 1; }); });
       if (n) v.edges.forEach(function (e) {
-        if (e.from === id && ['EXTERNAL_REQUEST', 'DB_QUERY', 'DB_CONNECT'].indexOf(e.kind) >= 0) ext[nodeLabel(e.to) + ' (' + EDGE_KO[e.kind] + ' ' + e.sources.length + '회)'] = 1;
+        if (e.from !== id || EXT_KINDS.indexOf(e.kind) < 0) return;
+        // count only the calls this scenario actually makes: the strip's "외부 호출" must never disagree
+        var hits = e.sources.filter(function (x) { return act.edge[x]; }).length;
+        var what = nodeLabel(e.to) + ' · ' + EDGE_KO[e.kind];
+        if (hits) ran.push(what + ' ' + hits + '회');
+        else never.push(what);
       });
-      row(dl, '관련 외부 서비스', Object.keys(ext).join(' · ') || '없음');
+      var extNode = el('span');
+      extNode.appendChild(el('div', null, '이 시나리오에서: ' + (ran.length ? ran.join(' · ') : '호출 없음 (0회)')));
+      if (never.length) extNode.appendChild(el('div', { 'class': 'ax-note' }, '다른 모드·시나리오에서만: ' + never.join(' · ')));
+      row(dl, '관련 외부 서비스', extNode);
       row(dl, '관련 Building Block', frag(Object.keys(blocks).map(function (x) { return chip(IX.block[x].label, 'block', x); })));
       var acts = el('span');
       var eb = el('button', { type: 'button', 'class': 'ax-chip ax-act', id: primary ? 'ax-group-expand' : null,
@@ -1070,9 +1096,9 @@
       row(dl, '도착', nodeChip(d.to));
       row(dl, '전달 데이터', d.data || d.label);
       row(dl, '실행 조건', d.condition);
-      var n3 = edgeActiveStep(d, act), stIdx = stepIndexOfDisplayEdge(d.id);
+      var n3 = edgeActiveStep(d, act), stNums = stepNumbersOf(d.id);
       row(dl, '현재 시나리오', n3
-        ? '단계 ' + (stIdx + 1) + ' / ' + S.stepList.length + (S.level !== AB.DETAIL ? ' · 원본 ' + d.sources.filter(function (x) { return act.edge[x]; }).length + '개 연결선 (전체 ' + act.sc.edge_ids.length + '단계)' : '')
+        ? '단계 ' + stNums.join(', ') + ' / ' + S.stepList.length + (S.level !== AB.DETAIL ? ' · 원본 ' + d.sources.filter(function (x) { return act.edge[x]; }).length + '개 연결선 (전체 ' + act.sc.edge_ids.length + '단계)' : '')
         : '이 시나리오에서 사용 안 됨');
       if (d.abbreviated || d.sources.length > 1) {
         var ab = el('div', { id: primary ? 'ax-edge-origin' : null });
@@ -1140,11 +1166,29 @@
     var attr = S.sel.type === 'edge' ? 'data-edge-id' : 'data-node-id';
     return !!ui.left.svg.querySelector('[' + attr + '="' + cssEsc(sel) + '"]');
   }
+  /** does the current level model this element at all, or is it only the visibility filter hiding it? */
+  function selExistsAtLevel() {
+    var v = V(), sel = S.sel;
+    if (!sel) return true;
+    if (sel.type === 'block') return true;
+    if (sel.type === 'edge') return !!selEdge();
+    return !!selNode();
+  }
   function notDrawnNote() {
-    var box = el('div', { 'class': 'ax-warn-note', id: 'ax-not-drawn' });
-    box.appendChild(document.createTextNode('이 요소는 현재 시나리오에서 실행되지 않아 [실행 경로만] 표시에서 숨겨져 있습니다. '));
-    var b = el('button', { type: 'button', 'class': 'ax-chip ax-act', id: 'ax-show-all' }, '전체 경로로 보기');
-    b.addEventListener('click', function () { setVisibility('all'); });
+    var box = el('div', { 'class': 'ax-warn-note', id: 'ax-not-drawn' }), b;
+    if (!selExistsAtLevel()) {
+      box.setAttribute('data-reason', 'level');
+      box.appendChild(document.createTextNode(S.sel.type === 'edge'
+        ? '이 연결선은 그룹 내부 호출이어서 ' + AB.levelMeta(D.abs, S.level).label + '에서는 그려지지 않습니다. '
+        : '이 요소는 ' + AB.levelMeta(D.abs, S.level).label + '에서 그려지지 않습니다. '));
+      b = el('button', { type: 'button', 'class': 'ax-chip ax-act', id: 'ax-show-detail' }, 'Level 3 상세에서 보기');
+      b.addEventListener('click', function () { setLevel(AB.DETAIL, { sel: S.sel }); });
+    } else {
+      box.setAttribute('data-reason', 'visibility');
+      box.appendChild(document.createTextNode('이 요소는 현재 시나리오에서 실행되지 않아 [실행 경로만] 표시에서 숨겨져 있습니다. '));
+      b = el('button', { type: 'button', 'class': 'ax-chip ax-act', id: 'ax-show-all' }, '전체 경로로 보기');
+      b.addEventListener('click', function () { setVisibility('all'); });
+    }
     box.appendChild(b);
     return box;
   }
@@ -1301,6 +1345,12 @@
     for (var i = 0; i < S.stepList.length; i++) if (S.stepList[i].edge_id === did) return i;
     return -1;
   }
+  /** 1-based numbers of every step this display edge stands for (a group can be reached twice). */
+  function stepNumbersOf(did) {
+    var out = [];
+    for (var i = 0; i < S.stepList.length; i++) if (S.stepList[i].edge_id === did) out.push(i + 1);
+    return out;
+  }
   function updateStepLabel() {
     var n = S.stepList.length, sc = currentScenario(), src = sc ? sc.edge_ids.length : 0;
     if (S.step >= 0 && S.stepList[S.step]) {
@@ -1326,6 +1376,15 @@
     }
     if (!noHash) writeHash(false);
   }
+  /** jump to the display step that covers an original execution index (deep links use that index). */
+  function setStepBySource(srcIndex, noHash) {
+    var i = AB.stepOfSource(S.stepList, srcIndex);
+    if (i < 0) { setStep(-1, noHash); return; }
+    setStep(i, true);
+    S.srcStep = srcIndex;                       // keep the exact original position the link asked for
+    updateStepLabel();
+    if (!noHash) writeHash(false);
+  }
   function nextStep() { if (S.step >= S.stepList.length - 1) return false; setStep(S.step + 1); return true; }
   function togglePlay() { if (S.playing) stopPlay(); else { S.playing = true; if (!nextStep()) { setStep(0); } updateStepLabel(); S.timer = setInterval(function () { if (!nextStep()) stopPlay(); }, S.playMs || 1300); } }
   function stopPlay() { if (S.timer) clearInterval(S.timer); S.timer = null; S.playing = false; updateStepLabel(); }
@@ -1345,7 +1404,7 @@
     var wasPlaying = S.playing, srcStep = S.srcStep;
     stopPlay();
     S.level = lv;
-    S.visibility = opt.visibility || defaultVisibility(lv);
+    S.visibility = opt.visibility || (S.visibilityUser ? S.visibility : defaultVisibility(lv));
     S.expanded = {};
     if (opt.sel) S.sel = opt.sel;
     rebuildView();
@@ -1381,7 +1440,7 @@
   }
   /** Level 1 is meant to fit on one screen; deeper levels fit the width and scroll vertically. */
   function autoFit() {
-    if (S.level === 1) fitPane('left'); else fitWidth('left');
+    if (S.level === levelsAvail()[0]) fitPane('left'); else fitWidth('left');
     fitPane('right');
     updateMinimapView();
   }
@@ -1389,7 +1448,7 @@
     document.body.classList.remove('ax-focus-left', 'ax-focus-right');
     ['left', 'right'].forEach(function (s) { var b = $('ax-' + s + '-focus'); b.setAttribute('aria-pressed', 'false'); b.textContent = '집중'; });
     setDetailCollapsed(false); setSplit(55); setVSplit(58);
-    S.minimapUser = false; syncMinimapDefault(); renderMinimap(); autoFit();
+    S.minimapUser = false; S.visibilityUser = false; syncMinimapDefault(); renderMinimap(); autoFit();
     announce('화면 배치를 처음 상태로 되돌렸습니다.');
   }
 
@@ -1460,7 +1519,7 @@
     if (D.abs && !(D.abs.schema_version && D.abs.schema_version.split('.')[0] === '1')) D.abs = null;   // unknown major: detail level only
     S = { pipeline: 'query', mode: D.flow.default_mode, scenario: null, sel: null, step: -1, srcStep: -1, playing: false,
       split: 55, vsplit: 58, level: AB.DETAIL, visibility: 'all', expanded: {}, minimap: false, detailCollapsed: false,
-      view: null, stepList: [], playMs: 1300, minimapUser: false };
+      view: null, stepList: [], playMs: 1300, minimapUser: false, visibilityUser: false };
     S.level = defaultLevel(); S.visibility = defaultVisibility(S.level);
     ui = {};
     var root = $('ax-root'); buildShell(root);
@@ -1491,11 +1550,14 @@
   function loadWeb() {
     var base = document.body.getAttribute('data-data-base') || './', root = document.body.getAttribute('data-root') || '../';
     var names = ['public_release.json', 'public_function_map.json', 'public_execution_flow.json', 'public_building_blocks.json',
-      'public_change_summary.json', 'public_abstraction.json'];
-    return Promise.all([loadText(root + 'chapters.json')].concat(names.map(function (n) { return loadText(base + n); })).concat([loadText(base + 'figures/building_blocks.svg')]))
+      'public_change_summary.json'];
+    // public_abstraction.json is optional: a chapter without it simply has the detail level only
+    var optional = loadText(base + 'public_abstraction.json').catch(function () { return null; });
+    return Promise.all([loadText(root + 'chapters.json')].concat(names.map(function (n) { return loadText(base + n); }))
+      .concat([optional, loadText(base + 'figures/building_blocks.svg')]))
       .then(function (t) {
         return { chapters: JSON.parse(t[0]), release: JSON.parse(t[1]), fm: JSON.parse(t[2]), flow: JSON.parse(t[3]), blocks: JSON.parse(t[4]),
-          change: JSON.parse(t[5]), abs: JSON.parse(t[6]), svgText: t[7], boot: { standalone: false, chapterBase: root } };
+          change: JSON.parse(t[5]), abs: t[6] ? JSON.parse(t[6]) : null, svgText: t[7], boot: { standalone: false, chapterBase: root } };
       });
   }
   function fail(err) {

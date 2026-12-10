@@ -22,7 +22,10 @@
   /** Levels this chapter offers, always ending at the detail level. */
   function levels(abs) {
     if (!abs) return [DETAIL];
-    var out = (abs.pipelines && abs.pipelines.length ? abs.pipelines[0].levels : []).map(function (l) { return l.level; });
+    var out = [];
+    (abs.pipelines || []).forEach(function (p) {
+      (p.levels || []).forEach(function (l) { if (out.indexOf(l.level) < 0) out.push(l.level); });
+    });
     out.sort(function (a, b) { return a - b; });
     if (out.indexOf(DETAIL) < 0) out.push(DETAIL);
     return out;
@@ -43,7 +46,9 @@
   }
   /** occurrence -> level-1 stage id (stages are shared by every level). */
   function stageMap(abs, pipeline) {
-    var out = {}, gs = groupsAt(abs, pipeline, 1);
+    var p = pipeAbs(abs, pipeline);
+    var lowest = p && p.levels.length ? Math.min.apply(null, p.levels.map(function (l) { return l.level; })) : 1;
+    var out = {}, gs = groupsAt(abs, pipeline, lowest);
     (gs || []).forEach(function (g) { g.member_occurrence_ids.forEach(function (m) { out[m] = g.stage_id; }); });
     return out;
   }
@@ -136,7 +141,9 @@
         view.edgeOf[src[0].edge_id] = d.id;
       }
       d.label = aggregateLabel(src);
-      d.data = src[0].data;
+      var payloads = [];
+      src.forEach(function (e) { if (e.data && payloads.indexOf(e.data) < 0) payloads.push(e.data); });
+      d.data = payloads.join(' / ') || null;
       d.condition = src.map(function (e) { return e.condition; }).filter(Boolean).join(' / ') || null;
       d.from_occ = src[0].from; d.to_occ = src[0].to;
       var fn = view.node[d.from], tn = view.node[d.to];
