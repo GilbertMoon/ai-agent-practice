@@ -10,6 +10,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from check_abstraction import abstraction_errors
 from jsonschema import Draft202012Validator, FormatChecker
 
 ARCH = Path(__file__).resolve().parents[1]
@@ -19,7 +20,9 @@ FILES = {"public_release.json": "public_release.schema.json",
          "public_function_map.json": "public_function_map.schema.json",
          "public_execution_flow.json": "public_execution_flow.schema.json",
          "public_building_blocks.json": "public_building_blocks.schema.json",
-         "public_change_summary.json": "public_change_summary.schema.json"}
+         "public_change_summary.json": "public_change_summary.schema.json",
+         "public_abstraction.json": "public_abstraction.schema.json"}
+OPTIONAL_FILES = {"public_abstraction.json"}   # additive: a chapter may publish detail level only
 EXTERNAL_KINDS = {"EXTERNAL_REQUEST": None, "DB_CONNECT": "db_connect", "DB_QUERY": "db_query"}
 
 
@@ -149,10 +152,18 @@ def integrity(d):
     for new in cs["id_aliases"].values():
         if new not in occ and new not in edges and new not in blocks:
             errs.append(f"id_alias target missing: {new}")
+    # ---- abstraction levels (UI v1.1, plan STEP 10) ----
+    abst = d.get("public_abstraction.json")
+    level_stats = {}
+    if abst:
+        errs += abstraction_errors(abst, flow, occ, edges, blocks, level_stats)
+
     stats = {"symbols": len(syms), "occurrences": len(occ), "edges": len(edges), "scenarios": len(flow["scenarios"]),
              "blocks": len(blocks), "symbol_block_links": sum(len(s["block_ids"]) for s in fm["symbols"]),
              "blocks_with_symbols": len(blocks) - len(unused_blocks),
              "public_source_links": sum(1 for s in fm["symbols"] if s["source"]["status"] == "PUBLIC_VERIFIED")}
+    if level_stats:
+        stats["levels"] = level_stats
     return errs, warns, stats
 
 
@@ -167,6 +178,8 @@ def main():
     chapters = load(a.chapters)
     errors += schema_errors(chapters, "chapters.schema.json")
     for f, sch in FILES.items():
+        if f in OPTIONAL_FILES and not (cdir / f).exists():
+            continue
         data[f] = load(cdir / f)
         errors += schema_errors(data[f], sch)
     if errors:

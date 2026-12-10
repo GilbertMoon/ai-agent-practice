@@ -54,7 +54,8 @@ class Watched:
 
     def open(self, url):
         self.page.goto(url)
-        self.page.wait_for_selector("html[data-ax-ready='1']", timeout=15000)
+        # generous: two browser channels starting many contexts can make a cold first paint slow
+        self.page.wait_for_selector("html[data-ax-ready='1']", timeout=45000)
         return self.page
 
 

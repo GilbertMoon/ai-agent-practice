@@ -1,0 +1,155 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch09",
+ "release_id": "ch09-r1",
+ "detail_level": 3,
+ "default_level": 1,
+ "level_labels": [
+  {
+   "level": 1,
+   "label": "SYNTHETIC L1",
+   "short": "L1",
+   "description": "SYNTHETIC summary level",
+   "default_visibility": "active"
+  },
+  {
+   "level": 2,
+   "label": "SYNTHETIC L2",
+   "short": "L2",
+   "description": "SYNTHETIC basic level",
+   "default_visibility": "active"
+  },
+  {
+   "level": 3,
+   "label": "SYNTHETIC L3",
+   "short": "L3",
+   "description": "SYNTHETIC detail level",
+   "default_visibility": "all"
+  }
+ ],
+ "pipelines": [
+  {
+   "pipeline_id": "demo",
+   "stages": [
+    {
+     "stage_id": "d.s1",
+     "label": "SYNTHETIC stage 1",
+     "description": "SYNTHETIC"
+    },
+    {
+     "stage_id": "d.s2",
+     "label": "SYNTHETIC stage 2",
+     "description": "SYNTHETIC"
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "groups": [
+      {
+       "group_id": "d1.ui",
+       "label": "SYNTHETIC browser group",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "d.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "syn-ui",
+       "member_occurrence_ids": [
+        "syn-ui"
+       ],
+       "description": "SYNTHETIC",
+       "input": "SYNTHETIC",
+       "output": "SYNTHETIC",
+       "condition": "SYNTHETIC"
+      },
+      {
+       "group_id": "d1.api",
+       "label": "SYNTHETIC backend group",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "d.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "syn-api",
+       "member_occurrence_ids": [
+        "syn-api"
+       ],
+       "description": "SYNTHETIC",
+       "input": "SYNTHETIC",
+       "output": "SYNTHETIC",
+       "condition": "SYNTHETIC"
+      },
+      {
+       "group_id": "d1.ext",
+       "label": "SYNTHETIC external group",
+       "sublabel": null,
+       "lane": "EXTERNAL",
+       "stage_id": "d.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "syn-chat",
+       "member_occurrence_ids": [
+        "syn-chat"
+       ],
+       "description": "SYNTHETIC",
+       "input": "SYNTHETIC",
+       "output": "SYNTHETIC",
+       "condition": "SYNTHETIC"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "groups": [
+      {
+       "group_id": "d2.ui",
+       "label": "SYNTHETIC browser",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "d.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "syn-ui",
+       "member_occurrence_ids": [
+        "syn-ui"
+       ],
+       "description": "SYNTHETIC",
+       "input": "SYNTHETIC",
+       "output": "SYNTHETIC",
+       "condition": "SYNTHETIC"
+      },
+      {
+       "group_id": "d2.api",
+       "label": "SYNTHETIC backend",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "d.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "syn-api",
+       "member_occurrence_ids": [
+        "syn-api"
+       ],
+       "description": "SYNTHETIC",
+       "input": "SYNTHETIC",
+       "output": "SYNTHETIC",
+       "condition": "SYNTHETIC"
+      },
+      {
+       "group_id": "d2.ext",
+       "label": "SYNTHETIC external",
+       "sublabel": null,
+       "lane": "EXTERNAL",
+       "stage_id": "d.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "syn-chat",
+       "member_occurrence_ids": [
+        "syn-chat"
+       ],
+       "description": "SYNTHETIC",
+       "input": "SYNTHETIC",
+       "output": "SYNTHETIC",
+       "condition": "SYNTHETIC"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

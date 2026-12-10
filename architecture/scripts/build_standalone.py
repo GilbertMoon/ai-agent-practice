@@ -17,7 +17,9 @@ ARCH = Path(__file__).resolve().parents[1]
 CH = ARCH / "chapter02"
 OUT = CH / "standalone.html"
 DATA_FILES = [("release", "public_release.json"), ("fm", "public_function_map.json"), ("flow", "public_execution_flow.json"),
-              ("blocks", "public_building_blocks.json"), ("change", "public_change_summary.json")]
+              ("blocks", "public_building_blocks.json"), ("change", "public_change_summary.json"),
+              ("abs", "public_abstraction.json")]
+SCRIPTS = ["abstraction.js", "explorer.js"]
 
 
 def read(p):
@@ -44,18 +46,20 @@ def bundle():
 
 def build():
     css = read(ARCH / "shared" / "explorer.css")
-    js = read(ARCH / "shared" / "explorer.js")
-    if "</script" in js.lower() or "</style" in css.lower():
+    scripts = [read(ARCH / "shared" / n) for n in SCRIPTS]
+    if any("</script" in j.lower() for j in scripts) or "</style" in css.lower():
         raise SystemExit("asset contains a closing tag")
     page = read(CH / "index.html")
     data = embed_json(bundle())
-    csp = ("default-src 'none'; script-src " + csp_hash(js) + "; style-src " + csp_hash(css) +
+    csp = ("default-src 'none'; script-src " + " ".join(csp_hash(j) for j in scripts) + "; style-src " + csp_hash(css) +
            "; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'")
     page = re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">',
                   lambda m: '<meta http-equiv="Content-Security-Policy" content="' + csp + '">', page)
     page = page.replace('<link rel="stylesheet" href="../shared/explorer.css">', "<style>" + css + "</style>")
-    page = page.replace('<script src="../shared/explorer.js"></script>',
-                        '<script type="application/json" id="ax-data">' + data + "</script>\n<script>" + js + "</script>")
+    # the JSON data block comes first; both engines read it on DOMContentLoaded
+    page = page.replace('<script src="../shared/abstraction.js"></script>',
+                        '<script type="application/json" id="ax-data">' + data + "</script>\n<script>" + scripts[0] + "</script>")
+    page = page.replace('<script src="../shared/explorer.js"></script>', "<script>" + scripts[1] + "</script>")
     page = page.replace('<body data-root="../" data-data-base="./">', '<body data-standalone="1">')
     page = page.replace("<title>", "<title>[독립 HTML] ", 1)
     if "../shared/" in page or 'src="' in page.split("<script>")[0].split("<body")[1]:
