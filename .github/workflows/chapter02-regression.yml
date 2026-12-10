@@ -1,0 +1,23 @@
+name: Chapter 02 offline regression
+on:
+  pull_request:
+    paths:
+      - 'book/lessons/advanced-rag/chapter02/**'
+      - '.github/workflows/chapter02-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LANGSMITH_TRACING: 'false'
+      LANGCHAIN_TRACING_V2: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r book/lessons/advanced-rag/requirements-labs.txt
+      - run: python -m unittest discover -v -s book/lessons/advanced-rag/chapter02 -p 'test_lesson17*.py'
+      - run: python book/lessons/advanced-rag/chapter02/lesson17_extension.py offline
