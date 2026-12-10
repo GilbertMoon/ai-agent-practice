@@ -10,16 +10,37 @@
   var LANES = ['BROWSER', 'BACKEND', 'EXTERNAL'];
   var LANE_MIN = { BROWSER: 250, BACKEND: 300, EXTERNAL: 250 };
   var LANE_MAX = { BROWSER: 430, BACKEND: 560, EXTERNAL: 360 };
-  var LANE_GAP = 62, INDENT = 22, TOP = 52, PAD = 12;
-  var ROW_GAP = 8, BOX_H1 = 40, BOX_H2 = 54, MEMBER_H = 17, STAGE_H = 27;
+  var LANE_GAP = 68, INDENT = 24, TOP = 52, PAD = 12;
+  var ZMIN = 0.2, ZMAX = 4;          /* one legibility floor for every way of changing the zoom */
+  /* A strip down the right of a lane for return lines, sized to the channels that lane actually
+     needs: a lane with no returns of its own keeps its width for the labels instead. */
+  var RET_MIN = 8, RET_STEP = 5, RET_CHANNELS = 5;
+  var BOX_H1 = 40, BOX_H2 = 54, MEMBER_H = 17, STAGE_H = 27;
+  /* vertical breathing room between boxes: the summary levels can afford it and need it for the
+     arrowheads to read; the detail level stays denser because it has three times as many rows */
+  var ROW_GAP_BY_LEVEL = { 1: 10, 2: 16, 3: 11 };
   var NAME_SIZE = 13, KIND_SIZE = 10;
-  var KIND_COLOR = { DIRECT_CALL: '#334155', HTTP_REQUEST: '#1d4ed8', HTTP_RESPONSE: '#1d4ed8', EXTERNAL_REQUEST: '#6d28d9',
-    EXTERNAL_RESPONSE: '#6d28d9', DB_CONNECT: '#0f766e', DB_QUERY: '#0f766e', DB_RESPONSE: '#0f766e', DATA_TRANSFER: '#64748b',
-    CALLBACK: '#0e7490', CONDITIONAL: '#a15c07', ERROR: '#b91c1c', STATE_UPDATE: '#be185d', RENDER: '#be185d' };
-  /* line style per meaning, so colour is never the only cue (WCAG 1.4.1) */
-  var KIND_DASH = { DIRECT_CALL: '', HTTP_REQUEST: '', HTTP_RESPONSE: '6 4', EXTERNAL_REQUEST: '', EXTERNAL_RESPONSE: '6 4',
-    DB_CONNECT: '1 3', DB_QUERY: '', DB_RESPONSE: '6 4', DATA_TRANSFER: '6 4', CALLBACK: '2 2',
-    CONDITIONAL: '9 3 2 3', ERROR: '7 3', STATE_UPDATE: '', RENDER: '' };
+  /* Edge appearance lives in one place (plan STEP 10) and is chapter-agnostic: every edge kind the
+     data contract allows is covered here, and the dash pattern comes from the stylesheet so colour is
+     never the only cue (WCAG 1.4.1). */
+  var KIND_COLOR = { DIRECT_CALL: '#334155', HTTP_REQUEST: '#2563eb', HTTP_RESPONSE: '#2563eb', EXTERNAL_REQUEST: '#7c3aed',
+    EXTERNAL_RESPONSE: '#7c3aed', DB_CONNECT: '#0f766e', DB_QUERY: '#0f766e', DB_RESPONSE: '#0f766e', DATA_TRANSFER: '#64748b',
+    CALLBACK: '#0e7490', CONDITIONAL: '#b45309', ERROR: '#dc2626', STATE_UPDATE: '#be185d', RENDER: '#be185d' };
+  /* Dash per edge kind, in one place: the diagram sets it as an attribute and the legend reads the
+     same table, so a swatch can never promise a pattern the lines do not draw. A kind with no entry
+     falls back to the return pattern when the edge runs in the return direction. */
+  var KIND_DASH = { DIRECT_CALL: '', HTTP_REQUEST: '', HTTP_RESPONSE: '7 5', EXTERNAL_REQUEST: '',
+    EXTERNAL_RESPONSE: '7 5', DB_CONNECT: '2 4', DB_QUERY: '', DB_RESPONSE: '7 5', DATA_TRANSFER: '7 5',
+    CALLBACK: '3 3', CONDITIONAL: '12 4 3 4', ERROR: '11 5', STATE_UPDATE: '', RENDER: '' };
+  var RETURN_DASH = '7 5';
+  function edgeDash(kind, direction) {
+    var d = KIND_DASH[kind];
+    if (d === undefined) return direction === 'RETURN' ? RETURN_DASH : null;
+    return d || (direction === 'RETURN' ? RETURN_DASH : null);
+  }
+  /* arrowhead sizes in screen pixels; applyScale converts them to user units for the current zoom.
+     At very small scales the head is damped too, so it cannot end up taller than the boxes. */
+  var ARROW_PX = 11, ARROW_LG_PX = 14, ARROW_MIN_PX = 6;
   var KIND_KO = { FUNCTION: '함수', METHOD: '메서드', CLASS: '클래스', OBJECT: '객체', CALLBACK: '콜백', REACT_COMPONENT: 'React 컴포넌트',
     REACT_HOOK: 'React 상태 변경', UI_ELEMENT: 'DOM 요소', LIBRARY_CALL: '라이브러리 호출', EXTERNAL_SERVICE: '외부 서비스',
     DATA_OBJECT: '데이터', DECISION: '분기 조건' };
@@ -190,7 +211,7 @@
     if (h.mode && modes.indexOf(m) < 0) { notes.push('이 경로에서 지원하지 않는 모드: ' + h.mode + ' → ' + (modes.indexOf(D.flow.default_mode) >= 0 ? D.flow.default_mode : modes[0])); m = null; }
     S.mode = m || (modes.indexOf(S.mode) >= 0 ? S.mode : (modes.indexOf(D.flow.default_mode) >= 0 ? D.flow.default_mode : modes[0]));
     pickScenario(h.scenario, notes);
-    S.step = -1; S.srcStep = -1; S.expanded = {};
+    S.step = -1; S.srcStep = -1; S.expanded = {}; S.scope = 'direct';
 
     var alias = (D.change && D.change.id_aliases) || {};
     var t = h.node !== undefined ? 'occ' : h.edge !== undefined ? 'edge' : h.block !== undefined ? 'block' : h.group !== undefined ? 'group' : null;
@@ -369,6 +390,14 @@
     });
     bar.insertBefore(z.label, bar.lastChild);
     var fitb = el('button', { type: 'button', id: 'ax-' + side + '-fit' }, '화면 맞춤'); fitb.addEventListener('click', function () { fitPane(side); }); bar.appendChild(fitb);
+    if (isFlow) {
+      var lb = el('label'); var lcb = el('input', { type: 'checkbox', id: 'ax-edge-labels', checked: '' });
+      lcb.addEventListener('change', function () {
+        S.edgeLabels = lcb.checked;
+        if (ui.left.svg) ui.left.svg.classList.toggle('ax-no-labels', !lcb.checked);
+      });
+      lb.appendChild(lcb); lb.appendChild(document.createTextNode(' 연결 라벨')); bar.appendChild(lb);
+    }
     var foc = el('button', { type: 'button', id: 'ax-' + side + '-focus', 'aria-pressed': 'false' }, '집중'); foc.addEventListener('click', function () { toggleFocus(side); }); bar.appendChild(foc);
     if (!isFlow) {
       var lab = el('label'); var cb = el('input', { type: 'checkbox', id: 'ax-badges', checked: '' });
@@ -386,16 +415,30 @@
       ui.minimap = el('div', { 'class': 'ax-minimap', id: 'ax-minimap', hidden: '', 'aria-hidden': 'true' });
       pane.appendChild(ui.minimap);
       var lg2 = el('div', { 'class': 'ax-legend', id: 'ax-flow-legend' });
-      [['#334155', '함수 호출', 'solid'], ['#1d4ed8', 'HTTP', 'solid'], ['#6d28d9', '외부 API', 'solid'], ['#0f766e', 'DB(PostgreSQL)', 'solid'],
-        ['#a15c07', '조건부 분기', 'dash'], ['#b91c1c', '오류 경로', 'dash'], ['#be185d', '상태·렌더링', 'solid'],
-        ['#64748b', '반환·데이터 전달', 'dash']].forEach(function (x) {
-        var s = el('span'); var w = el('span', { 'class': 'ax-sw' + (x[2] === 'dash' ? ' ax-sw-dash' : '') });
-        if (x[2] === 'dash') { w.style.borderColor = x[0]; } else { w.style.background = x[0]; }
-        s.appendChild(w); s.appendChild(document.createTextNode(x[1])); lg2.appendChild(s);
+      /* keys into KIND_COLOR, so the swatch is literally the colour the diagram draws */
+      /* a kind with no KIND_DASH entry is dashed only in the RETURN direction, so the swatch has
+         to be drawn in a direction the chapter's data really uses for that kind */
+      var legendDir = {};
+      D.flow.edges.forEach(function (e) { if (!legendDir[e.kind]) legendDir[e.kind] = e.direction; });
+      [['DIRECT_CALL', '함수 호출'], ['HTTP_REQUEST', 'HTTP 요청'], ['EXTERNAL_REQUEST', '외부 API 요청'],
+        ['DB_QUERY', 'SQL 요청'], ['DB_CONNECT', 'DB 연결'], ['CONDITIONAL', '조건부 분기'], ['ERROR', '오류 경로'],
+        ['DATA_TRANSFER', '반환·데이터 전달'], ['RENDER', '상태·렌더링'], ['CALLBACK', '콜백']].forEach(function (x) {
+        var sp = el('span', { 'data-legend': x[0] });
+        var sw = sv('svg', { 'class': 'ax-sw-line', width: 26, height: 10, 'aria-hidden': 'true', focusable: 'false' });
+        sw.appendChild(sv('path', { d: 'M1,5 H25', stroke: KIND_COLOR[x[0]], 'stroke-width': 2.4,
+          'stroke-dasharray': edgeDash(x[0], legendDir[x[0]] || 'CALL'), 'marker-end': 'url(#ax-lg-head)' }));
+        sp.appendChild(sw); sp.appendChild(document.createTextNode(x[1])); lg2.appendChild(sp);
       });
-      lg2.appendChild(el('span', null, '· 실선 화살표 = 호출·요청, 점선 = 반환·응답, 긴-짧은 점선 = 조건부, 굵은 점선 = 오류'));
-      lg2.appendChild(el('span', null, '· 회색 점선 상자 = 이 시나리오에서 실행 안 됨 (전체 경로 표시일 때)'));
-      lg2.appendChild(el('span', { id: 'ax-abbr-legend' }, '· 빈 원 표시와 비어 있는 화살촉 = 그룹 내부를 거치는 축약 연결선 (클릭하면 원본 연결선 목록)'));
+      var lgdefs = sv('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false', 'class': 'ax-sw-defs' });
+      var lgm = sv('marker', { id: 'ax-lg-head', viewBox: '0 0 10 10', refX: '10', refY: '5', markerUnits: 'userSpaceOnUse',
+        markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+      lgm.appendChild(sv('path', { d: 'M0.5,0.6 L10,5 L0.5,9.4 z', fill: 'context-stroke' }));
+      lgdefs.appendChild(sv('defs')).appendChild(lgm); lg2.appendChild(lgdefs);
+      lg2.appendChild(el('span', { id: 'ax-sel-legend' }, '· 주황 외곽선 = 선택·현재 단계 (유형 색 유지)'));
+      lg2.appendChild(el('span', { id: 'ax-abbr-legend' }, '· 빈 화살촉 = 축약 연결선 (클릭 시 원본)'));
+      lg2.appendChild(el('span', null, '· 회색 = 이 시나리오 미실행'));
+      lg2.appendChild(el('span', { id: 'ax-dash-legend' },
+        '· 실선 = 호출·요청, 균등 점선 = 반환·데이터 전달, 긴-짧은 점선 = 조건부, 긴 점선 = 오류, 촘촘한 점선 = 콜백·DB 연결'));
       pane.appendChild(lg2);
     }
     return pane;
@@ -458,11 +501,11 @@
     if (S.expanded[n.id] && n.members.length > 1) return BOX_H2 + n.members.length * MEMBER_H + 6;
     return wrap2(n.label, NAME_SIZE, w - 20).length > 1 ? BOX_H2 : BOX_H1;
   }
-  function laneLayout(nodes) {
+  function laneLayout(nodes, retMargin) {
     var need = {}, X = {}, W = {};
     LANES.forEach(function (l) { need[l] = LANE_MIN[l]; });
     nodes.forEach(function (n) {
-      var w = n.depth * INDENT + Math.min(textWidth(n.label, NAME_SIZE) + 36, LANE_MAX[n.lane]);
+      var w = n.depth * INDENT + retMargin[n.lane] + Math.min(textWidth(n.label, NAME_SIZE) + 36, LANE_MAX[n.lane]);
       if (w > need[n.lane]) need[n.lane] = w;
     });
     var x = 0;
@@ -471,12 +514,33 @@
   }
   function renderFlow() {
     var act = activeSets(), nodes = visibleNodes(act), v = V(), pfx = 'ax-l-';
-    var lay = laneLayout(nodes), FLOW_W = lay.total;
+    /* How wide the return corridor has to be, lane by lane. Order and depth stand in for the y/x
+       the boxes do not have yet; the branch they predict is the one renderFlow takes below. */
+    var retMargin = {};
+    LANES.forEach(function (l) { retMargin[l] = RET_MIN; });
+    var retCount = {};
+    v.edges.forEach(function (e) {
+      var a = v.node[e.from], b = v.node[e.to];
+      if (!a || !b || a.lane !== b.lane) return;
+      if (S.visibility !== 'all' && !edgeActiveStep(e, act)) return;
+      if (e.direction === 'CALL' && b.order > a.order && b.depth > a.depth) return;   // takes the spine
+      retCount[a.lane] = (retCount[a.lane] || 0) + 1;
+    });
+    var retCh = {};
+    LANES.forEach(function (l) {
+      /* n return lines need at most n channels; reserving exactly that many keeps the outermost one
+         RET_MIN inside the lane instead of letting channel() hand out an x the strip never paid for */
+      var ch = Math.min(RET_CHANNELS, retCount[l] || 0);
+      retCh[l] = Math.max(1, ch);
+      retMargin[l] = RET_MIN + ch * RET_STEP;
+    });
+    var lay = laneLayout(nodes, retMargin), FLOW_W = lay.total;
     var stages = stageList(), box = {}, bands = [];
+    var rowGap = ROW_GAP_BY_LEVEL[S.level] || 14;
     var y = TOP, curStage = null, band = null;
     nodes.forEach(function (n) {
       if (n.stage_id && n.stage_id !== curStage) {
-        if (band) band.y1 = y - ROW_GAP / 2;
+        if (band) band.y1 = y - rowGap / 2;
         curStage = n.stage_id;
         var sdef = stages.filter(function (s) { return s.stage_id === curStage; })[0];
         band = { stage: sdef, y0: y, titleY: y + 18 };
@@ -484,23 +548,28 @@
         y += STAGE_H;
       }
       var lx = lay.X[n.lane], indent = n.depth * INDENT;
-      var bx = lx + PAD + indent, bw = Math.max(170, lay.W[n.lane] - PAD * 2 - indent);
+      var bx = lx + PAD + indent, bw = Math.max(150, lay.W[n.lane] - PAD - retMargin[n.lane] - indent);
       var bh = nodeHeight(n, bw);
       box[n.id] = { x: bx, y: y, w: bw, h: bh, cy: y + Math.min(bh, BOX_H1) / 2, lane: n.lane, n: n };
-      y += bh + ROW_GAP;
+      y += bh + rowGap;
     });
-    if (band) band.y1 = y - ROW_GAP / 2;
+    if (band) band.y1 = y - rowGap / 2;
     var h = y + 16;
 
     var svg = sv('svg', { 'class': 'ax-flow-svg', viewBox: '0 0 ' + FLOW_W + ' ' + h, width: FLOW_W, height: h, role: 'group',
       'aria-label': pipeline(S.pipeline).label + ' 실행 흐름 — ' + AB.levelMeta(D.abs, S.level).label });
     svg.dataset.baseW = FLOW_W; svg.dataset.baseH = h;
+    /* Four markers for the whole diagram instead of one pair per kind: `context-stroke` makes an
+       arrowhead take the colour of the line it sits on, so it still matches when a state rule changes
+       that colour. refX = 10 puts the tip exactly on the path end, at the node border. */
     var defs = sv('defs');
-    Object.keys(KIND_COLOR).forEach(function (k) {
-      var m = sv('marker', { id: pfx + 'arrow-' + k, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
-      m.appendChild(sv('path', { d: 'M0,0 L10,5 L0,10 z', fill: KIND_COLOR[k] })); defs.appendChild(m);
-      var o = sv('marker', { id: pfx + 'open-' + k, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '8', markerHeight: '8', orient: 'auto-start-reverse' });
-      o.appendChild(sv('path', { d: 'M0,0 L10,5 L0,10', fill: 'none', stroke: KIND_COLOR[k], 'stroke-width': '1.8' })); defs.appendChild(o);
+    [['arrow', 'M0.5,0.6 L10,5 L0.5,9.4 z', null], ['arrow-lg', 'M0.5,0.6 L10,5 L0.5,9.4 z', null],
+      ['open', 'M1,0.8 L9.6,5 L1,9.2', 'context-stroke'], ['open-lg', 'M1,0.8 L9.6,5 L1,9.2', 'context-stroke']].forEach(function (m) {
+      var mk = sv('marker', { id: pfx + m[0], 'class': 'ax-marker', viewBox: '0 0 10 10', refX: '10', refY: '5',
+        markerUnits: 'userSpaceOnUse', markerWidth: ARROW_PX, markerHeight: ARROW_PX, orient: 'auto-start-reverse' });
+      mk.appendChild(sv('path', { d: m[1], fill: m[2] ? 'none' : 'context-stroke', stroke: m[2] || 'none',
+        'stroke-width': m[2] ? '1.9' : null, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      defs.appendChild(mk);
     });
     svg.appendChild(defs);
     LANES.forEach(function (l) {
@@ -519,7 +588,61 @@
 
     var eg = sv('g', { 'class': 'ax-edges' }), ng = sv('g', { 'class': 'ax-nodes' });
     var sgl = sv('g', { 'class': 'ax-steps', 'aria-hidden': 'true' });
-    var gapUse = {}, rightUse = {}, leftUse = {}, labelSlots = {};
+    /* Vertical runs that share a channel and overlap in y turn into one smeared line. Hand each run
+       the first channel whose other runs do not overlap it, like colouring an interval graph; when
+       every channel is taken, fall back to the least crowded one. */
+    var channels = {};
+    function channel(key, lanes, y0, y1) {
+      if (y0 > y1) { var t = y0; y0 = y1; y1 = t; }
+      var used = channels[key] || (channels[key] = []);
+      var best = 0, bestHits = Infinity;
+      for (var i = 0; i < lanes; i++) {
+        var list = used[i] || (used[i] = []);
+        var hits = 0;
+        for (var j = 0; j < list.length; j++) if (y0 < list[j][1] - 2 && y1 > list[j][0] + 2) hits++;
+        if (!hits) { list.push([y0, y1]); return i; }
+        if (hits < bestHits) { bestHits = hits; best = i; }
+      }
+      used[best].push([y0, y1]);
+      return best;
+    }
+    var labelSlots = {};
+    /* Two edges can legitimately join the same pair of boxes (a call and the data it hands over).
+       Spread them across the target border so neither is hidden behind the other. */
+    var pairSeen = {}, pairTotal = {};
+    v.edges.forEach(function (e) {
+      if (!box[e.from] || !box[e.to]) return;
+      if (S.visibility !== 'all' && !edgeActiveStep(e, act)) return;
+      var k = e.from + '>' + e.to;
+      pairTotal[k] = (pairTotal[k] || 0) + 1;
+    });
+    function fan(e, target) {
+      var k = e.from + '>' + e.to, total = pairTotal[k] || 1;
+      if (total < 2) return 0;
+      var i = pairSeen[k] = (pairSeen[k] || 0);
+      pairSeen[k] = i + 1;
+      var span = Math.min(14, Math.max(0, target.h - 14));
+      return (i - (total - 1) / 2) * (span / Math.max(1, total - 1));
+    }
+    /* Collect the downward calls per caller first, so all of a caller's calls share one spine. */
+    var spine = {};
+    v.edges.forEach(function (e) {
+      var a = box[e.from], b = box[e.to];
+      if (!a || !b || a.lane !== b.lane) return;
+      if (S.visibility !== 'all' && !edgeActiveStep(e, act)) return;
+      if (!(e.direction === 'CALL' && b.y > a.y && b.x > a.x + 4)) return;
+      var sp = spine[e.from] || (spine[e.from] = { lane: a.lane, left: Infinity, y0: a.y + a.h, y1: a.y + a.h, ax: a.x });
+      sp.left = Math.min(sp.left, b.x);
+      sp.y1 = Math.max(sp.y1, b.cy);
+    });
+    Object.keys(spine).forEach(function (src) {
+      var sp = spine[src];
+      var base = Math.max(sp.ax + 6, sp.left - 12);
+      var ch = channel('call|' + sp.lane, 4, sp.y0, sp.y1);
+      /* when moving left would run into the caller's own box, step right instead: two spines must
+         never share an x, whatever the indentation of the chapter's data */
+      sp.x = base - ch * 7 >= sp.ax + 6 ? base - ch * 7 : sp.ax + 6 + ch * 4;
+    });
     /* keep cross-lane labels from stacking on top of each other (STEP 03.3) */
     function placeLabel(key, x0, x1, y) {
       var used = labelSlots[key] = labelSlots[key] || [];
@@ -539,26 +662,37 @@
       if (la !== lb) {
         var key = la < lb ? a.lane + '|' + b.lane : b.lane + '|' + a.lane;
         var lo = la < lb ? a.lane : b.lane;
-        var cnt = gapUse[key] = (gapUse[key] || 0) + 1, gx = lay.X[lo] + lay.W[lo] + LANE_GAP / 2 + ((cnt % 5) - 2) * 4;
-        var off = e.direction === 'RETURN' ? 6 : -6;
+        var off = e.direction === 'RETURN' ? 7 : -7;
+        var ch = channel('gap|' + key, 5, a.cy + off, b.cy + off);
+        var gx = lay.X[lo] + lay.W[lo] + LANE_GAP / 2 + (ch - 2) * 7;
         var sx = la < lb ? a.x + a.w : a.x, ex = la < lb ? b.x : b.x + b.w;
-        d = 'M' + sx + ',' + (a.cy + off) + ' H' + gx + ' V' + (b.cy + off) + ' H' + ex; pos = [gx, (a.cy + b.cy) / 2 + off];
+        var ey = b.cy + off + fan(e, b);
+        d = 'M' + sx + ',' + (a.cy + off) + ' H' + gx + ' V' + ey + ' H' + ex; pos = [gx, (a.cy + ey) / 2];
         lx = la < lb ? sx + 6 : sx - 6; ly = a.cy + off - 5; anchor = la < lb ? 'start' : 'end';
       } else if (e.direction === 'CALL' && b.y > a.y && b.x > a.x + 4) {
-        var k = leftUse[e.from] = (leftUse[e.from] || 0) + 1, vx = a.x + 7 + (k - 1) * 3.5;
-        d = 'M' + vx + ',' + (a.y + a.h) + ' V' + b.cy + ' H' + b.x; pos = [vx, (a.y + a.h + b.cy) / 2];
+        /* a call into an indented child: run down the gutter just left of the child's own edge, so
+           the line sits in open space rather than along the parent's border */
+        var vx = (spine[e.from] && spine[e.from].x) || Math.max(a.x + 6, b.x - 12);
+        var ty = b.cy + fan(e, b);
+        d = 'M' + vx + ',' + (a.y + a.h) + ' V' + ty + ' H' + b.x; pos = [vx, (a.y + a.h + ty) / 2];
       } else {
-        var lane2 = a.lane, r = rightUse[lane2] = ((rightUse[lane2] || 0) + 1) % 7, rx = lay.X[lane2] + lay.W[lane2] - 5 - r * 3;
-        var ax = a.x + a.w, bx = b.x + b.w;
-        d = 'M' + ax + ',' + (a.cy + 4) + ' H' + rx + ' V' + (b.cy - 4) + ' H' + bx; pos = [rx, (a.cy + b.cy) / 2];
+        /* returns and back-references use the reserved strip on the right of the lane, spaced far
+           enough apart to stay separate lines rather than a smear */
+        var lane2 = a.lane, r = channel('ret|' + lane2, retCh[lane2], a.cy + 5, b.cy - 5);
+        var rx = lay.X[lane2] + lay.W[lane2] - retMargin[lane2] + RET_STEP + r * RET_STEP;
+        var ax = a.x + a.w, bx = b.x + b.w, ry = b.cy - 5 + fan(e, b);
+        d = 'M' + ax + ',' + (a.cy + 5) + ' H' + rx + ' V' + ry + ' H' + bx; pos = [rx, (a.cy + ry) / 2];
       }
       var shownLabel = edgeLabelFor(e, act);
       var cls = 'ax-edge ax-ek-' + (e.kind === 'ERROR' ? 'ERROR' : e.direction) + (e.abbreviated ? ' ax-abbr' : '');
       var g = sv('g', { 'class': cls, 'data-edge-id': e.id, 'data-kind': e.kind, 'data-derived': e.derived ? '1' : null,
         'data-sources': String(e.sources.length), tabindex: '0', role: 'button', 'aria-label': shownLabel });
       g._detail = '연결: ' + nodeLabel(e.from) + ' → ' + nodeLabel(e.to) + ' · ' + EDGE_KO[e.kind] + (e.abbreviated ? ' · 축약 연결선 (원본 ' + e.sources.length + '개)' : '');
-      g.appendChild(sv('path', { 'class': 'ax-edge-line', d: d, stroke: col, 'stroke-dasharray': KIND_DASH[e.kind] || null,
-        'marker-end': 'url(#' + pfx + (e.abbreviated ? 'open-' : 'arrow-') + e.kind + ')' }));
+      g.appendChild(sv('path', { 'class': 'ax-edge-halo', d: d }));
+      var head = e.abbreviated ? 'open' : 'arrow';
+      g.appendChild(sv('path', { 'class': 'ax-edge-line', d: d, stroke: col, 'data-head': head,
+        'stroke-dasharray': edgeDash(e.kind, e.direction), 'marker-end': 'url(#' + pfx + head + ')' }));
+      g.appendChild(sv('path', { 'class': 'ax-edge-flow', d: d }));
       g.appendChild(sv('path', { 'class': 'ax-edge-hit', d: d }));
       if (lx !== undefined) {
         /* the abbreviation marker is a shape, not a glyph: adding text here would make the rendered label
@@ -615,7 +749,10 @@
         }
       }
     });
-    svg.appendChild(eg); svg.appendChild(sgl); svg.appendChild(ng);
+    svg.appendChild(eg);
+    svg.appendChild(sv('g', { 'class': 'ax-edges-top', 'aria-hidden': 'true' }));
+    svg.appendChild(sgl); svg.appendChild(ng);
+    if (S.edgeLabels === false) svg.classList.add('ax-no-labels');
     ui.left.vp.textContent = ''; ui.left.vp.appendChild(svg); ui.left.svg = svg; ui.box = box; ui.lay = lay;
     svg.addEventListener('click', onSvgClick); svg.addEventListener('keydown', onSvgKey);
     applyScale('left');
@@ -819,6 +956,29 @@
     n.members.forEach(function (m) { var s = IX.occ[m].symbol_id; if (out.indexOf(s) < 0) out.push(s); });
     return out;
   }
+  /** The run this element takes part in: what led here, and what it leads to. Follows the
+   *  direction of execution and only ever edges this scenario actually runs - the visibility
+   *  option changes what is drawn, never what is claimed to have executed. */
+  function reachFrom(startId, act) {
+    var v = V(), seen = {}, edges = {};
+    function walk(start, forward) {
+      var queue = [start], local = {};
+      local[start] = 1;
+      while (queue.length) {
+        var cur = queue.shift();
+        v.edges.forEach(function (e) {
+          if (!edgeActiveStep(e, act)) return;          // never light a route this run does not take
+          var from = forward ? e.from : e.to, to = forward ? e.to : e.from;
+          if (from !== cur) return;
+          edges[e.id] = 1;
+          if (!local[to]) { local[to] = 1; seen[to] = 1; queue.push(to); }
+        });
+      }
+    }
+    seen[startId] = 1;
+    walk(startId, true); walk(startId, false);
+    return { node: seen, edge: edges };
+  }
   function relatedFor() {
     var r = { node: {}, node2: {}, edge: {}, edge2: {}, block: {} }, v = V(), s = S.sel;
     if (!s) return r;
@@ -841,6 +1001,11 @@
     if (!nid) return r;
     r.node[nid] = 1;
     v.edges.forEach(function (e) { if (e.from === nid || e.to === nid) r.edge2[e.id] = 1; });
+    if (S.scope === 'path') {                       // the whole run this function takes part in
+      var far = reachFrom(nid, activeSets());
+      Object.keys(far.node).forEach(function (x) { if (x !== nid) r.node2[x] = 1; });
+      Object.keys(far.edge).forEach(function (x) { r.edge2[x] = 1; });
+    }
     if (s.type === 'occ') {
       (IX.symOcc[IX.occ[s.id].symbol_id] || []).forEach(function (x) {
         if (IX.occ[x].pipeline_id !== S.pipeline) return;
@@ -877,7 +1042,30 @@
       g.setAttribute('aria-pressed', String(!!r.block[id]));
     });
     ui.left.svg.classList.toggle('ax-dim-others', !!(S.sel || stepE));
+    raiseEmphasised();
     return r;
+  }
+  /** Put the emphasised edges visually on top of the other lines without touching the DOM order
+   *  of anything interactive: moving the real groups dropped keyboard focus and reshuffled the tab
+   *  sequence. A copy of the geometry is painted into a decorative layer instead; the real edge
+   *  keeps its place, its focus and its hit area. Still below the nodes, so names stay readable. */
+  function raiseEmphasised() {
+    var svg = ui.left.svg, top = svg && svg.querySelector('.ax-edges-top');
+    if (!top) return;
+    top.textContent = '';
+    svg.querySelectorAll('.ax-edges > .ax-edge.ax-hl2, .ax-edges > .ax-edge.ax-visited, '
+      + '.ax-edges > .ax-edge.ax-hl, .ax-edges > .ax-edge.ax-step').forEach(function (g) {
+      var copy = g.cloneNode(true), state = [];
+      ['ax-hl', 'ax-hl2', 'ax-step', 'ax-visited', 'ax-abbr'].forEach(function (c) {
+        if (g.classList.contains(c)) state.push(c);
+      });
+      copy.setAttribute('class', 'ax-ghost ' + state.join(' '));
+      ['tabindex', 'role', 'id', 'aria-label', 'data-edge-id', 'data-kind', 'data-derived', 'data-sources']
+        .forEach(function (a) { copy.removeAttribute(a); });
+      copy.setAttribute('aria-hidden', 'true');
+      copy.querySelectorAll('.ax-edge-hit').forEach(function (h) { h.remove(); });
+      top.appendChild(copy);
+    });
   }
   function select(type, id, opt) {
     opt = opt || {};
@@ -1010,6 +1198,22 @@
     var n = V().node[nid];
     return n.group_id && n.members.length > 1 ? chip(n.label, 'group', n.group_id) : chip(n.label, 'occ', n.occurrence_id);
   }
+  /** Direct callers and callees, or the whole execution path this element takes part in. */
+  function scopeControl(primary) {
+    var wrap = el('span', { 'class': 'ax-scope', role: 'group', 'aria-label': '강조 범위' });
+    [['direct', '직접 연결만'], ['path', '전체 실행 경로']].forEach(function (o) {
+      var b = el('button', { type: 'button', 'class': 'ax-chip', 'data-scope': o[0],
+        id: primary ? 'ax-scope-' + o[0] : null, 'aria-pressed': String(S.scope === o[0]) }, o[1]);
+      b.addEventListener('click', function () {
+        S.scope = o[0];
+        var rr = applyHighlight(); renderDetail();
+        if (!ui.pop.hidden && S.sel) openPopup(S.sel.type, S.sel.id, ui.popAnchor);
+        scrollToHighlights(rr, S.sel ? S.sel.type : 'occ');
+      });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
   function gotoDetailButton(occId, primary) {
     var btn = el('button', { type: 'button', 'class': 'ax-chip ax-act', id: primary ? 'ax-goto-detail' : null }, 'Level 3 상세에서 이 함수 보기');
     btn.addEventListener('click', function () { setLevel(AB.DETAIL, { sel: { type: 'occ', id: occId } }); });
@@ -1044,6 +1248,7 @@
       row(dl, 'Chapter', D.release.chapter_id.replace('ch', 'Chapter '));
       row(dl, 'Building Block', frag(s.block_ids.map(function (bid) { return chip(IX.block[bid].label, 'block', bid); })));
       row(dl, '강의안 절', s.lesson_ref.join(' · '));
+      row(dl, '강조 범위', scopeControl(primary));
       row(dl, '소스', sourceNode(s, primary ? 'ax-src-link' : null));
       var vf = el('span'); vf.appendChild(statusSpan(s.verification.status, s.verification.status === 'LOCAL_VERIFIED' ? 'ok' : 'warn')); vf.appendChild(el('div', null, s.verification.note)); row(dl, '검증 상태', vf);
       if (o.note) row(dl, '메모', o.note);
@@ -1120,6 +1325,7 @@
       var db = el('button', { type: 'button', 'class': 'ax-chip ax-act', id: primary ? 'ax-group-detail' : null }, 'Level 3 상세 보기');
       db.addEventListener('click', function () { setLevel(AB.DETAIL, { sel: { type: 'occ', id: g.representative_occurrence_id || mem[0] } }); });
       acts.appendChild(db);
+      row(dl, '강조 범위', scopeControl(primary));
       row(dl, '세부 보기', acts);
       var srcs = el('span');
       mem.forEach(function (m) {
@@ -1504,19 +1710,35 @@
   }
 
   /* zoom / pan / fit */
+  /** Keep the edges readable at any zoom: the strokes are non-scaling, so they only need a gentle
+   *  damping factor, while the arrowheads are sized in user units and must be divided by the scale.
+   *  Clamped at both ends so a line neither disappears when zoomed out nor swamps the nodes. */
+  function edgeWeight(scale) { return Math.max(0.86, Math.min(1.12, 0.68 + 0.4 * scale)); }
+  function applyEdgeScale(svg, scale) {
+    var w = edgeWeight(scale);
+    svg.style.setProperty('--ax-ew', String(Math.round(w * 1000) / 1000));
+    /* below half scale the boxes are only a few pixels tall, so shrink the heads with them */
+    var shrink = Math.min(1, Math.max(0.55, scale / 0.5));
+    var small = Math.max(ARROW_MIN_PX, ARROW_PX * w * shrink) / scale;
+    var large = Math.max(ARROW_MIN_PX + 2, ARROW_LG_PX * w * shrink) / scale;
+    svg.querySelectorAll('marker.ax-marker').forEach(function (m) {
+      var px = /-lg$/.test(m.id) ? large : small;
+      m.setAttribute('markerWidth', px); m.setAttribute('markerHeight', px);
+    });
+  }
   function applyScale(side) {
     var z = ui[side], svg = z.svg; if (!svg) return;
     svg.setAttribute('width', Math.floor(svg.dataset.baseW * z.scale)); svg.setAttribute('height', Math.floor(svg.dataset.baseH * z.scale));
     z.label.textContent = Math.round(z.scale * 100) + '%';
-    if (side === 'left') updateMinimapView();
+    if (side === 'left') { applyEdgeScale(svg, z.scale); updateMinimapView(); }
   }
   function zoom(side, f, cx, cy) {
-    var z = ui[side], vp = z.vp, old = z.scale, ns = Math.max(0.2, Math.min(4, old * f));
+    var z = ui[side], vp = z.vp, old = z.scale, ns = Math.max(ZMIN, Math.min(ZMAX, old * f));
     cx = cx === undefined ? vp.clientWidth / 2 : cx; cy = cy === undefined ? vp.clientHeight / 2 : cy;
     var px = (vp.scrollLeft + cx) / old, py = (vp.scrollTop + cy) / old;
     z.scale = ns; applyScale(side); vp.scrollLeft = px * ns - cx; vp.scrollTop = py * ns - cy;
   }
-  function fitPane(side) { var z = ui[side]; if (!z.svg) return; var vp = z.vp; z.scale = 0.1; applyScale(side); /* measure without scrollbars */ z.scale = Math.max(0.1, Math.min((vp.clientWidth - 4) / z.svg.dataset.baseW, (vp.clientHeight - 4) / z.svg.dataset.baseH)); applyScale(side); vp.scrollLeft = 0; vp.scrollTop = 0; }
+  function fitPane(side) { var z = ui[side]; if (!z.svg) return; var vp = z.vp; z.scale = 0.1; applyScale(side); /* measure without scrollbars */ z.scale = Math.max(ZMIN, Math.min(ZMAX, (vp.clientWidth - 4) / z.svg.dataset.baseW, (vp.clientHeight - 4) / z.svg.dataset.baseH)); applyScale(side); vp.scrollLeft = 0; vp.scrollTop = 0; }
   function fitWidth(side) { var z = ui[side]; if (!z.svg) return; z.scale = Math.max(0.45, Math.min(1.25, (z.vp.clientWidth - 4) / z.svg.dataset.baseW)); applyScale(side); z.vp.scrollLeft = 0; }
   function setupPan(side) {
     var vp = ui[side].vp, on = false, sx, sy, sl, st, moved;
@@ -1570,7 +1792,7 @@
     if (D.abs && !(D.abs.schema_version && D.abs.schema_version.split('.')[0] === '1')) D.abs = null;   // unknown major: detail level only
     S = { pipeline: 'query', mode: D.flow.default_mode, scenario: null, sel: null, step: -1, srcStep: -1, playing: false,
       split: 55, vsplit: 58, level: AB.DETAIL, visibility: 'all', expanded: {}, minimap: false, detailCollapsed: false,
-      view: null, stepList: [], playMs: 1300, minimapUser: false, visibilityUser: false };
+      view: null, stepList: [], playMs: 1300, minimapUser: false, visibilityUser: false, edgeLabels: true, scope: 'direct' };
     S.level = defaultLevel(); S.visibility = defaultVisibility(S.level);
     ui = {};
     var root = $('ax-root'); buildShell(root);
