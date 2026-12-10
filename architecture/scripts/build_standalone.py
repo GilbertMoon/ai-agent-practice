@@ -1,10 +1,12 @@
-"""Build chapter02/standalone.html: HTML + CSS + JS + JSON + SVG in one file (plan §11).
+"""Build chapterNN/standalone.html: HTML + CSS + JS + JSON + SVG in one file (plan §11).
 
 Deterministic: same inputs -> byte-identical output (no timestamps, fixed order, LF newlines).
 JSON is embedded in <script type="application/json"> with <, >, &, U+2028, U+2029 escaped and read with
 JSON.parse(textContent). CSP allows only the hashed inline script/style and no network connections.
 
-usage: python architecture/scripts/build_standalone.py [--check]
+Every PUBLISHED chapter in chapters.json is built (or checked) unless --chapter chapterNN is given.
+
+usage: python architecture/scripts/build_standalone.py [--check] [--chapter chapterNN]
 """
 import base64
 import hashlib
@@ -36,21 +38,21 @@ def csp_hash(text):
     return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode() + "'"
 
 
-def bundle():
+def bundle(ch=CH):
     data = {"chapters": json.loads(read(ARCH / "chapters.json"))}
     for key, name in DATA_FILES:
-        data[key] = json.loads(read(CH / name))
-    data["svgText"] = read(CH / "figures" / "building_blocks.svg")
+        data[key] = json.loads(read(ch / name))
+    data["svgText"] = read(ch / "figures" / "building_blocks.svg")
     return data
 
 
-def build():
+def build(ch=CH):
     css = read(ARCH / "shared" / "explorer.css")
     scripts = [read(ARCH / "shared" / n) for n in SCRIPTS]
     if any("</script" in j.lower() for j in scripts) or "</style" in css.lower():
         raise SystemExit("asset contains a closing tag")
-    page = read(CH / "index.html")
-    data = embed_json(bundle())
+    page = read(ch / "index.html")
+    data = embed_json(bundle(ch))
     csp = ("default-src 'none'; script-src " + " ".join(csp_hash(j) for j in scripts) + "; style-src " + csp_hash(css) +
            "; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'")
     page = re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">',
@@ -67,14 +69,29 @@ def build():
     return page.replace("\r\n", "\n")
 
 
+def published_dirs():
+    chapters = json.loads(read(ARCH / "chapters.json"))["chapters"]
+    return [ARCH / c["route"].strip("/") for c in chapters if c["status"] == "PUBLISHED" and c.get("route")]
+
+
 def main():
-    page = build()
+    only = sys.argv[sys.argv.index("--chapter") + 1] if "--chapter" in sys.argv else None
+    dirs = [ARCH / only] if only else published_dirs()
+    ok_all, summary = True, {}
+    for ch in dirs:
+        page = build(ch)
+        out = ch / "standalone.html"
+        if "--check" in sys.argv:
+            ok = out.exists() and out.read_text(encoding="utf-8") == page
+            ok_all &= ok
+            summary[ch.name] = "UP_TO_DATE" if ok else "STALE"
+            continue
+        out.write_text(page, encoding="utf-8", newline="\n")
+        summary[ch.name] = {"bytes": len(page.encode("utf-8")), "sha256": hashlib.sha256(page.encode("utf-8")).hexdigest()}
     if "--check" in sys.argv:
-        ok = OUT.exists() and OUT.read_text(encoding="utf-8") == page
-        print("STANDALONE_UP_TO_DATE" if ok else "STANDALONE_STALE: run build_standalone.py")
-        return 0 if ok else 1
-    OUT.write_text(page, encoding="utf-8", newline="\n")
-    print(json.dumps({"bytes": len(page.encode("utf-8")), "sha256": hashlib.sha256(page.encode("utf-8")).hexdigest()}))
+        print(("STANDALONE_UP_TO_DATE " if ok_all else "STANDALONE_STALE: run build_standalone.py ") + json.dumps(summary))
+        return 0 if ok_all else 1
+    print(json.dumps(summary))
     return 0
 
 

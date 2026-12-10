@@ -1,0 +1,1370 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch03",
+ "release_id": "ch03-r1",
+ "detail_level": 3,
+ "default_level": 1,
+ "level_labels": [
+  {
+   "level": 1,
+   "label": "Level 1 요약",
+   "short": "L1",
+   "description": "핵심 기능 묶음과 주요 데이터 흐름만 본다. 전체 구조를 한눈에 파악하기 위한 화면이다.",
+   "default_visibility": "active"
+  },
+  {
+   "level": 2,
+   "label": "Level 2 기본",
+   "short": "L2",
+   "description": "실제 주요 함수와 호출 관계를 본다. 세부 Helper 함수는 묶여 있다.",
+   "default_visibility": "active"
+  },
+  {
+   "level": 3,
+   "label": "Level 3 상세",
+   "short": "L3",
+   "description": "원본 실행 흐름 전체를 본다. 모든 함수·연결선·조건부 경로·미실행 함수를 포함한다.",
+   "default_visibility": "all"
+  }
+ ],
+ "pipelines": [
+  {
+   "pipeline_id": "query",
+   "stages": [
+    {
+     "stage_id": "q.s1",
+     "label": "1. 사용자 입력 및 요청",
+     "description": "질문을 입력하고 브라우저가 POST /api/query를 보낸다. (Ch02 유지)"
+    },
+    {
+     "stage_id": "q.s2",
+     "label": "2. API 요청 검증 및 실행 모드",
+     "description": "요청 본문을 검증하고 모드를 정한다. LIVE만 접근 확인을 거친다. (Ch02 유지)"
+    },
+    {
+     "stage_id": "q.s3",
+     "label": "3. Retriever 검색 (Ch03 신규)",
+     "description": "RowsRetriever.invoke()로 검색하고 행 ↔ Document를 변환한다. LIVE는 Query 역할로 match_v2를 호출한다."
+    },
+    {
+     "stage_id": "q.s4",
+     "label": "4. Context 구성 (Ch03 신규)",
+     "description": "all / dedupe / budget 정책으로 LCEL에 넘길 근거를 고른다."
+    },
+    {
+     "stage_id": "q.s5",
+     "label": "5. 보류 판단과 LCEL 답변 생성",
+     "description": "근거가 없으면 모델 없이 NO_EVIDENCE로 보류하고, 있으면 LCEL과 구조화 출력을 실행한다. (Ch02 유지)"
+    },
+    {
+     "stage_id": "q.s6",
+     "label": "6. 출처 검증",
+     "description": "인용 출처가 근거 안에 있는지와 인용 계약을 검사한다. (Ch02 유지)"
+    },
+    {
+     "stage_id": "q.s7",
+     "label": "7. 응답 및 화면 렌더링",
+     "description": "응답을 구성하고 화면에 답변 또는 보류, 근거, 검증 결과를 표시한다."
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "groups": [
+      {
+       "group_id": "q1.request",
+       "label": "사용자 질문 및 요청",
+       "sublabel": "React → fetch · Ch02 유지",
+       "lane": "BROWSER",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "ask",
+       "member_occurrence_ids": [
+        "app-render",
+        "ask",
+        "callquery-request"
+       ],
+       "description": "화면에서 질문과 모드를 받아 POST /api/query 요청을 보낸다. FIXTURE는 근거 묶음과 Context 정책을 함께 보낸다.",
+       "input": "질문, 실행 모드, (FIXTURE) 근거 묶음·Context 정책",
+       "output": "HTTP 요청",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q1.api",
+       "label": "API 요청 검증 및 실행 모드",
+       "sublabel": "Pydantic · 모드 · LIVE 접근 · Ch02 유지",
+       "lane": "BACKEND",
+       "stage_id": "q.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "query",
+       "member_occurrence_ids": [
+        "query-model",
+        "query",
+        "mode-decision",
+        "check-live-access",
+        "take-live-slot",
+        "recorder-create",
+        "retriever-recorder",
+        "route",
+        "is-regulation"
+       ],
+       "description": "요청을 검증하고 모드를 정한다. LIVE만 접근·한도를 확인한다. 모델·Retriever 기록기를 준비하고 질문 유형을 분류한다.",
+       "input": "HTTP JSON 본문, Authorization 헤더",
+       "output": "검증된 요청, 모드, 질문 유형 (또는 422·403·429)",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q1.retriever",
+       "label": "Retriever 검색",
+       "sublabel": "retrieve → RowsRetriever.invoke · Ch03 신규",
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "retrieve",
+       "member_occurrence_ids": [
+        "retrieve",
+        "retrieve-mode",
+        "fixture-retriever",
+        "live-retriever",
+        "rows-retriever",
+        "retriever-invoke",
+        "cb-retriever-start",
+        "get-relevant",
+        "retrieve-fixture",
+        "retrieve-live",
+        "load-db-settings",
+        "embedding-model-name",
+        "db-connect",
+        "verify-identity",
+        "embed-question",
+        "embed-query-lib",
+        "search-v2",
+        "schema-object",
+        "validate-v2-rows",
+        "row-to-document",
+        "cb-retriever-end",
+        "document-to-row"
+       ],
+       "description": "MOCK은 검색하지 않는다. FIXTURE·LIVE는 RowsRetriever를 LangChain Retriever.invoke()로 실행해 Document를 받고 행으로 되돌린다. LIVE는 Query 역할 접속 → 질문 임베딩 → match_v2다.",
+       "input": "질문, 모드",
+       "output": "후보 행 0~4건",
+       "condition": "모든 질의 (방법은 모드별)"
+      },
+      {
+       "group_id": "q1.ext-db",
+       "label": "Supabase v2 · match_v2",
+       "sublabel": "외부 서비스 · Query 역할 읽기",
+       "lane": "EXTERNAL",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "db-ext-match",
+       "member_occurrence_ids": [
+        "db-ext-connect",
+        "db-ext-session",
+        "db-ext-match",
+        "v2-corpus-q"
+       ],
+       "description": "Query 역할로 접속·신원 확인 후 SQL 함수 match_v2로 ACTIVE 청크만 거리순 Top-4를 읽는다. 유사도 임계값은 없다.",
+       "input": "질문 벡터, k=4",
+       "output": "v2 청크 행",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q1.ext-embed",
+       "label": "Embedding API",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "ext-embeddings",
+       "member_occurrence_ids": [
+        "ext-embeddings"
+       ],
+       "description": "질문 1건을 1536차원 벡터로 바꾼다.",
+       "input": "질문 텍스트",
+       "output": "벡터",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q1.context",
+       "label": "Context 구성",
+       "sublabel": "build_context · Ch03 신규",
+       "lane": "BACKEND",
+       "stage_id": "q.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "build-context",
+       "member_occurrence_ids": [
+        "build-context"
+       ],
+       "description": "후보에서 LCEL에 넘길 근거를 정책(all/dedupe/budget 120자·2건)에 따라 고르고 제외 사유를 기록한다.",
+       "input": "후보 행, 정책",
+       "output": "근거 0~4건, 제외 목록",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q1.answer",
+       "label": "보류 판단 · LCEL · 구조화 출력",
+       "sublabel": "Abstention · LCEL · Structured Output · Ch02 유지",
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "generate-answer",
+       "member_occurrence_ids": [
+        "evidence-decision",
+        "select-model",
+        "create-openai",
+        "generate-answer",
+        "build-rag-chain",
+        "chain-invoke",
+        "build-prompt-input",
+        "rag-prompt",
+        "fixture-model",
+        "chatopenai-invoke",
+        "cb-start",
+        "cb-end",
+        "answer-parser",
+        "rag-answer",
+        "parse-error-summary"
+       ],
+       "description": "근거가 0건이면 모델 없이 NO_EVIDENCE로 보류한다. 있으면 Prompt → Chat Model → PydanticOutputParser를 실행하고, 형식 오류는 OUTPUT_INVALID로 보류한다.",
+       "input": "질문, 근거",
+       "output": "RagAnswer 또는 보류",
+       "condition": "모든 질의 (체인은 근거가 있을 때만)"
+      },
+      {
+       "group_id": "q1.ext-chat",
+       "label": "LLM API (Chat)",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "ext-chat",
+       "member_occurrence_ids": [
+        "ext-chat"
+       ],
+       "description": "근거가 있는 LIVE 질의에서만 1회 호출된다.",
+       "input": "프롬프트 메시지",
+       "output": "모델 응답",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q1.validate",
+       "label": "출처 검증",
+       "sublabel": "validate_sources · Ch02 유지",
+       "lane": "BACKEND",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "validate-sources",
+       "member_occurrence_ids": [
+        "validate-sources",
+        "parse-citations"
+       ],
+       "description": "인용 ID가 이번 근거 안에 있는지(UNKNOWN_SOURCE)와 인용 계약(CITATION_CONTRACT)을 검사한다.",
+       "input": "RagAnswer, 근거",
+       "output": "검증 결과 또는 보류",
+       "condition": "구조화 출력 통과 후"
+      },
+      {
+       "group_id": "q1.response",
+       "label": "응답 구성",
+       "sublabel": "build_response · 503 처리",
+       "lane": "BACKEND",
+       "stage_id": "q.s7",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "build-response",
+       "member_occurrence_ids": [
+        "build-response",
+        "source-view",
+        "query-error"
+       ],
+       "description": "응답 JSON(답변·근거·검증·retrieval 요약)을 만들고, 예외는 trace_id가 붙은 503으로 바꾼다.",
+       "input": "결과, 후보, Context",
+       "output": "HTTP 응답",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q1.render",
+       "label": "응답 수신 및 화면 표시",
+       "sublabel": "callQuery → setResult → AnswerView",
+       "lane": "BROWSER",
+       "stage_id": "q.s7",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "answer-view",
+       "member_occurrence_ids": [
+        "callquery-response",
+        "set-result",
+        "app-rerender",
+        "answer-view"
+       ],
+       "description": "응답을 분류해 상태에 저장하고 답변 또는 보류, 근거, 검증 결과를 그린다.",
+       "input": "HTTP 응답",
+       "output": "화면",
+       "condition": "모든 질의"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "groups": [
+      {
+       "group_id": "q2.ask",
+       "label": "App · ask(e)",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "ask",
+       "member_occurrence_ids": [
+        "app-render",
+        "ask"
+       ],
+       "description": "화면을 그리고 submit 이벤트에서 ask(e)를 실행한다.",
+       "input": "사용자 입력",
+       "output": "callQuery 호출",
+       "condition": "질문 제출 시"
+      },
+      {
+       "group_id": "q2.callquery",
+       "label": "callQuery() 요청",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "callquery-request",
+       "member_occurrence_ids": [
+        "callquery-request"
+       ],
+       "description": "POST /api/query를 보낸다.",
+       "input": "질문·모드",
+       "output": "HTTP 요청",
+       "condition": "질문 제출 시"
+      },
+      {
+       "group_id": "q2.query-model",
+       "label": "Query 요청 모델",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "query-model",
+       "member_occurrence_ids": [
+        "query-model"
+       ],
+       "description": "Pydantic 검증. 실패하면 422.",
+       "input": "JSON 본문",
+       "output": "Query 또는 422",
+       "condition": "모든 요청"
+      },
+      {
+       "group_id": "q2.query",
+       "label": "query() · 모드 · 기록기",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "query",
+       "member_occurrence_ids": [
+        "query",
+        "mode-decision",
+        "recorder-create",
+        "retriever-recorder"
+       ],
+       "description": "주 경로 함수. 모드를 정하고 Chat Model·Retriever 기록기를 만든다.",
+       "input": "Query",
+       "output": "주 경로 실행",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q2.live-access",
+       "label": "LIVE 접근 확인",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "check-live-access",
+       "member_occurrence_ids": [
+        "check-live-access",
+        "take-live-slot"
+       ],
+       "description": "LIVE 활성화·토큰·한도 확인. 실패하면 403·429.",
+       "input": "Authorization",
+       "output": "통과 또는 403·429",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q2.route",
+       "label": "route() 질문 분류",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "route",
+       "member_occurrence_ids": [
+        "route",
+        "is-regulation"
+       ],
+       "description": "질문 유형을 분류한다.",
+       "input": "질문",
+       "output": "regulation | prevention",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q2.retrieve",
+       "label": "retrieve() · Retriever 선택",
+       "sublabel": "Ch03 신규",
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "retrieve",
+       "member_occurrence_ids": [
+        "retrieve",
+        "retrieve-mode",
+        "fixture-retriever",
+        "live-retriever",
+        "document-to-row"
+       ],
+       "description": "모드별로 Retriever를 고르고, 결과 Document를 행으로 되돌린다. MOCK은 [].",
+       "input": "질문, 모드",
+       "output": "후보 행",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q2.retriever-invoke",
+       "label": "RowsRetriever.invoke()",
+       "sublabel": "BaseRetriever · 콜백 · Ch03 신규",
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "retriever-invoke",
+       "member_occurrence_ids": [
+        "rows-retriever",
+        "retriever-invoke",
+        "cb-retriever-start",
+        "get-relevant",
+        "row-to-document",
+        "cb-retriever-end"
+       ],
+       "description": "LangChain Retriever 실행. 콜백을 보내고 검색 행을 순위·점수가 붙은 Document로 바꾼다.",
+       "input": "질문",
+       "output": "list[Document]",
+       "condition": "FIXTURE·LIVE"
+      },
+      {
+       "group_id": "q2.retrieve-fixture",
+       "label": "retrieve_fixture()",
+       "sublabel": "합성 근거 · Ch02 유지",
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "retrieve-fixture",
+       "member_occurrence_ids": [
+        "retrieve-fixture"
+       ],
+       "description": "단어 겹침 점수로 합성 근거를 찾는다.",
+       "input": "질문",
+       "output": "행 0~4건",
+       "condition": "FIXTURE"
+      },
+      {
+       "group_id": "q2.retrieve-live",
+       "label": "retrieve_live()",
+       "sublabel": "Ch03 신규",
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "retrieve-live",
+       "member_occurrence_ids": [
+        "retrieve-live",
+        "load-db-settings",
+        "embedding-model-name"
+       ],
+       "description": "Query 역할 설정과 임베딩 모델을 확인하고 LIVE 검색을 진행한다.",
+       "input": "질문",
+       "output": "v2 행",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q2.db-connect",
+       "label": "connect() · verify_identity()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "db-connect",
+       "member_occurrence_ids": [
+        "db-connect",
+        "verify-identity"
+       ],
+       "description": "읽기 전용 접속과 신원 확인. 불일치하면 503.",
+       "input": "DbSettings",
+       "output": "연결",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q2.ext-db",
+       "label": "Supabase v2 · match_v2",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "db-ext-match",
+       "member_occurrence_ids": [
+        "db-ext-connect",
+        "db-ext-session",
+        "db-ext-match",
+        "v2-corpus-q"
+       ],
+       "description": "접속·신원 확인·match_v2 호출을 받는 외부 DB.",
+       "input": "SQL",
+       "output": "행",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q2.embed-question",
+       "label": "embed_question()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "embed-question",
+       "member_occurrence_ids": [
+        "embed-question",
+        "embed-query-lib"
+       ],
+       "description": "질문 임베딩 1회와 벡터 확인.",
+       "input": "질문",
+       "output": "vector(1536)",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q2.ext-embed",
+       "label": "Embedding API",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "ext-embeddings",
+       "member_occurrence_ids": [
+        "ext-embeddings"
+       ],
+       "description": "질문 임베딩.",
+       "input": "질문",
+       "output": "벡터",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q2.search-v2",
+       "label": "search_v2() · validate_v2_rows()",
+       "sublabel": "Ch03 신규",
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "search-v2",
+       "member_occurrence_ids": [
+        "search-v2",
+        "schema-object",
+        "validate-v2-rows"
+       ],
+       "description": "match_v2를 파라미터 바인딩으로 호출하고 v2 행 계약을 검사한다.",
+       "input": "벡터, k=4",
+       "output": "검증된 행",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q2.context",
+       "label": "build_context()",
+       "sublabel": "Context · Ch03 신규",
+       "lane": "BACKEND",
+       "stage_id": "q.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "build-context",
+       "member_occurrence_ids": [
+        "build-context"
+       ],
+       "description": "정책별 근거 선택과 제외 사유 기록.",
+       "input": "후보 행",
+       "output": "근거",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q2.evidence",
+       "label": "근거 확인 (Abstention)",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "evidence-decision",
+       "member_occurrence_ids": [
+        "evidence-decision"
+       ],
+       "description": "근거 0건이면 모델 준비를 건너뛴다.",
+       "input": "근거",
+       "output": "모델 준비 여부",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q2.select-model",
+       "label": "select_chat_model()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "select-model",
+       "member_occurrence_ids": [
+        "select-model",
+        "create-openai"
+       ],
+       "description": "Fixture Model 또는 ChatOpenAI를 만든다.",
+       "input": "kind",
+       "output": "모델",
+       "condition": "근거가 있을 때"
+      },
+      {
+       "group_id": "q2.generate",
+       "label": "generate_answer()",
+       "sublabel": "보류 규칙",
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "generate-answer",
+       "member_occurrence_ids": [
+        "generate-answer",
+        "parse-error-summary"
+       ],
+       "description": "체인 실행과 보류 규칙(NO_EVIDENCE·OUTPUT_INVALID·출처 위반·모델 보류).",
+       "input": "질문, 근거, 모델",
+       "output": "결과",
+       "condition": "모든 질의"
+      },
+      {
+       "group_id": "q2.lcel",
+       "label": "LCEL 체인",
+       "sublabel": "Prompt → Model · 콜백",
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "chain-invoke",
+       "member_occurrence_ids": [
+        "build-rag-chain",
+        "chain-invoke",
+        "build-prompt-input",
+        "rag-prompt",
+        "fixture-model",
+        "chatopenai-invoke",
+        "cb-start",
+        "cb-end"
+       ],
+       "description": "build_prompt_input → RAG_PROMPT → 모델 순서로 실행한다.",
+       "input": "{question, route, evidence}",
+       "output": "AIMessage",
+       "condition": "근거가 있을 때"
+      },
+      {
+       "group_id": "q2.ext-chat",
+       "label": "LLM API (Chat)",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "ext-chat",
+       "member_occurrence_ids": [
+        "ext-chat"
+       ],
+       "description": "Chat 호출 1회.",
+       "input": "프롬프트",
+       "output": "응답",
+       "condition": "LIVE"
+      },
+      {
+       "group_id": "q2.parser",
+       "label": "PydanticOutputParser · RagAnswer",
+       "sublabel": "Structured Output",
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "answer-parser",
+       "member_occurrence_ids": [
+        "answer-parser",
+        "rag-answer"
+       ],
+       "description": "모델 응답을 RagAnswer로 검증한다. 실패하면 OUTPUT_INVALID.",
+       "input": "AIMessage",
+       "output": "RagAnswer",
+       "condition": "근거가 있을 때"
+      },
+      {
+       "group_id": "q2.validate",
+       "label": "validate_sources()",
+       "sublabel": "Citation Validation",
+       "lane": "BACKEND",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "validate-sources",
+       "member_occurrence_ids": [
+        "validate-sources",
+        "parse-citations"
+       ],
+       "description": "UNKNOWN_SOURCE · CITATION_CONTRACT 검사.",
+       "input": "RagAnswer, 근거",
+       "output": "검증 결과",
+       "condition": "구조화 출력 통과 후"
+      },
+      {
+       "group_id": "q2.response",
+       "label": "build_response()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s7",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "build-response",
+       "member_occurrence_ids": [
+        "build-response",
+        "source-view"
+       ],
+       "description": "응답 JSON을 만든다.",
+       "input": "결과",
+       "output": "응답 dict",
+       "condition": "정상 처리"
+      },
+      {
+       "group_id": "q2.query-error",
+       "label": "예외 → HTTP 503",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s7",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "query-error",
+       "member_occurrence_ids": [
+        "query-error"
+       ],
+       "description": "예외를 trace_id가 붙은 503으로 바꾼다.",
+       "input": "예외",
+       "output": "HTTP 503",
+       "condition": "예외 발생 시"
+      },
+      {
+       "group_id": "q2.render",
+       "label": "응답 수신 및 표시",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "q.s7",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "answer-view",
+       "member_occurrence_ids": [
+        "callquery-response",
+        "set-result",
+        "app-rerender",
+        "answer-view"
+       ],
+       "description": "응답을 분류하고 화면에 그린다.",
+       "input": "HTTP 응답",
+       "output": "화면",
+       "condition": "모든 질의"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pipeline_id": "indexing",
+   "stages": [
+    {
+     "stage_id": "i.s1",
+     "label": "1. 실행 명령 (교수자 로컬)",
+     "description": "demo(합성) · dry-run(계획만) · index(실제 적재) 중 하나로 시작한다."
+    },
+    {
+     "stage_id": "i.s2",
+     "label": "2. 문서 계획: Loader → 품질 Gate → Splitter",
+     "description": "PDF를 쪽 Document로 읽고 품질을 판정한 뒤 청크로 나누고 토큰을 계산한다. 외부 호출 없음."
+    },
+    {
+     "stage_id": "i.s3",
+     "label": "3. 적재 관문과 DB 사전 확인",
+     "description": "전체 READY·ADM 승인·상한을 확인하고 Indexer 역할로 접속해 상태와 권한을 확인한다."
+    },
+    {
+     "stage_id": "i.s4",
+     "label": "4. 등록 → 임베딩 → 저장 → 활성화",
+     "description": "register_v2 결과에 따라 임베딩 여부를 정하고 store_v2, activate_v2로 v2 저장소에 쓴다."
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "groups": [
+      {
+       "group_id": "i1.entry",
+       "label": "실행 명령 (index_cli)",
+       "sublabel": "demo · dry-run · index",
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-cmd-index",
+       "member_occurrence_ids": [
+        "i-cmd-demo",
+        "i-cmd-dry-run",
+        "i-cmd-index"
+       ],
+       "description": "교수자 로컬에서 실행하는 적재 스크립트 명령. Query 서비스와 직접 연결되지 않는다.",
+       "input": "ADM, PDF 경로, 설정·상한",
+       "output": "보고서",
+       "condition": "교수자 로컬 실행"
+      },
+      {
+       "group_id": "i1.plan",
+       "label": "문서 계획 (Loader · 품질 Gate · Splitter · 토큰)",
+       "sublabel": "Document · RecursiveCharacterTextSplitter",
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-plan",
+       "member_occurrence_ids": [
+        "i-plan",
+        "i-load-pdf",
+        "i-select-parser",
+        "i-page-doc",
+        "i-doc-quality",
+        "i-split",
+        "i-rcts",
+        "i-make-chunk-id",
+        "i-check-ids",
+        "i-gate",
+        "i-token",
+        "i-dry-run"
+       ],
+       "description": "PDF를 쪽 Document로 읽고 문서·청크 품질 Gate를 거쳐 chunk 1000/200으로 나누고 토큰을 계산한다. 품질 실패는 QUALITY_BLOCKED다. 외부 호출 없음.",
+       "input": "PDF, ADM 항목",
+       "output": "Plan (READY | QUALITY_BLOCKED)",
+       "condition": "모든 명령"
+      },
+      {
+       "group_id": "i1.gate-db",
+       "label": "적재 관문 · DB 사전 확인",
+       "sublabel": "Indexer 역할",
+       "lane": "BACKEND",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-ready-decision",
+       "member_occurrence_ids": [
+        "i-ready-decision",
+        "i-db-settings",
+        "i-connect",
+        "i-verify",
+        "i-consistency-pre",
+        "i-missing-exec"
+       ],
+       "description": "하나라도 READY가 아니면 전체 차단한다. 통과하면 Indexer 역할로 접속해 신원·상태·EXECUTE 권한을 확인한다.",
+       "input": "Plan 목록",
+       "output": "연결과 사전 상태 (또는 BLOCKED)",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i1.ext-db-gate",
+       "label": "Supabase v2 · 상태 확인",
+       "sublabel": "외부 서비스 · 읽기",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-ext-db-check",
+       "member_occurrence_ids": [
+        "i-ext-db-connect",
+        "i-ext-db-session",
+        "i-ext-db-check"
+       ],
+       "description": "접속·신원 확인과 consistency_v2·권한 조회(쓰기 없음).",
+       "input": "SQL",
+       "output": "상태",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i1.index",
+       "label": "등록 → 임베딩 → 저장 → 활성화",
+       "sublabel": "index_document · Ch03 신규",
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-index-doc",
+       "member_occurrence_ids": [
+        "i-index-doc",
+        "i-check-budget",
+        "i-register-mem",
+        "i-register-pg",
+        "i-register-decision",
+        "i-embed-and-store",
+        "i-counted-embed",
+        "i-hash-embed",
+        "i-embed-docs-lib",
+        "i-store-cb",
+        "i-store-mem",
+        "i-store-pg",
+        "i-activate-mem",
+        "i-activate-pg",
+        "i-consistency-post"
+       ],
+       "description": "예산 확인 → register_v2 → (진행 코드일 때만) 임베딩·store_v2 → activate_v2. DUPLICATE는 SKIPPED, VERSION_CHANGE_DEFERRED는 BLOCKED이며 둘 다 임베딩 0이다.",
+       "input": "Plan",
+       "output": "IRM (ACTIVE | SKIPPED | BLOCKED | FAILED)",
+       "condition": "demo · index"
+      },
+      {
+       "group_id": "i1.ext-db-write",
+       "label": "Supabase v2 · SQL 함수 쓰기",
+       "sublabel": "외부 서비스 · register_v2 / store_v2 / activate_v2",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-ext-db-write",
+       "member_occurrence_ids": [
+        "i-ext-db-write",
+        "i-v2-corpus"
+       ],
+       "description": "Indexer 역할로 SQL 함수만 호출해 v2 테이블에 쓴다. ACTIVE가 된 청크만 Query가 읽는다.",
+       "input": "SQL 함수 호출",
+       "output": "v2 행",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i1.ext-embed",
+       "label": "Embedding API",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-ext-embeddings",
+       "member_occurrence_ids": [
+        "i-ext-embeddings"
+       ],
+       "description": "청크 배치를 1536차원 벡터로 바꾼다.",
+       "input": "청크 본문",
+       "output": "벡터",
+       "condition": "실제 적재"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "groups": [
+      {
+       "group_id": "i2.cmd-demo",
+       "label": "demo (합성)",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-cmd-demo",
+       "member_occurrence_ids": [
+        "i-cmd-demo"
+       ],
+       "description": "합성 문서 데모.",
+       "input": "-",
+       "output": "보고서",
+       "condition": "로컬"
+      },
+      {
+       "group_id": "i2.cmd-dry-run",
+       "label": "dry-run (계획만)",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-cmd-dry-run",
+       "member_occurrence_ids": [
+        "i-cmd-dry-run"
+       ],
+       "description": "계획 보고서만.",
+       "input": "PDF",
+       "output": "보고서",
+       "condition": "로컬"
+      },
+      {
+       "group_id": "i2.cmd-index",
+       "label": "index (실제 적재)",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-cmd-index",
+       "member_occurrence_ids": [
+        "i-cmd-index"
+       ],
+       "description": "실제 적재 명령.",
+       "input": "PDF",
+       "output": "보고서",
+       "condition": "로컬"
+      },
+      {
+       "group_id": "i2.plan",
+       "label": "plan_document()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-plan",
+       "member_occurrence_ids": [
+        "i-plan"
+       ],
+       "description": "문서 계획 함수.",
+       "input": "PDF, ADM",
+       "output": "Plan",
+       "condition": "모든 명령"
+      },
+      {
+       "group_id": "i2.loader",
+       "label": "PDF Loader",
+       "sublabel": "load_pdf · 파서",
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-load-pdf",
+       "member_occurrence_ids": [
+        "i-load-pdf",
+        "i-select-parser"
+       ],
+       "description": "승인 파서로 쪽별 텍스트를 읽는다.",
+       "input": "PDF",
+       "output": "LoadResult",
+       "condition": "계획 단계"
+      },
+      {
+       "group_id": "i2.document",
+       "label": "Document",
+       "sublabel": "쪽 단위",
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-page-doc",
+       "member_occurrence_ids": [
+        "i-page-doc"
+       ],
+       "description": "쪽 Document.",
+       "input": "-",
+       "output": "-",
+       "condition": "계획 단계"
+      },
+      {
+       "group_id": "i2.doc-quality",
+       "label": "품질 Gate ① 문서",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-doc-quality",
+       "member_occurrence_ids": [
+        "i-doc-quality"
+       ],
+       "description": "FAIL·승인 없는 WARN이면 QUALITY_BLOCKED.",
+       "input": "품질 상태",
+       "output": "계속 | 차단",
+       "condition": "계획 단계"
+      },
+      {
+       "group_id": "i2.splitter",
+       "label": "Splitter · chunk_id",
+       "sublabel": "RecursiveCharacterTextSplitter",
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-split",
+       "member_occurrence_ids": [
+        "i-split",
+        "i-rcts",
+        "i-make-chunk-id",
+        "i-check-ids"
+       ],
+       "description": "청크 분할, 결정적 ID, ID 검사.",
+       "input": "Document",
+       "output": "청크",
+       "condition": "계획 단계"
+      },
+      {
+       "group_id": "i2.gate",
+       "label": "품질 Gate ② 청크",
+       "sublabel": "Starter Kit",
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-gate",
+       "member_occurrence_ids": [
+        "i-gate"
+       ],
+       "description": "청크 품질 Gate.",
+       "input": "청크",
+       "output": "allowed",
+       "condition": "계획 단계"
+      },
+      {
+       "group_id": "i2.token",
+       "label": "token_report()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-token",
+       "member_occurrence_ids": [
+        "i-token"
+       ],
+       "description": "토큰 계산.",
+       "input": "청크",
+       "output": "TokenReport",
+       "condition": "계획 단계"
+      },
+      {
+       "group_id": "i2.dry-run",
+       "label": "dry_run()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-dry-run",
+       "member_occurrence_ids": [
+        "i-dry-run"
+       ],
+       "description": "DRY_RUN 보고서.",
+       "input": "Plan",
+       "output": "보고서",
+       "condition": "dry-run"
+      },
+      {
+       "group_id": "i2.ready",
+       "label": "전체 READY 관문",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-ready-decision",
+       "member_occurrence_ids": [
+        "i-ready-decision"
+       ],
+       "description": "하나라도 READY가 아니면 전체 차단.",
+       "input": "Plan 목록",
+       "output": "계속 | BLOCKED",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i2.db-connect",
+       "label": "Indexer 역할 접속",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-connect",
+       "member_occurrence_ids": [
+        "i-db-settings",
+        "i-connect",
+        "i-verify"
+       ],
+       "description": "Indexer 역할 설정·접속·신원 확인.",
+       "input": "설정",
+       "output": "연결",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i2.ext-db-gate",
+       "label": "Supabase v2 · 상태 확인",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-ext-db-check",
+       "member_occurrence_ids": [
+        "i-ext-db-connect",
+        "i-ext-db-session",
+        "i-ext-db-check"
+       ],
+       "description": "접속·신원·상태·권한 조회.",
+       "input": "SQL",
+       "output": "상태",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i2.preflight",
+       "label": "사전 확인",
+       "sublabel": "consistency_v2 · missing_execute",
+       "lane": "BACKEND",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-consistency-pre",
+       "member_occurrence_ids": [
+        "i-consistency-pre",
+        "i-missing-exec"
+       ],
+       "description": "상태·판 번호·EXECUTE 권한 확인.",
+       "input": "-",
+       "output": "사전 상태",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i2.index",
+       "label": "index_document()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-index-doc",
+       "member_occurrence_ids": [
+        "i-index-doc"
+       ],
+       "description": "문서 하나 적재.",
+       "input": "Plan",
+       "output": "IRM",
+       "condition": "demo · index"
+      },
+      {
+       "group_id": "i2.budget",
+       "label": "check_budget()",
+       "sublabel": "토큰·비용 Gate",
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-check-budget",
+       "member_occurrence_ids": [
+        "i-check-budget"
+       ],
+       "description": "요청·비용 상한 확인.",
+       "input": "TokenReport",
+       "output": "비용 또는 BLOCKED",
+       "condition": "적재"
+      },
+      {
+       "group_id": "i2.register",
+       "label": "register_v2 · 결과 분기",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-register-decision",
+       "member_occurrence_ids": [
+        "i-register-mem",
+        "i-register-pg",
+        "i-register-decision"
+       ],
+       "description": "등록 결과 코드로 진행·SKIPPED·BLOCKED를 정한다.",
+       "input": "Plan",
+       "output": "result_code",
+       "condition": "적재"
+      },
+      {
+       "group_id": "i2.ext-db-write",
+       "label": "Supabase v2 · SQL 함수",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-ext-db-write",
+       "member_occurrence_ids": [
+        "i-ext-db-write"
+       ],
+       "description": "register_v2 · store_v2 · activate_v2 실행.",
+       "input": "SQL",
+       "output": "결과",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i2.embed",
+       "label": "embed_and_store · 임베딩",
+       "sublabel": "Starter Kit",
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-embed-and-store",
+       "member_occurrence_ids": [
+        "i-embed-and-store",
+        "i-counted-embed",
+        "i-hash-embed",
+        "i-embed-docs-lib"
+       ],
+       "description": "배치 임베딩(요청 상한 예약 후).",
+       "input": "누락 청크",
+       "output": "벡터",
+       "condition": "진행 코드일 때"
+      },
+      {
+       "group_id": "i2.ext-embed",
+       "label": "Embedding API",
+       "sublabel": "외부 서비스",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-ext-embeddings",
+       "member_occurrence_ids": [
+        "i-ext-embeddings"
+       ],
+       "description": "청크 배치 임베딩.",
+       "input": "청크",
+       "output": "벡터",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i2.store",
+       "label": "store_v2",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-store-cb",
+       "member_occurrence_ids": [
+        "i-store-cb",
+        "i-store-mem",
+        "i-store-pg"
+       ],
+       "description": "청크와 벡터 저장.",
+       "input": "배치",
+       "output": "{inserted, kept}",
+       "condition": "진행 코드일 때"
+      },
+      {
+       "group_id": "i2.activate",
+       "label": "activate_v2",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-activate-pg",
+       "member_occurrence_ids": [
+        "i-activate-mem",
+        "i-activate-pg"
+       ],
+       "description": "문서·청크 ACTIVE 전환.",
+       "input": "doc_id",
+       "output": "ACTIVE",
+       "condition": "저장 완료 후"
+      },
+      {
+       "group_id": "i2.v2",
+       "label": "v2 테이블",
+       "sublabel": "외부 서비스 · 데이터",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-v2-corpus",
+       "member_occurrence_ids": [
+        "i-v2-corpus"
+       ],
+       "description": "v2 문서·청크 테이블.",
+       "input": "-",
+       "output": "-",
+       "condition": "실제 적재"
+      },
+      {
+       "group_id": "i2.post",
+       "label": "consistency_v2 사후 확인",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-consistency-post",
+       "member_occurrence_ids": [
+        "i-consistency-post"
+       ],
+       "description": "적재 후 상태 확인.",
+       "input": "-",
+       "output": "사후 상태",
+       "condition": "실제 적재"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

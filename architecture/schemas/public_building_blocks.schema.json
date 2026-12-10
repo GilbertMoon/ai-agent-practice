@@ -139,6 +139,16 @@
        "height": {
         "type": "integer",
         "minimum": 0
+       },
+       "badge_x": {
+        "description": "Optional left x of the engine's status badge row (default: inside the block, bottom corners).",
+        "type": "integer",
+        "minimum": 0
+       },
+       "badge_y": {
+        "description": "Optional top y of the engine's status badges (default: y + height - 21, inside the block).",
+        "type": "integer",
+        "minimum": 0
        }
       }
      }

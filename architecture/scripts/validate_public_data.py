@@ -35,6 +35,19 @@ def schema_errors(data, schema_name):
     return [f"{schema_name}: {'/'.join(map(str, e.path)) or '<root>'}: {e.message}" for e in v.iter_errors(data)]
 
 
+SERVICES = {"sym.ext.openai_embeddings": "embedding_api", "sym.ext.openai_chat": "chat_api",
+            "sym.ext.langsmith": "trace_api"}
+
+
+def service_of(symbol_id):
+    """External-call class of a service symbol. A per-pipeline variant (e.g. sym.ext.openai_embeddings.indexing,
+    so one pipeline's service node does not light up another pipeline's block) counts as the same service."""
+    for base, kind in SERVICES.items():
+        if symbol_id == base or symbol_id.startswith(base + "."):
+            return kind
+    return "other"
+
+
 def integrity(d):
     """d: dict of loaded public files. Returns (errors, warnings, stats)."""
     errs, warns = [], []
@@ -129,8 +142,7 @@ def integrity(d):
                     cnt[EXTERNAL_KINDS[e["kind"]]] += 1
                 elif e["kind"] == "EXTERNAL_REQUEST":
                     sym = occ[e["to"]]["symbol_id"]
-                    cnt[{"sym.ext.openai_embeddings": "embedding_api", "sym.ext.openai_chat": "chat_api",
-                         "sym.ext.langsmith": "trace_api"}.get(sym, "other")] += 1
+                    cnt[service_of(sym)] += 1
             for k, v in s["external_calls"].items():
                 if cnt.get(k, 0) != v:
                     errs.append(f"{sid}: external_calls.{k}={v} but edges give {cnt.get(k, 0)}")
@@ -167,15 +179,9 @@ def integrity(d):
     return errs, warns, stats
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--chapter-dir", default=str(ARCH / "chapter02"))
-    ap.add_argument("--chapters", default=str(ARCH / "chapters.json"))
-    ap.add_argument("--no-svg-hash", action="store_true")
-    a = ap.parse_args()
-    cdir = Path(a.chapter_dir)
+def validate_dir(cdir, chapters_path, no_svg_hash=False):
     errors, data = [], {}
-    chapters = load(a.chapters)
+    chapters = load(chapters_path)
     errors += schema_errors(chapters, "chapters.schema.json")
     for f, sch in FILES.items():
         if f in OPTIONAL_FILES and not (cdir / f).exists():
@@ -183,11 +189,10 @@ def main():
         data[f] = load(cdir / f)
         errors += schema_errors(data[f], sch)
     if errors:
-        print(json.dumps({"status": "FAIL", "errors": errors}, ensure_ascii=False, indent=1))
-        return 1
+        return {"status": "FAIL", "errors": errors}
     ierr, warns, stats = integrity(data)
     errors += ierr
-    if not a.no_svg_hash:
+    if not no_svg_hash:
         bb = data["public_building_blocks.json"]
         src = ROOT / bb["svg_source"]["path"]
         if hashlib.sha256(src.read_bytes()).hexdigest() != bb["svg_source"]["sha256"]:
@@ -195,12 +200,33 @@ def main():
         gen = ROOT / bb["generated_svg"]["path"]
         if hashlib.sha256(gen.read_bytes()).hexdigest() != bb["generated_svg"]["sha256"]:
             errors.append("generated SVG does not match recorded hash")
-    ch_ids = {c["chapter_id"] for c in chapters["chapters"]}
-    if data["public_release.json"]["chapter_id"] not in ch_ids:
+    ch = {c["chapter_id"]: c for c in chapters["chapters"]}
+    rel = data["public_release.json"]
+    if rel["chapter_id"] not in ch:
         errors.append("chapter not listed in chapters.json")
-    print(json.dumps({"status": "PASS" if not errors else "FAIL", "errors": errors, "warnings": warns, "stats": stats},
-                     ensure_ascii=False, indent=1))
-    return 0 if not errors else 1
+    elif ch[rel["chapter_id"]].get("release_id") != rel["release_id"]:
+        errors.append("release_id differs from chapters.json")
+    return {"status": "PASS" if not errors else "FAIL", "errors": errors, "warnings": warns, "stats": stats}
+
+
+def published_dirs(chapters_path):
+    chapters = load(chapters_path)["chapters"]
+    return [ARCH / c["route"].strip("/") for c in chapters if c["status"] == "PUBLISHED" and c.get("route")]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--chapter-dir", default=None, help="one chapter directory (default: every PUBLISHED chapter)")
+    ap.add_argument("--chapters", default=str(ARCH / "chapters.json"))
+    ap.add_argument("--no-svg-hash", action="store_true")
+    a = ap.parse_args()
+    if a.chapter_dir:
+        res = validate_dir(Path(a.chapter_dir), a.chapters, a.no_svg_hash)
+    else:
+        per = {d.name: validate_dir(d, a.chapters, a.no_svg_hash) for d in published_dirs(a.chapters)}
+        res = {"status": "PASS" if per and all(r["status"] == "PASS" for r in per.values()) else "FAIL", "chapters": per}
+    print(json.dumps(res, ensure_ascii=False, indent=1))
+    return 0 if res["status"] == "PASS" else 1
 
 
 if __name__ == "__main__":

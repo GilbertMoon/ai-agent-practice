@@ -6,6 +6,7 @@ NOT_PUBLIC / LIBRARY / EXTERNAL entries must not carry a source URL. With --onli
 official docs) is fetched and must return HTTP 200.
 
 usage: python architecture/scripts/check_source_links.py [--chapter-dir DIR] [--online]
+       (default: every PUBLISHED chapter in chapters.json)
 """
 import argparse
 import ast
@@ -65,13 +66,9 @@ def fetch_ok(url):
         return False, type(exc).__name__ + ":" + str(getattr(exc, "code", ""))
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--chapter-dir", default=str(ARCH / "chapter02"))
-    ap.add_argument("--online", action="store_true")
-    a = ap.parse_args()
-    fm = json.loads((Path(a.chapter_dir) / "public_function_map.json").read_text(encoding="utf-8"))
-    rel = json.loads((Path(a.chapter_dir) / "public_release.json").read_text(encoding="utf-8"))
+def check_dir(cdir, online_mode=False):
+    fm = json.loads((Path(cdir) / "public_function_map.json").read_text(encoding="utf-8"))
+    rel = json.loads((Path(cdir) / "public_release.json").read_text(encoding="utf-8"))
     errors, checked, online = [], 0, []
     commit = (rel.get("public_source") or {}).get("commit")
     for s in fm["symbols"]:
@@ -97,18 +94,32 @@ def main():
         if not ok:
             errors.append(f"{s['symbol_id']}: '{s['name']}' not found in {path}#L{start}-L{end} ({how})")
         checked += 1
-    if a.online:
+    if online_mode:
         urls = sorted({u for s in fm["symbols"] for u in (s["source"].get("url"), s["source"].get("doc_url")) if u})
         for u in urls:
             ok, status = fetch_ok(u)
             online.append({"url": u, "ok": ok, "status": status})
             if not ok:
                 errors.append(f"online check failed: {u} ({status})")
-    out = {"status": "PASS" if not errors else "FAIL", "public_links_checked": checked,
-           "not_public": sum(1 for s in fm["symbols"] if s["source"]["status"] == "NOT_PUBLIC"),
-           "online": online if a.online else "NOT_RUN", "errors": errors}
+    return {"status": "PASS" if not errors else "FAIL", "public_links_checked": checked,
+            "not_public": sum(1 for s in fm["symbols"] if s["source"]["status"] == "NOT_PUBLIC"),
+            "online": online if online_mode else "NOT_RUN", "errors": errors}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--chapter-dir", default=None, help="one chapter directory (default: every PUBLISHED chapter)")
+    ap.add_argument("--online", action="store_true")
+    a = ap.parse_args()
+    if a.chapter_dir:
+        out = check_dir(a.chapter_dir, a.online)
+    else:
+        chapters = json.loads((ARCH / "chapters.json").read_text(encoding="utf-8"))["chapters"]
+        dirs = [ARCH / c["route"].strip("/") for c in chapters if c["status"] == "PUBLISHED" and c.get("route")]
+        per = {d.name: check_dir(d, a.online) for d in dirs}
+        out = {"status": "PASS" if all(r["status"] == "PASS" for r in per.values()) else "FAIL", "chapters": per}
     print(json.dumps(out, ensure_ascii=False, indent=1))
-    return 0 if not errors else 1
+    return 0 if out["status"] == "PASS" else 1
 
 
 if __name__ == "__main__":

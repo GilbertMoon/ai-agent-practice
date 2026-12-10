@@ -41,12 +41,15 @@ jobs:
       - name: Assemble site (allowlist only)
         run: |
           set -euo pipefail
-          mkdir -p _site/architecture/chapter02/figures _site/architecture/shared
+          mkdir -p _site/architecture/shared
           cd architecture
           cp index.html chapters.json ../_site/architecture/
           cp shared/explorer.css shared/abstraction.js shared/explorer.js ../_site/architecture/shared/
-          cp chapter02/index.html chapter02/standalone.html chapter02/public_*.json ../_site/architecture/chapter02/
-          cp chapter02/figures/building_blocks.svg ../_site/architecture/chapter02/figures/
+          for ch in chapter02 chapter03; do
+            mkdir -p "../_site/architecture/$ch/figures"
+            cp "$ch/index.html" "$ch/standalone.html" "$ch"/public_*.json "../_site/architecture/$ch/"
+            cp "$ch/figures/building_blocks.svg" "../_site/architecture/$ch/figures/"
+          done
           cd ..
           printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=architecture/"><title>Architecture Explorer</title><a href="architecture/">Architecture Explorer</a>\n' > _site/index.html
           touch _site/.nojekyll

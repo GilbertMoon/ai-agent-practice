@@ -21,9 +21,9 @@
    "chapter_id": "ch03",
    "number": 3,
    "title": "Document · Splitter · Retriever",
-   "status": "PREPARING",
-   "route": null,
-   "release_id": null
+   "status": "PUBLISHED",
+   "route": "chapter03/",
+   "release_id": "ch03-r1"
   },
   {
    "chapter_id": "ch04",

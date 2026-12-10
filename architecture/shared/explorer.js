@@ -843,10 +843,13 @@
       if (!g) return;
       g._detail = '학습 상태 ' + LEARN_KO[b.learning_state] + ' · ' + IMPL_KO[b.implementation_state]; relabel(g);
       bindHover(g, 'block', b.block_id);
-      var i1 = badge(a.x + 7, a.y + a.height - 21, IMPL_KO[b.implementation_state],
+      // default: inside the block's bottom corners; a figure with short blocks may give an explicit
+      // badge row (svg_anchor.badge_x / badge_y) so the badges never cover the block's own text
+      var badgeRow = typeof a.badge_x === 'number', by = typeof a.badge_y === 'number' ? a.badge_y : a.y + a.height - 21;
+      var i1 = badge(badgeRow ? a.badge_x : a.x + 7, by, IMPL_KO[b.implementation_state],
         b.implementation_state === 'IMPLEMENTED' ? '#dcfce7' : b.implementation_state === 'PARTIAL' ? '#fef3c7' : '#f1f5f9', '#0f172a',
         '구현 상태: ' + IMPL_KO[b.implementation_state] + ' — ' + b.implementation_note);
-      var e1 = badge(a.x + a.width - 74, a.y + a.height - 21, '', '#ffffff', '#0f172a', '');
+      var e1 = badge(badgeRow ? a.badge_x + 72 : a.x + a.width - 74, by, '', '#ffffff', '#0f172a', '');
       e1.setAttribute('data-exec-for', b.block_id);
       layer.appendChild(i1); layer.appendChild(e1);
     });
@@ -1391,7 +1394,7 @@
       var gs = {};
       here.forEach(function (o2) { var nn = v.nodeOf[o2.occurrence_id]; if (nn !== undefined && v.node[nn].members.length > 1) gs[nn] = 1; });
       if (Object.keys(gs).length) row(dl, '현재 상세도의 그룹', frag(Object.keys(gs).map(function (x) { return chip(nodeLabel(x), 'group', x); })));
-      if (!here.length) row(dl, '안내', syms.length ? '현재 경로에는 연결된 함수가 없습니다. 다른 경로(탭)에서 확인하세요.' : 'Chapter 02 완료 코드에 이 블록에 해당하는 함수가 없습니다.');
+      if (!here.length) row(dl, '안내', syms.length ? '현재 경로에는 연결된 함수가 없습니다. 다른 경로(탭)에서 확인하세요.' : 'Chapter ' + D.release.chapter_id.replace('ch', '') + ' 완료 코드에 이 블록에 해당하는 함수가 없습니다.');
       row(dl, 'Chapter', D.release.chapter_id.replace('ch', 'Chapter '));
     } else {
       b.appendChild(el('p', null, '선택한 요소를 찾을 수 없습니다.'));
