@@ -1060,7 +1060,7 @@
        "member_occurrence_ids": [
         "ext-embeddings"
        ],
-       "description": "질문을 임베딩 벡터로 바꾼다.",
+       "description": "질문 문자열을 1536차원 임베딩 벡터로 바꿔 주는 외부 서비스이다.",
        "input": "질문 문자열",
        "output": "1536차원 벡터",
        "condition": "LIVE 모드일 때만"
@@ -1231,7 +1231,7 @@
        "member_occurrence_ids": [
         "x-runmodes"
        ],
-       "description": "비교 실행을 요청한다.",
+       "description": "버튼을 누르면 비교 실행을 요청하고 결과를 기다린다.",
        "input": "버튼 클릭",
        "output": "HTTP 요청",
        "condition": "FIXTURE 모드 실습"
@@ -1247,7 +1247,7 @@
        "member_occurrence_ids": [
         "x-lab-modes"
        ],
-       "description": "비교 실행 엔드포인트이다.",
+       "description": "실행 방식 비교를 받아 처리하는 FastAPI 엔드포인트이다.",
        "input": "HTTP 요청",
        "output": "측정 결과",
        "condition": "FIXTURE 모드 실습"
@@ -1311,7 +1311,7 @@
        "member_occurrence_ids": [
         "x-ainvoke"
        ],
-       "description": "비동기로 함께 실행한다.",
+       "description": "asyncio.gather로 여러 질문을 비동기로 함께 실행한다.",
        "input": "질문 목록",
        "output": "답변 목록",
        "condition": "FIXTURE 모드 실습"
@@ -1537,7 +1537,7 @@
        "member_occurrence_ids": [
         "o-tracing-context"
        ],
-       "description": "이 구간에서만 추적을 켠다.",
+       "description": "이 with 구간 안에서만 LangSmith 추적을 켠다. 서버 설정은 바뀌지 않는다.",
        "input": "—",
        "output": "추적이 켜진 실행 구간",
        "condition": "스크립트 실행 시"
