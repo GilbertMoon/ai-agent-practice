@@ -151,6 +151,21 @@ def abstraction_errors(abst, flow, occ, edges, blocks, level_stats):
             "nodes": len(pocc), "display_edges": len(pedges), "internal_edges": 0}
     for p in sorted(pipes - seen_pipes):
         errs.append("abstraction: pipeline {} has no group definitions".format(p))
+
+    # every pipeline must offer the same levels, and level_labels must describe exactly those plus
+    # the detail level: otherwise a pipeline missing a level renders the untouched detail flow under
+    # a "summary" button and label
+    offered = {pa["pipeline_id"]: {lv["level"] for lv in pa["levels"]} for pa in abst["pipelines"]}
+    sets = {frozenset(v) for v in offered.values()}
+    if len(sets) > 1:
+        errs.append("abstraction: pipelines offer different levels: {}".format(
+            {k: sorted(v) for k, v in sorted(offered.items())}))
+    declared_levels = {x["level"] for x in abst["level_labels"]}
+    for v in sets:
+        want = set(v) | {abst["detail_level"]}
+        if declared_levels != want:
+            errs.append("abstraction: level_labels {} do not match the levels offered {}".format(
+                sorted(declared_levels), sorted(want)))
     return errs
 
 

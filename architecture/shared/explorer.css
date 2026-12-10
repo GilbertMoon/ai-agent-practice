@@ -184,6 +184,8 @@ body.ax-pseudo-full .ax-top { display: none; }
   font: inherit; font-size: 12px; color: #142b43; cursor: pointer; }
 .ax-chip:hover { background: #e2e8f0; }
 .ax-chip.ax-act { background: #142b43; color: #fff; border-color: #142b43; font-weight: 600; }
+.ax-chip.ax-ran { border-color: #15803d; }
+.ax-chip.ax-notran { border-style: dashed; color: #52606d; }
 .ax-chip.ax-act:hover { background: #24405e; }
 .ax-srcchip { display: inline-block; margin: 1px 4px 1px 0; font-size: 12px; }
 .ax-hostnote { background: #eef4fb; border: 1px solid #b7cce3; border-radius: 6px; padding: 5px 8px; margin-bottom: 7px; }

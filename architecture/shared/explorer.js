@@ -775,7 +775,7 @@
     ui.scenario.textContent = '';
     scenariosFor(S.pipeline, S.mode).forEach(function (s) { var o = el('option', { value: s.scenario_id }, s.label); if (s.scenario_id === S.scenario) o.selected = true; ui.scenario.appendChild(o); });
     var meta = AB.levelMeta(D.abs, S.level);
-    ui.levelNote.textContent = meta.label + ' · 표시 ' + visibleNodes(act).length + '개 / 원본 ' + (IX.pipeOcc[S.pipeline] || []).length + '개';
+    ui.levelNote.textContent = meta.label + ' · 표시 ' + visibleNodes(act).length + '개 / 이 경로 원본 ' + (IX.pipeOcc[S.pipeline] || []).length + '개';
     ui.levelNote.title = meta.description;
     renderStrip(act.sc);
     ui.left.svg.querySelectorAll('.ax-node, .ax-edge').forEach(relabel);
@@ -885,7 +885,9 @@
     // deep link stay valid at every level and across releases
     if (type === 'edge' && String(id).indexOf(AB.PREFIX) === 0) {
       var dsp = V().edge[id];
-      if (dsp && dsp.sources.length) id = dsp.sources[0];
+      if (!dsp || !dsp.sources.length) return;            // never store an unresolvable synthetic id
+      var actNow = activeSets();
+      id = dsp.sources.filter(function (x) { return actNow.edge[x]; })[0] || dsp.sources[0];
     }
     S.sel = { type: type, id: id };
     var r = applyHighlight(); renderStrip(currentScenario()); updateStepLabel(); renderDetail();
@@ -963,7 +965,8 @@
     var act = activeSets(), v = V();
     if (type === 'group') {
       var n = v.node[id]; if (!n) return id;
-      return n.label + ' — 그룹 · 내부 함수 ' + n.members.length + '개 · ' + (nodeActive(n, act) ? '이 시나리오에서 실행' : '이 시나리오에서 실행 안 됨') + ' · 클릭: 상세 / +: 펼치기';
+      var hit = n.members.filter(function (m) { return act.occ[m]; }).length;
+      return n.label + ' — 그룹 · 내부 함수 ' + n.members.length + '개 중 ' + hit + '개 실행 · 클릭: 상세 / +: 펼치기';
     }
     if (type === 'occ') { var o = IX.occ[id], s = IX.sym[o.symbol_id]; return o.label + ' — ' + KIND_KO[s.kind] + ' · ' + LOC_KO[s.location] + ' · ' + (act.occ[id] ? '이 시나리오에서 실행' : '이 시나리오에서 실행 안 됨'); }
     if (type === 'edge') {
@@ -1045,7 +1048,20 @@
       if (o.note) row(dl, '메모', o.note);
     } else if (type === 'group' && groupDef(id)) {
       var g = groupDef(id), n = v.node[id], mem = g.member_occurrence_ids;
+      var ran = [], never = [], blocks = {}, inSet = {};
+      mem.forEach(function (m) { inSet[m] = 1; IX.sym[IX.occ[m].symbol_id].block_ids.forEach(function (x) { blocks[x] = 1; }); });
+      var pe = IX.pipeEdges[S.pipeline] || [];
       title = g.label + (g.sublabel ? ' — ' + g.sublabel : '');
+      if (!n) {
+        var hostId = v.nodeOf[mem[0]], hostNode = hostId !== undefined ? v.node[hostId] : null;
+        var gh = el('div', { 'class': 'ax-hostnote', id: primary ? 'ax-group-elsewhere' : null });
+        gh.appendChild(document.createTextNode('이 그룹은 다른 상세도의 묶음입니다. 현재 '
+          + AB.levelMeta(D.abs, S.level).label + '에서는 '));
+        if (hostNode) gh.appendChild(hostNode.group_id && hostNode.members.length > 1
+          ? chip(hostNode.label, 'group', hostNode.group_id) : chip(hostNode.label, 'occ', hostNode.occurrence_id));
+        gh.appendChild(document.createTextNode(' 으로 표시됩니다. 아래 내용은 원본 실행 흐름 기준입니다.'));
+        b.appendChild(gh);
+      }
       row(dl, '종류', (g.kind === 'CONCEPT_GROUP' ? '개념 묶음 (대표 함수 없음)' : '함수 그룹') + ' · ' + AB.levelMeta(D.abs, S.level).label);
       row(dl, '주요 역할', g.description);
       row(dl, repRole(g.representative_occurrence_id), g.representative_occurrence_id
@@ -1060,17 +1076,24 @@
       row(dl, '실행 조건', g.condition);
       row(dl, '내부에 포함된 함수 수', mem.length + '개 (원본 실행 노드 기준)');
       row(dl, '내부 함수 목록', frag(mem.map(function (m) { return chip(IX.occ[m].label, 'occ', m, 'ax-member-chip'); })));
-      var inner = (n && n.internal) || [];
-      row(dl, '그룹 내부 호출', inner.length ? frag(inner.map(function (eid) { return chip(IX.edge[eid].label || eid, 'edge', eid); })) : '없음 (내부 호출 없음)');
-      var ran = [], never = [], blocks = {};
-      mem.forEach(function (m) { IX.sym[IX.occ[m].symbol_id].block_ids.forEach(function (x) { blocks[x] = 1; }); });
-      if (n) v.edges.forEach(function (e) {
-        if (e.from !== id || EXT_KINDS.indexOf(e.kind) < 0) return;
-        // count only the calls this scenario actually makes: the strip's "외부 호출" must never disagree
-        var hits = e.sources.filter(function (x) { return act.edge[x]; }).length;
-        var what = nodeLabel(e.to) + ' · ' + EDGE_KO[e.kind];
-        if (hits) ran.push(what + ' ' + hits + '회');
-        else never.push(what);
+      var inner = pe.filter(function (e) { return inSet[e.from] && inSet[e.to]; });
+      row(dl, '그룹 내부 호출', inner.length
+        ? frag(inner.map(function (e) {
+            return chip((IX.edge[e.edge_id].label || e.edge_id) + (act.edge[e.edge_id] ? ' · 실행' : ' · 미실행'),
+              'edge', e.edge_id, act.edge[e.edge_id] ? 'ax-ran' : 'ax-notran');
+          }))
+        : '없음 (내부 호출 없음)');
+      // counted from the real edges of the group's own members, so this is the same answer whichever
+      // level is on screen, and it can never disagree with the strip's "외부 호출"
+      var extTally = {}, extOrder = [];
+      pe.forEach(function (e) {
+        if (!inSet[e.from] || inSet[e.to] || EXT_KINDS.indexOf(e.kind) < 0) return;
+        var key = IX.occ[e.to].label + ' · ' + EDGE_KO[e.kind];
+        if (!extTally[key]) { extTally[key] = 0; extOrder.push(key); }
+        if (act.edge[e.edge_id]) extTally[key] += 1;
+      });
+      extOrder.forEach(function (key) {
+        if (extTally[key]) ran.push(key + ' ' + extTally[key] + '회'); else never.push(key);
       });
       var extNode = el('span');
       extNode.appendChild(el('div', null, '이 시나리오에서: ' + (ran.length ? ran.join(' · ') : '호출 없음 (0회)')));
@@ -1203,7 +1226,7 @@
       box.setAttribute('data-reason', 'visibility');
       box.appendChild(document.createTextNode('이 요소는 현재 시나리오에서 실행되지 않아 [실행 경로만] 표시에서 숨겨져 있습니다. '));
       b = el('button', { type: 'button', 'class': 'ax-chip ax-act', id: 'ax-show-all' }, '전체 경로로 보기');
-      b.addEventListener('click', function () { setVisibility('all'); });
+      b.addEventListener('click', function () { S.visibilityUser = true; setVisibility('all'); });
     }
     box.appendChild(b);
     return box;
@@ -1553,6 +1576,7 @@
       }
     });
     window.addEventListener('resize', function () { if (!ui.pop.hidden) placePopup(ui.popAnchor); updateMinimapView(); });
+    if (D.absNote) toast(D.absNote);
     window.AX.ready = true;
     document.documentElement.setAttribute('data-ax-ready', '1');
   }
@@ -1567,13 +1591,23 @@
     var base = document.body.getAttribute('data-data-base') || './', root = document.body.getAttribute('data-root') || '../';
     var names = ['public_release.json', 'public_function_map.json', 'public_execution_flow.json', 'public_building_blocks.json',
       'public_change_summary.json'];
-    // public_abstraction.json is optional: a chapter without it simply has the detail level only
-    var optional = loadText(base + 'public_abstraction.json').catch(function () { return null; });
+    // public_abstraction.json is optional: a chapter without it simply has the detail level only.
+    // A 404 is an opt-out; anything else is a problem the reader should be told about.
+    var absNote = null;
+    var optional = loadText(base + 'public_abstraction.json').catch(function (err) {
+      absNote = / 404$/.test(err.message) ? null : '학습 상세도 데이터를 불러오지 못했습니다. Level 3 상세만 표시합니다.';
+      return null;
+    });
     return Promise.all([loadText(root + 'chapters.json')].concat(names.map(function (n) { return loadText(base + n); }))
       .concat([optional, loadText(base + 'figures/building_blocks.svg')]))
       .then(function (t) {
+        var abs = null;
+        if (t[6]) {
+          try { abs = JSON.parse(t[6]); }
+          catch (e) { absNote = '학습 상세도 데이터 형식이 올바르지 않습니다. Level 3 상세만 표시합니다.'; }
+        }
         return { chapters: JSON.parse(t[0]), release: JSON.parse(t[1]), fm: JSON.parse(t[2]), flow: JSON.parse(t[3]), blocks: JSON.parse(t[4]),
-          change: JSON.parse(t[5]), abs: t[6] ? JSON.parse(t[6]) : null, svgText: t[7], boot: { standalone: false, chapterBase: root } };
+          change: JSON.parse(t[5]), abs: abs, absNote: absNote, svgText: t[7], boot: { standalone: false, chapterBase: root } };
       });
   }
   function fail(err) {

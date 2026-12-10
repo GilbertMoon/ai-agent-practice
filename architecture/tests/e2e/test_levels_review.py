@@ -41,18 +41,16 @@ def groups(pipeline, level):
 
 
 def expected_external(scenario, pipeline, level):
-    """Per group: how many external calls of each kind this scenario really makes from it."""
-    own = {m: g["group_id"] for g in groups(pipeline, level) for m in g["member_occurrence_ids"]}
+    """Per group of EITHER derived level: how many external calls this scenario makes out of its own
+    members. Deliberately independent of which level is on screen - that is the claim under test."""
     out = {}
-    for eid in scenario["edge_ids"]:
-        e = EDGE[eid]
-        if e["kind"] not in EXT_KINDS:
-            continue
-        a, b = own[e["from"]], own[e["to"]]
-        if a == b:
-            continue
-        out.setdefault(a, {}).setdefault((b, e["kind"]), 0)
-        out[a][(b, e["kind"])] += 1
+    for g in groups(pipeline, 1) + groups(pipeline, 2):
+        inside = set(g["member_occurrence_ids"])
+        total = sum(1 for eid in scenario["edge_ids"]
+                    if EDGE[eid]["kind"] in EXT_KINDS
+                    and EDGE[eid]["from"] in inside and EDGE[eid]["to"] not in inside)
+        if total:
+            out[g["group_id"]] = {("", ""): total}
     return out
 
 
@@ -68,7 +66,9 @@ def test_group_panel_never_claims_a_call_the_scenario_does_not_make(make_page, s
         if sc["kind"] != "EXECUTION":
             continue
         want = expected_external(sc, "query", level)
-        for g in groups("query", level):
+        # groups of the other derived level too: one can be reached by deep link or kept selected
+        # across a level change, and its panel must still tell the truth
+        for g in groups("query", 1) + groups("query", 2):
             gid = g["group_id"]
             pg.evaluate("h => { location.hash = h }",
                         f"#pipeline=query&mode={mode.lower()}&scenario={sc['scenario_key']}"
@@ -86,7 +86,7 @@ def test_group_panel_never_claims_a_call_the_scenario_does_not_make(make_page, s
             if not mine:
                 assert "호출 없음 (0회)" in line[0], (sc["scenario_id"], gid, line[0])
             checked += 1
-    assert checked > 100, checked
+    assert checked > 400, checked
     assert w.errors == [], w.errors
     assert w.external() == [], w.external()
 
@@ -327,3 +327,108 @@ def test_learning_steps_listed_are_the_ones_on_screen(make_page, server):
         assert any(item.startswith(d.split("…")[0][:6]) for d in drawn), (item, drawn)
     assert len(listed) == len(drawn)
     assert w.errors == [], w.errors
+
+
+# ---------------------------------------------------------------- re-verification findings
+def test_a_group_reports_the_same_calls_at_every_level(make_page, server):
+    """N1: the panel read its counts off the current level's view, so a group opened from the other
+    level claimed "호출 없음 (0회)" while the strip listed four external calls."""
+    w = make_page()
+    for gid, mode in [("q2.db", "live"), ("q2.embed", "live"), ("q2.search", "live"),
+                      ("q2.chat-model", "live"), ("q1.retrieval", "live"), ("q1.lcel", "live"),
+                      ("q1.retrieval", "mock")]:
+        seen = set()
+        for level in (1, 2, 3):
+            pg = w.open(url(server, f"#pipeline=query&mode={mode}&scenario=normal"
+                                    f"&level={level}&group={gid}"))
+            line = [l for l in pg.locator("#ax-detail-body").inner_text().split("\n")
+                    if l.startswith("이 시나리오에서:")]
+            assert len(line) == 1, (gid, level)
+            seen.add(line[0])
+        assert len(seen) == 1, (gid, seen)          # identical wording whichever level is on screen
+    # and the panel says plainly when the group belongs to another level
+    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=1&group=q2.db"))
+    assert pg.locator("#ax-group-elsewhere").count() == 1
+    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=2&group=q2.db"))
+    assert pg.locator("#ax-group-elsewhere").count() == 0
+    assert w.errors == [], w.errors
+
+
+def test_clicking_a_merged_edge_selects_a_source_this_scenario_ran(make_page, server):
+    """N3: the id rewrite took sources[0] unconditionally, so on an error path a student clicking
+    the lit arrow was carried to a sibling error edge - and shared that URL."""
+    w = make_page()
+    pg = w.open(url(server, "#pipeline=query&level=1"))
+    checked = 0
+    for sc, mode in QUERY_SCENARIOS:
+        if sc["kind"] != "EXECUTION":
+            continue
+        for level in (1, 2):
+            pg.evaluate("h => { location.hash = h }",
+                        f"#pipeline=query&mode={mode.lower()}&scenario={sc['scenario_key']}&level={level}")
+            wait_js(pg, "AX.state().scenario", sc["scenario_id"])
+            pg.wait_for_timeout(40)
+            merged = pg.evaluate("() => AX.view().edges.filter(e => e.sources.length > 1).map(e => e.id)")
+            active_now = set(sc["edge_ids"])
+            for did in merged:
+                active = [x for x in pg.evaluate("id => AX.view().edge[id].sources", did) if x in active_now]
+                if not active:
+                    continue
+                pg.evaluate("id => document.querySelector('[data-edge-id=\"' + id + '\"]')"
+                            ".dispatchEvent(new MouseEvent('click', {bubbles: true}))", did)
+                sel = pg.evaluate("AX.state().sel.id")
+                assert sel in active, (sc["scenario_id"], level, did, active, sel)
+                assert not sel.startswith("g:")
+                checked += 1
+    assert checked > 30, checked
+    assert w.errors == [], w.errors
+
+
+def test_in_panel_full_path_button_counts_as_an_explicit_choice(make_page, server):
+    """N5: the element the student just asked to see vanished again on the next level change."""
+    w = make_page()
+    pg = w.open(url(server, "#pipeline=query&mode=mock&scenario=normal&level=3&visibility=active&node=db-connect"))
+    assert pg.locator("#ax-not-drawn").get_attribute("data-reason") == "visibility"
+    pg.click("#ax-show-all"); pg.wait_for_timeout(200)
+    assert pg.locator('[data-occ-id="db-connect"]').count() == 1
+    pg.click("#ax-level-1"); wait_js(pg, "AX.state().level", 1)
+    assert pg.evaluate("AX.state().visibility") == "all"
+    assert w.errors == [], w.errors
+
+
+def test_group_tooltip_agrees_with_the_group_panel(make_page, server):
+    """N6: hovering said "이 시나리오에서 실행" while the panel said 15개 중 4개 실행."""
+    w = make_page()
+    pg = w.open(url(server, "#pipeline=query&mode=mock&scenario=normal&level=1"))
+    pg.locator('[data-node-id="q1.retrieval"]').hover(); pg.wait_for_timeout(250)
+    assert "15개 중 4개 실행" in pg.locator("#ax-tip").inner_text()
+    pg.locator('[data-node-id="q1.retrieval"]').click(); pg.wait_for_timeout(200)
+    assert "15개 중 4개 실행" in pg.locator("#ax-detail-body").inner_text()
+    assert w.errors == [], w.errors
+
+
+def test_internal_calls_say_which_ran(make_page, server):
+    """N7: the internal-call list had no executed marker, unlike the merged-edge source list."""
+    w = make_page()
+    pg = w.open(url(server, "#pipeline=query&mode=mock&scenario=normal&level=1&group=q1.retrieval"))
+    inner = pg.locator("#ax-detail-body").inner_text().split("그룹 내부 호출")[1].split("관련 외부")[0]
+    assert "· 실행" in inner and "· 미실행" in inner, inner[:200]
+    assert w.errors == [], w.errors
+
+
+def test_a_broken_abstraction_file_degrades_with_an_explanation(make_page, server):
+    """N4: a 404 is an opt-out, but a failed or corrupt fetch used to be silent or fatal."""
+    w = make_page()
+    w.page.route("**/public_abstraction.json",
+                 lambda r: r.fulfill(status=200, content_type="application/json", body="{ not json"))
+    pg = w.open(url(server))
+    assert pg.evaluate("AX.levels()") == [3]
+    assert pg.locator(".ax-node").count() == 58                       # the page still works
+    assert "학습 상세도" in pg.locator("#ax-toast").inner_text()        # and says why levels are missing
+    assert [e for e in w.errors if e.startswith("pageerror")] == [], w.errors
+
+    w2 = make_page()
+    w2.page.route("**/public_abstraction.json", lambda r: r.fulfill(status=500, body=""))
+    pg2 = w2.open(url(server))
+    assert pg2.evaluate("AX.levels()") == [3]
+    assert "학습 상세도" in pg2.locator("#ax-toast").inner_text()
