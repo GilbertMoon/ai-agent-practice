@@ -20,14 +20,20 @@ async def utf8_json(request: Request, call_next):
     if response.headers.get("content-type") == "application/json":
         response.headers["content-type"] = "application/json; charset=utf-8"
     return response
-INVISIBLE = "​‌‍⁠﻿"
+# Invisible format characters that carry no content on their own (ZWSP, ZWNJ, ZWJ, WORD JOINER, ZWNBSP/BOM).
+# Written as escapes on purpose: an encoding tool that strips BOMs once removed the raw U+FEFF from this literal.
+INVISIBLE = "\u200b\u200c\u200d\u2060\ufeff"
+def is_blank_question(v: str) -> bool:
+    """True when the text has no visible character: only whitespace (incl. U+3000) and INVISIBLE, in any mix.
+    The question itself is never modified, so ZWJ/ZWNJ inside real multilingual text are preserved."""
+    return all(ch.isspace() or ch in INVISIBLE for ch in v)
 class Query(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     live: bool = False
     @field_validator("question")
     @classmethod
     def not_blank(cls, v: str) -> str:
-        if not v.strip().strip(INVISIBLE).strip():
+        if is_blank_question(v):
             raise ValueError("question must contain visible characters")
         return v
 class State(TypedDict, total=False):
@@ -160,17 +166,67 @@ HYBRID_SYSTEM = (
 def route(s: State):
     return {"route": "regulation" if is_regulation(s["question"]) else "prevention"}
 
+def retrieve_student_legacy(question: str, rpc: str) -> dict:
+    """RAG_DB_BACKEND=postgres: the student's own role and schema (scripts/student_db.py), legacy Top-4 only.
+    Account, schema and EXECUTE privilege are verified before the embedding request; no public fallback."""
+    import json
+    import math
+    from psycopg import sql
+    from psycopg.rows import dict_row
+    from langchain_openai import OpenAIEmbeddings
+    from scripts.student_db import connect_student_db
+
+    if rpc != "poc_match_chunks":
+        raise ValueError("personal PostgreSQL backend supports only the legacy poc_match_chunks RPC")
+    conn, schema = connect_student_db()
+    sent = {}
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT has_function_privilege(current_user, %s, 'EXECUTE')",
+                        (f"{schema}.poc_match_chunks(extensions.vector,integer)",))
+            if tuple(cur.fetchone() or ()) != (True,):
+                raise PermissionError("personal retrieval function EXECUTE missing")
+        conn.commit()
+        with counted_client(sent, "embedding", LIVE_TIMEOUT_EMBED_S) as client:
+            embedder = OpenAIEmbeddings(model="text-embedding-3-small", request_timeout=LIVE_TIMEOUT_EMBED_S,
+                                        max_retries=0, check_embedding_ctx_length=False, http_client=client)
+            vector = embedder.embed_query(question)
+        if len(vector) != 1536 or not all(isinstance(x, (int, float)) and math.isfinite(x) for x in vector):
+            raise ValueError("Invalid query embedding")
+        with conn.transaction():
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute("SET TRANSACTION READ ONLY")
+                cur.execute("SET LOCAL statement_timeout = '15s'")
+                cur.execute(sql.SQL("SELECT id, source, page, content, similarity "
+                                    "FROM {}.poc_match_chunks(%s::extensions.vector, %s)").format(sql.Identifier(schema)),
+                            (json.dumps(vector, allow_nan=False), 4))
+                rows = cur.fetchall()
+        if not isinstance(rows, list) or any(not isinstance(r, dict) or not all(k in r for k in ("id", "source", "page", "content")) for r in rows):
+            raise ValueError("Invalid retrieval result")
+        # PostgreSQL is not HTTP: http_requests holds only what was sent over HTTP (the embedding); the DB query
+        # count is reported separately, never as a fabricated "db" HTTP request.
+        return {"evidence": rows, "usage": {"embedding_calls": 1, "llm_calls": 0, "http_requests": dict(sent),
+                                            "retrieval": {"backend": "postgres", "rpc": rpc, "candidates": len(rows),
+                                                          "retrieval_db_queries": 1}}}
+    finally:
+        conn.close()
+
 def retrieve(s: State):
     if not s["live"]:
         return {"evidence": []}
-    from langchain_openai import OpenAIEmbeddings
-    from supabase import create_client
-    from supabase.lib.client_options import SyncClientOptions
     # One request each, no retries; raw text (no tiktoken encoding download). Every HTTP request actually sent
     # is counted by the client's event hook, so the reported counts are measured, not assumed.
     # Configuration is validated before any provider call: a misconfiguration costs nothing (fails closed, 503).
     hybrid = data_mode() == "hybrid"
     rpc = hybrid_rpc() if hybrid else retrieval_rpc()
+    from scripts.student_db import db_backend
+    if db_backend() == "postgres":  # opt-in personal DB (Chapter 01); unset/rest keeps the REST path below unchanged
+        if hybrid or (os.getenv("ONLINE_INGEST_MODE") or "").strip():
+            raise ValueError("personal PostgreSQL backend requires legacy data mode and no online ingestion")
+        return retrieve_student_legacy(s["question"], rpc)
+    from langchain_openai import OpenAIEmbeddings
+    from supabase import create_client
+    from supabase.lib.client_options import SyncClientOptions
     sent = {}
     embedder = OpenAIEmbeddings(model="text-embedding-3-small", request_timeout=LIVE_TIMEOUT_EMBED_S, max_retries=0,
                                 check_embedding_ctx_length=False,

@@ -9,7 +9,13 @@ WARN blocks unless --allow-warn; FAIL always blocks (no flag overrides it).
 Exit codes: 0 loaded (or dry-run gate passed), 1 quality gate blocked (or --expect-chunks mismatch),
 2 usage / invalid file / unsafe or unwritable --report path (checked before parsing: it may never be the
 input PDF), 3 embedding failed or returned invalid vectors (nothing written), 4 database write failed
-(DATABASE STATE UNKNOWN: query the target rows before doing anything else).
+(DATABASE STATE UNKNOWN: query the target rows before doing anything else) or, with RAG_DB_BACKEND=postgres,
+the personal DB preflight failed (stage db_preflight, error kind DB_PREFLIGHT_FAILED: nothing embedded or written).
+
+Database backend (scripts/student_db.py): RAG_DB_BACKEND unset or `rest` = Supabase REST upsert (unchanged);
+`postgres` = the student's own role and schema over psycopg, verified (account, schema, privileges) before the
+first embedding request. The embedder and the DB client are still created in that order (embedder first); creating
+them sends nothing. On the postgres path db_http_requests stays None: PostgreSQL is not HTTP, so it is not measured.
 Usage (unchanged):   python scripts/ingest.py file.pdf --approved
 Parse + gate only:   python scripts/ingest.py file.pdf --dry-run
 
@@ -39,6 +45,7 @@ from scripts.pdf_engine import validate_pdf as _engine_validate_pdf  # noqa: E40
 from scripts.pdf_parsers import STRATEGIES  # noqa: E402
 from scripts.pdf_quality import FAIL, PASS, WARN, Thresholds  # noqa: E402,F401
 from scripts.safe_output import UnsafeOutputPath, atomic_write_text, check_output_path  # noqa: E402
+from scripts.student_db import connect_student_db, db_backend, store_student_batch  # noqa: E402,F401
 
 def validate_pdf(path: Path) -> bytes:
     return _engine_validate_pdf(path, MAX_PDF_BYTES)
@@ -110,6 +117,7 @@ class RunReport:
     db_writes: int = 0
     embedding_http_requests: int | None = None  # counted at the HTTP layer (default clients only)
     db_http_requests: int | None = None
+    db_backend: str | None = None  # rest | postgres for the default DB path; None for an injected db_factory
     error: dict | None = None  # kind/type/status only, never the exception text
     message: str = ""
 
@@ -121,7 +129,7 @@ def run(pdf: Path, *, approved: bool, dry_run: bool = False, strategy: str = "au
         allow_warn: bool = False, th: Thresholds = Thresholds(), parsers=None,
         embedder_factory: Callable = default_embedder, db_factory: Callable = default_db,
         expected_chunks: int | None = None, embedding_dim: int | None = None,
-        http_transport=None) -> tuple[int, RunReport]:
+        http_transport=None, pg_connect=None) -> tuple[int, RunReport]:
     rep = RunReport(source=pdf.name, dry_run=dry_run, strategy=strategy, expected=expected)
     prep = prepare(pdf, strategy=strategy, expected=expected, allow_warn=allow_warn, th=th, parsers=parsers,  # 1-8
                    expected_chunks=expected_chunks, chunk_size=CHUNK_SIZE, chunk_step=CHUNK_STEP,
@@ -149,11 +157,29 @@ def run(pdf: Path, *, approved: bool, dry_run: bool = False, strategy: str = "au
         dim = embedding_dim if embedding_dim is not None else EMBEDDING_DIM
     else:
         model, dim = embedder_factory(), embedding_dim
+    conn = None
     if db_factory is default_db:
-        db = default_db(client=http_client(db_counter, http_transport))
-        rep.db_http_requests = 0
+        try:
+            backend = db_backend()
+        except ValueError as exc:
+            return _preflight_failed(rep, exc)
+        rep.db_backend = backend
+        if backend == "postgres":
+            # Personal account/schema check: connects and verifies, writes nothing, before any embedding request.
+            rep.stage = "db_preflight"
+            try:
+                conn, schema = connect_student_db(connect=pg_connect)
+            except Exception as exc:  # noqa: BLE001 - classified without its text
+                return _preflight_failed(rep, exc)
+            rep.stage = "embed"
+            store = lambda batch: store_student_batch(conn, schema, batch)  # noqa: E731
+        else:
+            db = default_db(client=http_client(db_counter, http_transport))
+            rep.db_http_requests = 0
+            store = lambda batch: db.table("poc_chunks").upsert(batch).execute()  # noqa: E731
     else:
         db = db_factory()
+        store = lambda batch: db.table("poc_chunks").upsert(batch).execute()  # noqa: E731
 
     def counts():
         if rep.embedding_http_requests is not None:
@@ -161,15 +187,27 @@ def run(pdf: Path, *, approved: bool, dry_run: bool = False, strategy: str = "au
         if rep.db_http_requests is not None:
             rep.db_http_requests = db_counter.requests
 
-    code = embed_and_store(rows, model.embed_documents,                     # 9-10
-                           lambda batch: db.table("poc_chunks").upsert(batch).execute(),
-                           dim=dim, progress=rep, batch=BATCH, on_error=counts)
+    try:
+        code = embed_and_store(rows, model.embed_documents, store,          # 9-10
+                               dim=dim, progress=rep, batch=BATCH, on_error=counts)
+    finally:
+        if conn is not None:
+            conn.close()
     if code:
         return code, rep
     counts()
     rep.stage = "done"
     rep.message = f"Loaded {len(rows)} chunks; sha256={rep.sha256}"
     return 0, rep
+
+
+def _preflight_failed(rep: RunReport, exc: BaseException) -> tuple[int, RunReport]:
+    rep.stage = "db_preflight"
+    rep.status = FAIL
+    rep.error = {"kind": "DB_PREFLIGHT_FAILED", "type": type(exc).__name__, "status_code": None, "code": None}
+    rep.message = ("DB_PREFLIGHT_FAILED; verify RAG_DB_BACKEND, the personal DB settings and privileges. "
+                   "No embedding request was sent and nothing was written.")
+    return 4, rep
 
 
 _page_summary = page_summary  # kept for compatibility

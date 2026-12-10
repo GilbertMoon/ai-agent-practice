@@ -1,0 +1,36 @@
+name: Starter Kit offline regression
+# Advanced RAG instructor Starter Kit: the full OFFLINE pytest suite (tests/ only, via pytest.ini).
+# No secrets are used or required: OpenAI and Supabase REST go to httpx.MockTransport, the personal PostgreSQL
+# path uses an injected fake connection, and tests/conftest.py blocks .env loading, psycopg.connect and any
+# real HTTP send through `requests` (LangSmith).
+on:
+  pull_request:
+    paths:
+      - 'practice/advanced-rag/instructor-starter-kit/**'
+      - '.github/workflows/starter-kit-regression.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'practice/advanced-rag/instructor-starter-kit/**'
+      - '.github/workflows/starter-kit-regression.yml'
+permissions:
+  contents: read
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: practice/advanced-rag/instructor-starter-kit
+    env:
+      LIVE_ENABLED: '0'
+      LANGSMITH_TRACING: 'false'
+      LANGCHAIN_TRACING_V2: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: python -m pytest -q -rs
