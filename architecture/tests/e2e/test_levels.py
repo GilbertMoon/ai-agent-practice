@@ -707,6 +707,10 @@ def test_imp24_axe_wcag21aa_at_every_level(make_page, server, h):
             pg.evaluate("(s) => { const e = document.querySelector(s);"
                         " if (e) e.scrollIntoView({block: 'center', inline: 'center'}); }", sel)
             pg.wait_for_timeout(60)
+            # scoped to the reported element on purpose: the question is whether *this* element
+            # is still at fault once it is in view. None of the wcag2a/2aa/21a/21aa rules is
+            # page-level (heading-order, region and landmark-* are best-practice, outside these
+            # tags), so no finding can escape by being about the document rather than a node.
             again = Axe().run(pg, context=sel, options={"runOnly": {"type": "rule", "values": [x["id"]]}})
             if any(y["id"] == x["id"] for y in again.response["violations"]):
                 survivors.append(sel)

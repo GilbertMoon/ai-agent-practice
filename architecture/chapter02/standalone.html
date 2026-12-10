@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qCCTveTxUIIYfkRqMr6otzULKnXrt9JA9ickq6z465g=' 'sha256-PrNQ8B7p1GKHvgJJbD948k7sUTKHiKTafd99kfasbiU='; style-src 'sha256-NH527pLiJ/+rOoilrBQLI+xnlLKPeSvPnPZwUp4uu+Y='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qCCTveTxUIIYfkRqMr6otzULKnXrt9JA9ickq6z465g=' 'sha256-QH7sHeHMBkosQtY5l8KvKRIZXXv32s1wQreTm6edEug='; style-src 'sha256-d3Pk6CkuSotSOd9llhZIqKj4eGLm5nZlkh5p7UtU93w='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
 <title>[독립 HTML] Chapter 02 Architecture Explorer — LangChain · Model / LCEL</title>
@@ -207,8 +207,7 @@ body.ax-pseudo-full .ax-top { display: none; }
 .ax-hl > .ax-edge-label, .ax-step > .ax-edge-label { font-weight: 700; }
 .ax-flow-svg.ax-no-labels .ax-edge-label, .ax-flow-svg.ax-no-labels .ax-abbr-dot { display: none; }
 .ax-edges-top, .ax-ghost { pointer-events: none; }
-.ax-ghost .ax-edge-line { fill: none; stroke-width: calc(var(--ax-e-base) * var(--ax-ew));
-  stroke-linejoin: round; vector-effect: non-scaling-stroke; }  /* painted copy of the emphasised edges; the real ones keep focus */
+.ax-ghost .ax-edge-line { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }  /* painted copy of the emphasised edges; the real ones keep focus */
 .ax-steps { pointer-events: none; }   /* decorative status layer: must not block edge hover/click */
 .ax-edge-step circle { fill: #fff; stroke: #4a5868; } .ax-edge-step text { font-size: 9.5px; fill: #142b43; text-anchor: middle; pointer-events: none; }
 /* shape, not only colour: call = solid, return = even dash, conditional = long-short, error = long */
@@ -496,6 +495,7 @@ body.ax-pseudo-full .ax-top { display: none; }
   var LANE_MIN = { BROWSER: 250, BACKEND: 300, EXTERNAL: 250 };
   var LANE_MAX = { BROWSER: 430, BACKEND: 560, EXTERNAL: 360 };
   var LANE_GAP = 68, INDENT = 24, TOP = 52, PAD = 12;
+  var ZMIN = 0.2, ZMAX = 4;          /* one legibility floor for every way of changing the zoom */
   /* A strip down the right of a lane for return lines, sized to the channels that lane actually
      needs: a lane with no returns of its own keeps its width for the labels instead. */
   var RET_MIN = 8, RET_STEP = 5, RET_CHANNELS = 5;
@@ -900,13 +900,17 @@ body.ax-pseudo-full .ax-top { display: none; }
       pane.appendChild(ui.minimap);
       var lg2 = el('div', { 'class': 'ax-legend', id: 'ax-flow-legend' });
       /* keys into KIND_COLOR, so the swatch is literally the colour the diagram draws */
+      /* a kind with no KIND_DASH entry is dashed only in the RETURN direction, so the swatch has
+         to be drawn in a direction the chapter's data really uses for that kind */
+      var legendDir = {};
+      D.flow.edges.forEach(function (e) { if (!legendDir[e.kind]) legendDir[e.kind] = e.direction; });
       [['DIRECT_CALL', '함수 호출'], ['HTTP_REQUEST', 'HTTP 요청'], ['EXTERNAL_REQUEST', '외부 API 요청'],
         ['DB_QUERY', 'SQL 요청'], ['DB_CONNECT', 'DB 연결'], ['CONDITIONAL', '조건부 분기'], ['ERROR', '오류 경로'],
         ['DATA_TRANSFER', '반환·데이터 전달'], ['RENDER', '상태·렌더링'], ['CALLBACK', '콜백']].forEach(function (x) {
         var sp = el('span', { 'data-legend': x[0] });
         var sw = sv('svg', { 'class': 'ax-sw-line', width: 26, height: 10, 'aria-hidden': 'true', focusable: 'false' });
         sw.appendChild(sv('path', { d: 'M1,5 H25', stroke: KIND_COLOR[x[0]], 'stroke-width': 2.4,
-          'stroke-dasharray': edgeDash(x[0], 'CALL'), 'marker-end': 'url(#ax-lg-head)' }));
+          'stroke-dasharray': edgeDash(x[0], legendDir[x[0]] || 'CALL'), 'marker-end': 'url(#ax-lg-head)' }));
         sp.appendChild(sw); sp.appendChild(document.createTextNode(x[1])); lg2.appendChild(sp);
       });
       var lgdefs = sv('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false', 'class': 'ax-sw-defs' });
@@ -917,6 +921,8 @@ body.ax-pseudo-full .ax-top { display: none; }
       lg2.appendChild(el('span', { id: 'ax-sel-legend' }, '· 주황 외곽선 = 선택·현재 단계 (유형 색 유지)'));
       lg2.appendChild(el('span', { id: 'ax-abbr-legend' }, '· 빈 화살촉 = 축약 연결선 (클릭 시 원본)'));
       lg2.appendChild(el('span', null, '· 회색 = 이 시나리오 미실행'));
+      lg2.appendChild(el('span', { id: 'ax-dash-legend' },
+        '· 실선 = 호출·요청, 균등 점선 = 반환·데이터 전달, 긴-짧은 점선 = 조건부, 긴 점선 = 오류, 촘촘한 점선 = 콜백·DB 연결'));
       pane.appendChild(lg2);
     }
     return pane;
@@ -1004,9 +1010,13 @@ body.ax-pseudo-full .ax-top { display: none; }
       if (e.direction === 'CALL' && b.order > a.order && b.depth > a.depth) return;   // takes the spine
       retCount[a.lane] = (retCount[a.lane] || 0) + 1;
     });
+    var retCh = {};
     LANES.forEach(function (l) {
-      var ch = Math.min(RET_CHANNELS, Math.ceil((retCount[l] || 0) / 3));
-      retMargin[l] = RET_MIN + Math.max(0, ch - 1) * RET_STEP + (ch ? RET_STEP : 0);
+      /* n return lines need at most n channels; reserving exactly that many keeps the outermost one
+         RET_MIN inside the lane instead of letting channel() hand out an x the strip never paid for */
+      var ch = Math.min(RET_CHANNELS, retCount[l] || 0);
+      retCh[l] = Math.max(1, ch);
+      retMargin[l] = RET_MIN + ch * RET_STEP;
     });
     var lay = laneLayout(nodes, retMargin), FLOW_W = lay.total;
     var stages = stageList(), box = {}, bands = [];
@@ -1112,7 +1122,7 @@ body.ax-pseudo-full .ax-top { display: none; }
     Object.keys(spine).forEach(function (src) {
       var sp = spine[src];
       var base = Math.max(sp.ax + 6, sp.left - 12);
-      var ch = channel('call|' + sp.lane + '|' + Math.round(base), 3, sp.y0, sp.y1);
+      var ch = channel('call|' + sp.lane, 4, sp.y0, sp.y1);
       /* when moving left would run into the caller's own box, step right instead: two spines must
          never share an x, whatever the indentation of the chapter's data */
       sp.x = base - ch * 7 >= sp.ax + 6 ? base - ch * 7 : sp.ax + 6 + ch * 4;
@@ -1152,7 +1162,7 @@ body.ax-pseudo-full .ax-top { display: none; }
       } else {
         /* returns and back-references use the reserved strip on the right of the lane, spaced far
            enough apart to stay separate lines rather than a smear */
-        var lane2 = a.lane, r = channel('ret|' + lane2, RET_CHANNELS, a.cy + 5, b.cy - 5);
+        var lane2 = a.lane, r = channel('ret|' + lane2, retCh[lane2], a.cy + 5, b.cy - 5);
         var rx = lay.X[lane2] + lay.W[lane2] - retMargin[lane2] + RET_STEP + r * RET_STEP;
         var ax = a.x + a.w, bx = b.x + b.w, ry = b.cy - 5 + fan(e, b);
         d = 'M' + ax + ',' + (a.cy + 5) + ' H' + rx + ' V' + ry + ' H' + bx; pos = [rx, (a.cy + ry) / 2];
@@ -2207,12 +2217,12 @@ body.ax-pseudo-full .ax-top { display: none; }
     if (side === 'left') { applyEdgeScale(svg, z.scale); updateMinimapView(); }
   }
   function zoom(side, f, cx, cy) {
-    var z = ui[side], vp = z.vp, old = z.scale, ns = Math.max(0.2, Math.min(4, old * f));
+    var z = ui[side], vp = z.vp, old = z.scale, ns = Math.max(ZMIN, Math.min(ZMAX, old * f));
     cx = cx === undefined ? vp.clientWidth / 2 : cx; cy = cy === undefined ? vp.clientHeight / 2 : cy;
     var px = (vp.scrollLeft + cx) / old, py = (vp.scrollTop + cy) / old;
     z.scale = ns; applyScale(side); vp.scrollLeft = px * ns - cx; vp.scrollTop = py * ns - cy;
   }
-  function fitPane(side) { var z = ui[side]; if (!z.svg) return; var vp = z.vp; z.scale = 0.1; applyScale(side); /* measure without scrollbars */ z.scale = Math.max(0.1, Math.min((vp.clientWidth - 4) / z.svg.dataset.baseW, (vp.clientHeight - 4) / z.svg.dataset.baseH)); applyScale(side); vp.scrollLeft = 0; vp.scrollTop = 0; }
+  function fitPane(side) { var z = ui[side]; if (!z.svg) return; var vp = z.vp; z.scale = 0.1; applyScale(side); /* measure without scrollbars */ z.scale = Math.max(ZMIN, Math.min(ZMAX, (vp.clientWidth - 4) / z.svg.dataset.baseW, (vp.clientHeight - 4) / z.svg.dataset.baseH)); applyScale(side); vp.scrollLeft = 0; vp.scrollTop = 0; }
   function fitWidth(side) { var z = ui[side]; if (!z.svg) return; z.scale = Math.max(0.45, Math.min(1.25, (z.vp.clientWidth - 4) / z.svg.dataset.baseW)); applyScale(side); z.vp.scrollLeft = 0; }
   function setupPan(side) {
     var vp = ui[side].vp, on = false, sx, sy, sl, st, moved;

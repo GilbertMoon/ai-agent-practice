@@ -75,7 +75,7 @@ def painted_stroke_px(pg):
                 if (flat && start === null) start = prev;
                 if ((!flat || t > 0.999) && start !== null) {
                     runs.push({p: p, lo: Math.min(start.x, prev.x), hi: Math.max(start.x, prev.x),
-                               y: prev.y, len: Math.abs(prev.x - start.x)});
+                               y: prev.y, len: Math.abs(prev.x - start.x), atEnd: t > 0.999});
                     start = null;
                 }
                 prev = a;
@@ -95,9 +95,11 @@ def painted_stroke_px(pg):
             if (!(y > r.top + 10 && y < r.bottom - 10)) continue;
             const keep = (x) => x > r.left + 12 && x < r.right - 12
                 && !bx.some(b => x > b.l && x < b.r && y > b.t && y < b.b);
-            // stay 12px clear of both ends: an arrowhead is up to 12px of extra ink
+            // an arrowhead adds up to 12px of ink, but only where the path itself ends;
+            // a run in the middle of a path needs clearing only of the corner it turns
+            const inset = run.atEnd ? 12 : 5;
             let a2 = null, b2 = null;
-            for (let x = lo + 12; x <= hi - 12; x += 2) {
+            for (let x = lo + inset; x <= hi - inset; x += 2) {
                 if (keep(x)) { if (a2 === null) a2 = x; b2 = x; }
                 else if (b2 !== null && b2 - a2 >= 6) break;
                 else { a2 = null; b2 = null; }
@@ -159,10 +161,12 @@ def metrics(pg):
         const z = parseFloat(document.getElementById('ax-left-zoom').textContent) / 100;
         const L = document.querySelector('.ax-edge:not(.ax-inactive) .ax-edge-line');
         const m = document.getElementById('ax-l-arrow'), ml = document.getElementById('ax-l-arrow-lg');
-        return { zoom: z,
-          line: parseFloat(getComputedStyle(L).strokeWidth),
+        const lw = parseFloat(getComputedStyle(L).strokeWidth);
+        const head = mk => +mk.getAttribute('markerWidth')
+            * (mk.getAttribute('markerUnits') === 'userSpaceOnUse' ? 1 : lw) * z;
+        return { zoom: z, line: lw,
           hit: parseFloat(getComputedStyle(document.querySelector('.ax-edge-hit')).strokeWidth),
-          arrow: +m.getAttribute('markerWidth') * z, arrowLg: +ml.getAttribute('markerWidth') * z }; }""")
+          arrow: head(m), arrowLg: head(ml) }; }""")
 
 
 # ---------------------------------------------------------------- EDGE-01
@@ -200,13 +204,17 @@ def test_edge01b_legend_matches_the_lines_it_explains(make_page, server):
     assert len(legend) >= 8
     for item in legend:
         assert item["stroke"] == PALETTE[item["kind"]], item
-        drawn = pg.evaluate("""k => { const g = document.querySelector(
-            '.ax-edges > .ax-edge[data-kind="' + k + '"]:not(.ax-inactive) .ax-edge-line');
-            return g ? {stroke: getComputedStyle(g).stroke, dash: getComputedStyle(g).strokeDasharray} : null; }""",
+        # A dash can depend on the direction as well as the kind, and a kind may be drawn in
+        # both directions, so collect what every edge of that kind actually draws. The swatch shows
+        # one of them; what it must never show is a pattern no edge of that kind uses. Chapter 02
+        # has no kind drawn in only the RETURN direction, so this guard is for the chapters whose
+        # data will differ.
+        drawn = pg.evaluate("""k => [...document.querySelectorAll(
+            '.ax-edges > .ax-edge[data-kind="' + k + '"]:not(.ax-inactive) .ax-edge-line')]
+            .map(g => getComputedStyle(g).stroke + ' | ' + getComputedStyle(g).strokeDasharray)""",
             item["kind"])
         if drawn:
-            assert drawn["stroke"] == item["stroke"], item      # an unexecuted edge is greyed on purpose
-            assert drawn["dash"] == item["dash"], (item, drawn)  # the swatch must draw the same pattern
+            assert item["stroke"] + " | " + item["dash"] in drawn, (item, sorted(set(drawn)))
     assert pg.locator("#ax-sel-legend").count() == 1          # the selection cue is explained too
     clean(w)
 
@@ -225,16 +233,35 @@ def test_edge02_arrowheads_are_large_enough_and_point_the_right_way(make_page, s
     heads = pg.evaluate("""() => [...document.querySelectorAll('.ax-edges > .ax-edge:not(.ax-inactive) .ax-edge-line')]
         .map(p => getComputedStyle(p).markerEnd)""")
     assert heads and all(h.startswith("url(") for h in heads), heads[:3]
-    # the head lands on the target node's border, never inside it
+    # The head lands on the target node's border, never inside it. What matters is where the
+    # arrow's *tip* is drawn, not where the path stops: the marker's refX decides how far past the
+    # path end the glyph reaches, so a refX change can bury a whole head inside the box while the
+    # endpoint stays innocently on the border.
     inside = pg.evaluate("""() => { let bad = [];
+        const boxes = [...document.querySelectorAll('.ax-node .ax-node-box')].map(r => ({
+          x: +r.getAttribute('x'), y: +r.getAttribute('y'),
+          w: +r.getAttribute('width'), h: +r.getAttribute('height')}));
         document.querySelectorAll('.ax-edges > .ax-edge:not(.ax-inactive) .ax-edge-line').forEach(p => {
-          const end = p.getPointAtLength(p.getTotalLength());
-          document.querySelectorAll('.ax-node .ax-node-box').forEach(r => {
-            const x = +r.getAttribute('x'), y = +r.getAttribute('y'),
-                  bw = +r.getAttribute('width'), bh = +r.getAttribute('height');
-            if (end.x > x + 2 && end.x < x + bw - 2 && end.y > y + 2 && end.y < y + bh - 2)
-              bad.push(p.parentNode.dataset.edgeId); }); });
-        return bad; }""")
+          const L = p.getTotalLength(), end = p.getPointAtLength(L);
+          const ref = p.getPointAtLength(Math.max(0, L - 3));
+          const len = Math.hypot(end.x - ref.x, end.y - ref.y) || 1;
+          const ux = (end.x - ref.x) / len, uy = (end.y - ref.y) / len;
+          const u = (getComputedStyle(p).markerEnd || '').match(/#([^)"']+)/);
+          const mk = u && document.getElementById(u[1]);
+          if (!mk) { bad.push(p.parentNode.dataset.edgeId + ':no-marker'); return; }
+          const vb = (mk.getAttribute('viewBox') || '0 0 10 10').trim().split(/[ ,]+/).map(Number);
+          const span = (vb[2] - vb[0]) || 10;
+          const unit = mk.getAttribute('markerUnits') === 'userSpaceOnUse'
+            ? 1 : parseFloat(getComputedStyle(p).strokeWidth);
+          // every glyph here puts its tip at the right edge of the viewBox
+          const reach = (span - +mk.getAttribute('refX'))
+            * (+mk.getAttribute('markerWidth') / span) * unit;
+          const tip = {x: end.x + ux * reach, y: end.y + uy * reach};
+          boxes.forEach(b => {
+            [end, tip].forEach(pt => {
+              if (pt.x > b.x + 2 && pt.x < b.x + b.w - 2 && pt.y > b.y + 2 && pt.y < b.y + b.h - 2)
+                bad.push(p.parentNode.dataset.edgeId); }); }); });
+        return [...new Set(bad)]; }""")
     assert inside == [], inside
     # the head points the way the path runs: the last segment's direction decides it
     wrong = pg.evaluate("""() => { let bad = [];
@@ -378,6 +405,8 @@ def test_edge06_lines_stay_readable_through_zoom_and_pan(make_page, server, leve
     assert stroke_scaling(pg) == ALL_NON_SCALING, stroke_scaling(pg)
     assert seen[0]["zoom"] < seen[1]["zoom"], seen
     for m in seen:
+        # these pin the *specified* widths, i.e. the constants in the stylesheet; whether that
+        # width survives to the screen is what the pixel and vectorEffect checks above decide
         assert 1.8 <= m["line"] <= 2.6, m
         assert 11.5 <= m["hit"] <= 16.5, m
         # the head shrinks with the boxes once the diagram is tiny, but never vanishes
@@ -395,6 +424,17 @@ def test_edge07_fit_to_screen_keeps_heads_and_lines(make_page, server):
     assert stroke_scaling(pg) == ALL_NON_SCALING, stroke_scaling(pg)
     painted = painted_stroke_px(pg)
     assert painted and 1.5 <= painted <= 5, (painted, m)
+    # On this screen the whole diagram already fits, so fitting it *enlarges* it, and a stroke that
+    # scaled with the diagram would look identical here. Scaling up is the direction that tells the
+    # two apart, so measure the ink again after zooming in.
+    for _ in range(10):
+        pg.click("#ax-left-zin")
+    pg.wait_for_timeout(300)
+    assert metrics(pg)["zoom"] > m["zoom"] * 1.5, (m, metrics(pg))
+    zoomed = painted_stroke_px(pg)
+    assert zoomed and zoomed <= painted + 2, (painted, zoomed, metrics(pg))
+    assert stroke_scaling(pg) == ALL_NON_SCALING, stroke_scaling(pg)
+    pg.click("#ax-left-fit"); pg.wait_for_timeout(300)
     assert pg.evaluate("""() => { const v = document.getElementById('ax-left-vp');
         return v.scrollWidth <= v.clientWidth + 1 && v.scrollHeight <= v.clientHeight + 2; }""")
     assert pg.evaluate("() => document.querySelectorAll('.ax-edge:not(.ax-inactive)').length") > 0
@@ -483,6 +523,11 @@ def test_edge11_click_target_is_generous_and_does_not_steal_node_clicks(make_pag
         return {x: pt.x * m.a + m.e, y: pt.y * m.d + m.f}; }""")
     pg.mouse.move(p["x"], p["y"]); pg.wait_for_timeout(250)
     assert pg.locator("#ax-tip").is_visible()
+    # and it is generous in use, not only in the stylesheet: 5px off the line is outside the ~2px
+    # of ink but inside the hit band, and must still report the edge
+    pg.mouse.move(4, 4); pg.wait_for_timeout(120)
+    pg.mouse.move(p["x"], p["y"] + 5); pg.wait_for_timeout(250)
+    assert pg.locator("#ax-tip").is_visible(), "the click target is only as wide as the ink"
     clean(w)
 
 
@@ -498,13 +543,62 @@ def test_edge12_the_current_step_is_unmistakable(make_page, server):
         const d = AX.view().edge[g.dataset.edgeId];
         return { w: parseFloat(getComputedStyle(g.querySelector('.ax-edge-line')).strokeWidth),
                  halo: parseFloat(getComputedStyle(g.querySelector('.ax-edge-halo')).opacity),
+                 stroke: getComputedStyle(g.querySelector('.ax-edge-line')).stroke,
+                 kind: g.dataset.kind,
                  from: d.from, to: d.to,
                  fromLit: !!document.querySelector('[data-node-id="' + d.from + '"].ax-step'),
                  toLit: !!document.querySelector('[data-node-id="' + d.to + '"].ax-step'),
                  block: document.querySelectorAll('.ax-block.ax-step').length }; }""")
     assert r["w"] > base and r["halo"] > 0.3, r
+    # the orange is an outline laid over the line, not a repaint of it: the kind colour has to
+    # survive, or a student can no longer tell an external call from a DB query while it runs
+    assert r["stroke"] == PALETTE[r["kind"]], r
     assert r["fromLit"] and r["toLit"], r                       # source and destination both shown
     assert r["block"] >= 1, r                                   # and the lecture block it belongs to
+    clean(w)
+
+
+def test_edge12b_the_raised_copy_is_paint_only(make_page, server):
+    """EDGE-12b: an emphasised line is lifted above the others by painting it again in a decorative
+    layer. The copy has to be indistinguishable to the eye and invisible to everything else - it
+    must not be focusable, must not answer `.ax-edge` or `[data-edge-id]` queries, and must not
+    take clicks, or every emphasis would double the tab stops and the screen-reader output."""
+    w = make_page()
+    pg = w.open(url(server, "#pipeline=query&mode=live&scenario=normal&level=2"))
+    tabs_before = pg.evaluate("() => document.querySelectorAll('[tabindex]').length")
+    eid = pg.evaluate("() => document.querySelector('.ax-edges > .ax-edge').dataset.edgeId")
+    pg.click(f'[data-edge-id="{eid}"]')
+    pg.mouse.move(4, 4)        # off the line: :hover outranks the selected rule and would mask it
+    pg.wait_for_timeout(300)
+    r = pg.evaluate("""() => {
+        const top = document.querySelector('.ax-edges-top');
+        const kids = [...top.children];
+        const wide = e => e ? parseFloat(getComputedStyle(e).strokeWidth) : null;
+        return {
+          painted: kids.length,
+          allGhosts: kids.every(g => g.matches('.ax-ghost:not(.ax-edge)')),
+          layerHidden: top.getAttribute('aria-hidden'),
+          pointerEvents: getComputedStyle(top).pointerEvents,
+          focusable: top.querySelectorAll('[tabindex], [role], a, button').length,
+          identified: top.querySelectorAll('[data-edge-id], [data-kind], [id]').length,
+          hits: top.querySelectorAll('.ax-edge-hit').length,
+          axEdges: top.querySelectorAll('.ax-edge').length,
+          ghostLine: wide(top.querySelector('.ax-ghost.ax-hl .ax-edge-line')),
+          realLine: wide(document.querySelector('.ax-edges > .ax-edge.ax-hl .ax-edge-line')),
+          ghostHalo: wide(top.querySelector('.ax-ghost.ax-hl .ax-edge-halo')),
+          realHalo: wide(document.querySelector('.ax-edges > .ax-edge.ax-hl .ax-edge-halo')),
+        }; }""")
+    assert r["painted"] > 0, r                          # it really is painting something
+    assert r["allGhosts"], r
+    assert r["layerHidden"] == "true" and r["pointerEvents"] == "none", r
+    assert r["focusable"] == 0 and r["identified"] == 0 and r["hits"] == 0 and r["axEdges"] == 0, r
+    # the copy exists to lift the emphasis above crossing lines, so it must be drawn at the
+    # emphasised width - at base width the outer edge of the emphasis stays buried
+    assert r["ghostLine"] == r["realLine"], r
+    assert r["ghostHalo"] == r["realHalo"], r
+    # and the page gained no new tab stops from the emphasis
+    assert pg.evaluate("() => document.querySelectorAll('[tabindex]').length") == tabs_before
+    assert pg.evaluate(f'() => document.querySelectorAll(\'[data-edge-id="{eid}"]\').length') == 1
     clean(w)
 
 

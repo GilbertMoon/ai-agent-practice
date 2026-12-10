@@ -198,8 +198,7 @@ body.ax-pseudo-full .ax-top { display: none; }
 .ax-hl > .ax-edge-label, .ax-step > .ax-edge-label { font-weight: 700; }
 .ax-flow-svg.ax-no-labels .ax-edge-label, .ax-flow-svg.ax-no-labels .ax-abbr-dot { display: none; }
 .ax-edges-top, .ax-ghost { pointer-events: none; }
-.ax-ghost .ax-edge-line { fill: none; stroke-width: calc(var(--ax-e-base) * var(--ax-ew));
-  stroke-linejoin: round; vector-effect: non-scaling-stroke; }  /* painted copy of the emphasised edges; the real ones keep focus */
+.ax-ghost .ax-edge-line { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }  /* painted copy of the emphasised edges; the real ones keep focus */
 .ax-steps { pointer-events: none; }   /* decorative status layer: must not block edge hover/click */
 .ax-edge-step circle { fill: #fff; stroke: #4a5868; } .ax-edge-step text { font-size: 9.5px; fill: #142b43; text-anchor: middle; pointer-events: none; }
 /* shape, not only colour: call = solid, return = even dash, conditional = long-short, error = long */
