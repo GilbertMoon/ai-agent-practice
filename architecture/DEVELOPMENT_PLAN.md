@@ -1,11 +1,21 @@
 # Advanced RAG Architecture Explorer — 전체 개발 계획
 
-- 문서 버전: v1.1 (계획 개정)
-- 이전 버전: v1.0 (2026-12-10, 최초 계획)
+- 문서 버전: v1.2 (계획 확정)
+- 이전 버전: v1.1 (2026-12-10, 검토 의견 R01~R11 반영), v1.0 (2026-12-10, 최초 계획)
 - 개정일: 2026-12-10 (KST)
 - 배포 대상: GilbertMoon/ai-agent-practice (Public)
 - 최초 공개 목표: Chapter 02
 - 상태: PLAN — 구현·검증·Pages 배포 완료를 의미하지 않는다. 이 문서는 STEP 00 산출물이다.
+
+### 개정 요약 (v1.1 → v1.2)
+
+v1.1 전체를 유지하고 검토 의견 M01~M05만 반영했다(§21.2).
+
+- M01 Explorer 기준 코드 확정 조건과 실제 RAG 운영 검증 조건 분리 (§3.4)
+- M02 공개 완료 코드 게시·Public Commit 고정을 STEP 07의 선행 조건으로 변경 (§4.3, §18)
+- M03 Building Block 학습·구현·실행 상태 분리 (§6.2, §9.3)
+- M04 DB·외부 서비스 Edge Kind 추가, 외부 호출 집계 세분화 (§9.5)
+- M05 Chapter 02 최초 릴리스의 비교 화면 처리 (§7.2 UI-15)
 
 ### 개정 요약 (v1.0 → v1.1)
 
@@ -82,7 +92,20 @@ Private 기록을 읽기 전용으로 확인한 결과를 공개 가능한 수�
 | S7 | 독립 검수에서 수정 요구가 나왔다. 수정 보고는 있으나 재검수는 실시하지 않았다 → NOT_RUN(재검수) |
 | S8 | NOT_APPROVED — 기록 없음 |
 
-판정: Chapter 02 실제 데이터 공개는 HOLD다. STEP 01(§18)은 S1~S8을 확정하는 단계이며, 공통 UI 엔진은 합성 데이터로 개발을 계획한다.
+### 3.4 Explorer 기준 코드 확정과 실제 RAG 운영 검증의 분리 (M01)
+
+Explorer는 실제 외부 API를 호출하는 RAG 서비스가 아니라 코드 기반 정적 시각화 도구다. 따라서 두 판정을 분리한다.
+
+| 구분 | 조건 | 해당 축 |
+|---|---|---|
+| Explorer 기준 코드 확정 | 고정 기준 소스, 실제 함수 매핑 일치, 로컬 자동 테스트 PASS, 로컬 MOCK/FIXTURE 브라우저 검증, 독립 코드 검수, 교수자 기준 코드 승인 | S1(고정 소스), S2, S3, S4(MOCK/FIXTURE), S7, S8 |
+| 실제 RAG 운영 검증 | 원격 CI, 수정된 클라우드 배포 검증, LIVE 외부 서비스 검증, 운영 보안 및 비용 통제 | S5, S6, S4(LIVE) |
+
+- Explorer 기준에서 S1은 "Explorer가 고정하는 기준 Commit"이 정해지면 충족한다. Private 기준 브랜치 병합 여부는 운영 판정에서 별도로 기록한다.
+- 원격 CI와 수정 후 클라우드 LIVE 검증이 미완료이면 HOLD 또는 NOT_VERIFIED로 유지한다. 해당 상태를 숨기거나 PASS로 바꾸지 않는다. Explorer 화면과 공개 데이터의 검증 범위 표시에도 그대로 노출한다.
+- 교수자가 교육용 공개를 별도로 승인한 경우, 정적 Explorer 공개는 실제 RAG 운영 승인과 분리할 수 있다. 이 경우에도 LIVE 경로는 "운영 검증 미완료" 표시와 함께 설명용으로만 표시한다.
+
+판정: Chapter 02 실제 데이터 공개는 HOLD다(v1.1 기준). §3.4의 Explorer 기준 조건이 충족되고 교수자 교육용 공개 승인이 있으면 해제한다. STEP 01(§18)은 S1~S8을 확정하는 단계이며, 공통 UI 엔진은 합성 데이터로 개발을 계획한다.
 
 ## 4. 공개용 완료 코드 정책
 
@@ -118,6 +141,8 @@ completed-examples/advanced-rag/chapter03/   # 이후 동일 구조 (03~10)
 | P4 공개본 재검증 | 테스트, 함수 위치·행 범위, 실행 경로 대조, 비밀 검사 | Private 기록 |
 | P5 Public 게시 | 별도 PR로 `completed-examples/...` 추가(승인 후) | Public |
 | P6 링크 고정 | Public 병합 Commit SHA와 행 범위를 공개 데이터에 기록, 링크 검증 | Public |
+
+게시 순서(M02): ① Private 기준 코드 확정 → ② 공개 허용 목록 작성 및 승인 → ③ 공개 교육용 코드 생성 → ④ 공개본 재검증 → ⑤ Public 게시 및 Commit SHA 확정 → ⑥ Explorer 실제 소스 링크 연결. ⑤는 STEP 07(실제 데이터 통합)의 선행 조건이다. 공개 소스 승인 전에는 Private 코드를 Public 저장소의 어떤 브랜치에도 올리지 않는다. ⑤가 완료되지 않은 상태에서 Explorer를 공개해야 하면 모든 symbol을 `NOT_PUBLIC`으로 두고 소스 링크를 만들지 않는다.
 
 ### 4.4 링크 정책
 
@@ -165,7 +190,8 @@ completed-examples/advanced-rag/chapter03/   # 이후 동일 구조 (03~10)
 - 기존 그림의 디자인, 좌표, 배치, 색상 체계를 유지한다. 임의 신규 배치로 대체하지 않는다.
 - Building Block별로 안정적인 논리 ID를 부여한다(예: `bb.service.react-vercel`, `bb.service.fastapi`, `bb.service.llm-api`, `bb.service.agentops`, `bb.engine.langchain`, `bb.engine.retriever`, `bb.engine.advanced-rag`, `bb.engine.langgraph`, `bb.engine.checkpoint`, `bb.engine.agent`, `bb.engine.harness`, `bb.engine.multi-agent-mcp`, `bb.data.pdf-embedding`, `bb.data.supabase-pgvector`, `bb.data.langsmith`, `bb.data.github-ci`). 최종 목록은 STEP 02에서 확정한다.
 - 블록의 사각형·제목·부제·아이콘 등 관련 요소를 하나의 `g` 그룹으로 묶는다.
-- 같은 기술은 Chapter가 달라도 같은 논리 ID를 사용한다. Chapter별 차이는 상태 값(이전/오늘/후속)으로만 표현한다.
+- 같은 기술은 Chapter가 달라도 같은 논리 ID를 사용한다. Chapter별 차이는 상태 값으로만 표현한다.
+- 상태 분리(M03): 학습 상태(`PREVIOUS` / `CURRENT` / `FUTURE`), 구현 상태(`IMPLEMENTED` / `PARTIAL` / `NOT_IMPLEMENTED`), 실행 상태(`ACTIVE` / `INACTIVE` / `CONDITIONAL`, 선택한 파이프라인·모드·시나리오 기준)를 독립적으로 관리한다. 기존 SVG의 색상은 학습 범위만 나타낸다. 학습 색상을 구현 완료나 현재 실행 상태로 해석하지 않으며, 구현·실행 상태는 색상이 아닌 별도 배지·테두리·텍스트로 표시한다.
 - DOM ID 충돌 방지: 논리 ID는 `data-block-id` 속성으로 두고, DOM `id`가 필요하면 인스턴스 접두사를 붙인다(예: `ch02-r1--bb-engine-langchain`). 한 문서에 SVG가 여러 개 있어도(웹 버전 비교 화면, standalone) 중복이 없어야 한다. `<defs>`의 그라디언트·마커 ID에도 같은 접두사를 붙인다.
 - 개별 Building Block은 클릭과 키보드로 선택할 수 있어야 한다(`tabindex="0"`, `role="button"`, `aria-label`, Enter/Space).
 - 함수와 Building Block은 N:M으로 매핑한다(§9).
@@ -227,7 +253,7 @@ completed-examples/advanced-rag/chapter03/   # 이후 동일 구조 (03~10)
 | UI-12 | 학습 요소 강조 | 이전/신규/후속 상태와 선택 상태 독립. LangSmith 등 선택 관측을 주 경로와 구분 | 1 |
 | UI-13 | 소스 링크 | 승인된 공개 소스의 고정 commit 및 실제 행 범위로 이동. 미공개/라이브러리/외부 서비스는 상태 또는 공식 공개 문서 표시 | 1 |
 | UI-14 | 접근성 | 키보드 탐색, 포커스 표시, 텍스트 대체, reduced-motion, 대비 기준(§13) | 1 |
-| UI-15 | Chapter 간 비교 | 이전 릴리스 대비 추가·변경·제거 요소 표시(`public_change_summary.json`) | 2 |
+| UI-15 | Chapter 간 비교 | 이전 릴리스 대비 추가·변경·제거 요소 표시(`public_change_summary.json`). 비교 엔진은 합성 데이터로 검증한다. Chapter 02는 최초 공개 Chapter이므로 실제 화면에는 "최초 릴리스 — 비교 대상 없음"을 표시한다. Chapter 01 전체 구현을 Chapter 02 공개의 선행 조건으로 요구하지 않는다(M05) | 2 |
 | UI-16 | Deep Link | §8의 해시 규칙으로 파이프라인·모드·시나리오·선택 요소 복원 | 1 |
 
 하나의 함수가 여러 Building Block에 해당할 수 있고 하나의 블록이 여러 함수에 연결될 수 있다. 관계는 N:M으로 관리한다. 외부 서비스는 서버 내부 함수처럼 그리지 않으며 Vercel은 호스팅 영역이지 순차 실행 단계가 아니다. 에러 연결선은 정상 경로와 구별한다.
@@ -324,7 +350,7 @@ Chapter는 경로(웹) 또는 독립 HTML 파일(standalone)로 구분하고, �
 | Release | `schema_version`, `chapter_id`, `release_id`, `release_status`, `public_source`(`repo`, `commit`(40자 hex), `base_path`) 또는 null, `public_lecture_ref`(string 또는 null), `verification_scope`(배열), `notes` | release_status: `DRAFT` / `APPROVED` / `PUBLISHED` / `SUPERSEDED`. `public_source.repo`는 Public 저장소만 허용(enum) |
 | Function Map (symbol) | `symbol_id`, `name`, `kind`(Node Kind enum), `description`, `location`(`BROWSER` / `BACKEND` / `EXTERNAL` / `OFFLINE_SCRIPT`), `block_ids`(배열, 1개 이상), `lesson_ref`(배열), `source`(§4.4) | `block_ids` → Building Block ID. `source.url`은 `status=PUBLIC_VERIFIED`일 때만 허용 |
 | Execution Flow | `pipelines[]`(`pipeline_id`, `label`, `kind`: `MAIN` / `AUX`), `scenarios[]`(`scenario_id`, `pipeline_id`, `modes[]`, `occurrence_ids[]`, `edge_ids[]`, `external_calls`), `occurrences[]`(`occurrence_id`, `symbol_id`, `order`, `condition`, `input_example`, `output_example`, `executed_in_modes[]`), `edges[]`(`edge_id`, `kind`, `from`, `to`, `direction`, `label`, `condition`, `data`) | `symbol_id` → Function Map. `from`/`to` → occurrence ID. `direction`: `CALL` / `RETURN` |
-| Building Block | `block_id`, `label`, `tier`(`SERVICE` / `ENGINE` / `DATA_OPS`), `chapter_state`(`PREVIOUS` / `CURRENT` / `FUTURE`), `svg_source`(`path`, `sha256`), `svg_anchor`(원본 좌표 식별 규칙) | `block_id` 형식 `^bb\.[a-z-]+\.[a-z0-9-]+$` |
+| Building Block | `block_id`, `label`, `tier`(`SERVICE` / `ENGINE` / `DATA_OPS`), `learning_state`(`PREVIOUS` / `CURRENT` / `FUTURE`), `implementation_state`(`IMPLEMENTED` / `PARTIAL` / `NOT_IMPLEMENTED`), `execution_state`(시나리오별: `ACTIVE` / `INACTIVE` / `CONDITIONAL`, Execution Flow에서 계산 가능하면 계산값 사용), `svg_source`(`path`, `sha256`), `svg_anchor`(원본 좌표 식별 규칙) | `block_id` 형식 `^bb\.[a-z-]+\.[a-z0-9-]+$` |
 | Change Summary | `previous_release`(string 또는 null), `added[]`, `changed[]`, `removed[]`, `unchanged_count`, `id_aliases`(객체: 이전 ID → 새 ID), `evidence_status` | ID는 각 파일의 ID와 대조 |
 
 모든 ID는 파일 안에서 유일하고 안정적이어야 한다. 허용 문자: 소문자, 숫자, `.`, `-`.
@@ -353,8 +379,13 @@ Chapter는 경로(웹) 또는 독립 HTML 파일(standalone)로 구분하고, �
 | Kind | 의미 | direction |
 |---|---|---|
 | DIRECT_CALL | 같은 프로세스 안의 함수 호출 | CALL |
-| HTTP_REQUEST | 네트워크 요청(브라우저→백엔드, 백엔드→외부 서비스) | CALL |
-| HTTP_RESPONSE | 네트워크 응답(정상) | RETURN |
+| HTTP_REQUEST | 브라우저→백엔드 HTTP 요청 | CALL |
+| HTTP_RESPONSE | 백엔드→브라우저 HTTP 응답(오류 상태 코드 응답은 ERROR) | RETURN |
+| EXTERNAL_REQUEST | 백엔드→외부 API 요청(Embedding API, Chat API 등) | CALL |
+| EXTERNAL_RESPONSE | 외부 API 응답 | RETURN |
+| DB_CONNECT | DB 연결 수립(PostgreSQL 프로토콜) | CALL |
+| DB_QUERY | SQL 요청(신원 확인, 벡터 검색 등) | CALL |
+| DB_RESPONSE | SQL 결과 반환 | RETURN |
 | DATA_TRANSFER | 정상 반환값·데이터 전달 | RETURN 또는 CALL |
 | CALLBACK | 등록된 콜백의 호출 | CALL |
 | CONDITIONAL | 조건부 분기(`condition` 필수) | CALL |
@@ -362,7 +393,8 @@ Chapter는 경로(웹) 또는 독립 HTML 파일(standalone)로 구분하고, �
 | STATE_UPDATE | 상태 변경(React state 등) | CALL |
 | RENDER | 상태 변경에 따른 렌더링 | CALL |
 
-- 외부 호출(`HTTP_REQUEST` → EXTERNAL_SERVICE), 정상 반환(`HTTP_RESPONSE`/`DATA_TRANSFER`), 조건부 분기(`CONDITIONAL`), 오류 반환(`ERROR`)을 Kind로 구별한다.
+- 외부 호출(`EXTERNAL_REQUEST`·`DB_CONNECT`·`DB_QUERY` → EXTERNAL_SERVICE), 정상 반환(`HTTP_RESPONSE`/`EXTERNAL_RESPONSE`/`DB_RESPONSE`/`DATA_TRANSFER`), 조건부 분기(`CONDITIONAL`), 오류 반환(`ERROR`)을 Kind로 구별한다(M04).
+- PostgreSQL 통신을 HTTP 통신으로 표현하지 않는다. 시나리오의 `external_calls`는 `db_connect`, `db_query`, `embedding_api`, `chat_api`, `trace_api` 등 유형별 횟수로 집계한다.
 - 한 symbol이 여러 번 실행되면 occurrence를 여러 개 만든다(예: 같은 DB 경계를 두 번 통과). `symbol_id`(`sym.<영역>.<이름>`)와 `occurrence_id`(`occ.<pipeline>.<scenario>.<순번>`)는 다른 네임스페이스를 사용한다.
 - 선형 목록의 단순 연결로 조건 분기를 왜곡하지 않는다. 실제 호출 순서와 객체 정의/생성, callback, 반환, 렌더링을 구별한다.
 
@@ -373,7 +405,7 @@ Chapter는 경로(웹) 또는 독립 HTML 파일(standalone)로 구분하고, �
 - 모든 Edge의 `from`/`to` → 같은 파이프라인의 occurrence 존재
 - 시나리오의 `occurrence_ids`·`edge_ids` → 존재, Edge의 양 끝이 해당 시나리오에 포함
 - 시나리오 `modes` ⊆ Chapter 지원 모드, `executed_in_modes`와 일치
-- `external_calls` 값과 시나리오 안의 EXTERNAL_SERVICE 대상 `HTTP_REQUEST` 수 일치
+- `external_calls`의 유형별 횟수와 시나리오 안의 `EXTERNAL_REQUEST`·`DB_CONNECT`·`DB_QUERY` Edge 수 일치
 - `id_aliases`의 대상 ID 존재, 순환 없음
 - 고아 symbol·block(어디에서도 참조되지 않음)은 경고로 보고하고 의도된 경우 근거를 기록
 - 모든 파일의 ID 유일성
@@ -717,7 +749,7 @@ STEP 00 이후 단계는 이번 작업에서 실행하지 않는다. STEP 05~06(
 | 04 기존 SVG 인터랙티브 구조 개선 | §6 | STEP 02, §6.3 방식 승인 | 원본 SVG | 논리 ID·g 그룹·생성 스크립트 | `build_block_svg.py`, 생성 SVG, 동일성 검사 | §6.4 비교, ID 중복 검사 | 시각 차이 기준 충족, ID 중복 0, 16개 블록 선택 가능 | 방식 미승인, 원본 변경 진행 중 | PASS | 개발 | 2~4일 |
 | 05 공통 UI 엔진 MVP 1 개발 | §12 MVP 1 | STEP 02(합성 데이터) | Schema, 합성 fixture | MVP 1 전체 | `shared/`, `index.html` | E2E-01~16, 21~24, A11Y-01 | 해당 테스트 전부 PASS | 테스트 NOT_RUN/FAIL | PASS | 개발 | 12~18일 |
 | 06 공통 UI 엔진 MVP 2 개발 | §12 MVP 2 | STEP 05 | 동일 | MVP 2 전체 | `shared/` 확장 | E2E-17~20 + MVP 1 회귀 | 전부 PASS | 동일 | PASS | 개발 | 7~10일 |
-| 07 Chapter 02 실제 데이터 통합 | 실제 데이터 | STEP 01 PASS, 03, 04, 06 | 공개 승인 데이터 | `chapter02/public_*.json` | Chapter 02 데이터 | 참조 무결성, 경로·분기 대조 | 매핑·경로·분기 대조 100%, 참조 오류 0 | STEP 01 HOLD | PASS | 개발·교수자 | 2~4일 |
+| 07 Chapter 02 실제 데이터 통합 | 실제 데이터 | STEP 01 PASS(§3.4 Explorer 기준), 공개 완료 코드 게시 및 Public Commit 확정(§4.3 ⑤, M02. 미게시 시 전 symbol NOT_PUBLIC), 03, 04, 06 | 공개 승인 데이터 | `chapter02/public_*.json` | Chapter 02 데이터 | 참조 무결성, 경로·분기 대조 | 매핑·경로·분기 대조 100%, 참조 오류 0 | STEP 01 HOLD | PASS | 개발·교수자 | 2~4일 |
 | 08 Standalone 생성 및 강의자료 연동 | §11, §15 | STEP 07 | 웹 버전 | `build_standalone.py`, 강의안·스크립트 링크(승인 후) | `standalone.html`, 강의자료 연동 PR(별도 승인) | STD-01~07, G01~G08 대응 | 전부 PASS | 강의자료 수정 미승인 시 연동 부분 HOLD | PASS | 개발·교수자 | 2~3일 |
 | 09 자동 테스트 및 브라우저 E2E | 전체 검증 | STEP 08 | 웹·standalone | §13 전체 | 테스트 결과(브라우저 버전 포함) | Playwright, 수동 접근성 | §13.1 전 기준 충족 | NOT_RUN 존재 | PASS | 개발 | 3~5일 |
 | 10 독립 검수 및 공개 보안 검증 | 독립 판정 | STEP 09 | 산출물 전체 | 독립 검수, §16 검사(Private 식별자 검사 포함) | 검수 보고(Private), 공개 보안 결과 | 독립 검수, 보안 검사 | 검수 승인, Private 정보 노출 0 | 지적 미해결 | 승인 | 검수·교수자 | TBD |
@@ -769,6 +801,16 @@ Gate 이름 규칙: STEP NN의 Gate는 `G-SNN`(예: G-S02)이다. 강의자료 �
 | R09 | 강의자료 연동 | 강의안·스크립트 연동 계획 없음 | 링크·Deep Link·시연 절차, 링크 방향 규칙, G01~G08 대응 | §15 | 내부 작성 가이드 원문 확인 후 G01~G08 대응 작성 | 강의자료 수정 승인(STEP 08) | ACCEPTED |
 | R10 | Git 및 PR 정보 노출 | 검사 대상이 파일 중심, 이력·PR·Actions 누락 | 검사 대상 확대, 패턴 + 허용 목록, Private 식별자 검사는 Private에서 실행 | §16 | 이번 Commit·PR 본문에 Private 식별자 없음 확인 | — | ACCEPTED |
 | R11 | URL 라우팅 | 해시 규칙·예외 처리·호환성 정의 없음 | 경로 + 공통 해시 규칙, 8개 상황 처리, alias 호환 | §8 | 요구 상황 8개 정의 확인, Pages 미설정 확인 | Pages 기본 경로, 이전 릴리스 보존 방식 | ACCEPTED |
+
+### 21.2 검토 의견 M01~M05 (v1.2)
+
+| ID | 주제 | 반영된 절 | 상태 |
+|---|---|---|---|
+| M01 | Explorer와 실제 RAG 운영 검증 분리 | §3.4 | ACCEPTED |
+| M02 | 공개 완료 코드 게시 순서, STEP 07 선행 조건 | §4.3, §18 STEP 07 | ACCEPTED |
+| M03 | Building Block 학습·구현·실행 상태 분리 | §6.2, §9.3 | ACCEPTED |
+| M04 | DB·외부 서비스 Edge Kind, 호출 집계 세분화 | §9.5, §9.6 | ACCEPTED |
+| M05 | Chapter 비교 최초 릴리스 처리 | §7.2 UI-15 | ACCEPTED |
 
 ## 22. 최종 산출물 및 완료 정의
 
