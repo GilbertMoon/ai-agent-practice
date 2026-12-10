@@ -4,11 +4,11 @@
  "release_id": "ch03-r1",
  "svg_source": {
   "path": "images/advanced-rag/chapter03/ch03_01_architecture.svg",
-  "sha256": "3900a5f15466787d01d9c4f131880ce5882bb73cbcd1369440c4f0652d617603"
+  "sha256": "1459d92c2d98eed7d4df3bb709cc8a3016b35febb95089e4ca00700a527dc844"
  },
  "generated_svg": {
   "path": "architecture/chapter03/figures/building_blocks.svg",
-  "sha256": "cf64a902b67efd8dc289386aaafae8d403f191b4b5c27979d3c5e77add8e9d57"
+  "sha256": "1b5bcc3c8a0a747da5dccf907db613b89cbdc9fc059d242d8b6e60a7b9c8b084"
  },
  "blocks": [
   {
@@ -205,7 +205,7 @@
    "tier": "ENGINE",
    "learning_state": "CURRENT",
    "implementation_state": "IMPLEMENTED",
-   "implementation_note": "검색 행 ↔ Document 변환과 Retriever 콜백 기록.",
+   "implementation_note": "BaseRetriever 구현. invoke() 안에서 검색 함수를 부르고 검색 행 ↔ Document 변환과 콜백을 기록한다.",
    "svg_anchor": {
     "x": 636,
     "y": 416,
@@ -218,11 +218,11 @@
   {
    "block_id": "bb.query.embedding-match",
    "label": "질문 Embedding + match_v2",
-   "sublabel": "Query 역할 · Top-4",
+   "sublabel": "invoke() 안에서 실행 · Top-4",
    "tier": "ENGINE",
    "learning_state": "CURRENT",
    "implementation_state": "IMPLEMENTED",
-   "implementation_note": "LIVE에서만 Query 역할 접속 → 질문 임베딩 → match_v2 Top-4 (유사도 임계값 없음).",
+   "implementation_note": "RowsRetriever.invoke() 안에서 실행된다. LIVE에서만 Query 역할 접속 → 질문 임베딩 → match_v2 Top-4 (유사도 임계값 없음).",
    "svg_anchor": {
     "x": 636,
     "y": 506,
@@ -256,7 +256,7 @@
    "tier": "ENGINE",
    "learning_state": "PREVIOUS",
    "implementation_state": "IMPLEMENTED",
-   "implementation_note": "Prompt → Chat Model → PydanticOutputParser (Ch02와 같은 체인).",
+   "implementation_note": "Prompt → Chat Model → PydanticOutputParser만 체인이다. Retriever·Context는 query()가, 출처 검증은 generate_answer()가 체인 실행 뒤에 체인 밖에서 호출한다.",
    "svg_anchor": {
     "x": 636,
     "y": 686,
@@ -269,11 +269,11 @@
   {
    "block_id": "bb.query.validate-sources",
    "label": "validate_sources",
-   "sublabel": "출처 검증",
+   "sublabel": "Context evidence 기준",
    "tier": "ENGINE",
    "learning_state": "PREVIOUS",
    "implementation_state": "IMPLEMENTED",
-   "implementation_note": "UNKNOWN_SOURCE · CITATION_CONTRACT 검사.",
+   "implementation_note": "모델에 전달한 Context evidence 기준으로 UNKNOWN_SOURCE · CITATION_CONTRACT를 검사한다. Context에서 빠진 후보 인용도 UNKNOWN_SOURCE.",
    "svg_anchor": {
     "x": 636,
     "y": 792,

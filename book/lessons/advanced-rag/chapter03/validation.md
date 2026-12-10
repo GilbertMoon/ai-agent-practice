@@ -25,10 +25,10 @@
 | S15 | VectorStoreRetriever 비교 | | | 0 · 0 | NOT_RUN |
 | S16 | Context 정책 비교 | | | 0 · 0 | NOT_RUN |
 | S17 | LCEL 답변과 인용 | | | 0 · 0 | NOT_RUN |
-| S18 | UNKNOWN_SOURCE·OUTPUT_INVALID | | | 0 · 0 | NOT_RUN |
+| S18 | UNKNOWN_SOURCE·OUTPUT_INVALID·Context 밖 후보 인용 | | | 0 · 0 | NOT_RUN |
 | S19 | 근거 부족 보류 | | | 0 · 0 | NOT_RUN |
 | S20 | 대표 사례·공통 평가 | | | 0 · 0 | NOT_RUN |
-| S21 | 자동 테스트 27·15·pytest | | | 0 · 0 | NOT_RUN |
+| S21 | 자동 테스트 31·15·pytest | | | 0 · 0 | NOT_RUN |
 | B3 | MOCK API 회귀 | | | MOCK · 0 | NOT_RUN |
 | B4 | 개인 DB 읽기 전용 확인 | | | DB 읽기 · 0 | NOT_RUN |
 | B5 | 개인 Preview MOCK 확인 | | | MOCK · 0 | NOT_RUN |

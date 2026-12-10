@@ -259,7 +259,7 @@
         "validate-sources",
         "parse-citations"
        ],
-       "description": "인용 ID가 이번 근거 안에 있는지(UNKNOWN_SOURCE)와 인용 계약(CITATION_CONTRACT)을 검사한다.",
+       "description": "인용 ID가 모델에 전달한 Context evidence 안에 있는지(UNKNOWN_SOURCE)와 인용 계약(CITATION_CONTRACT)을 검사한다.",
        "input": "RagAnswer, 근거",
        "output": "검증 결과 또는 보류",
        "condition": "구조화 출력 통과 후"

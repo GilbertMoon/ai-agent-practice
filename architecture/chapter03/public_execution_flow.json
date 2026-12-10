@@ -4647,8 +4647,8 @@
     "LIVE"
    ],
    "kind": "EXECUTION",
-   "label": "UNKNOWN_SOURCE (검색되지 않은 출처)",
-   "description": "모델이 이번 근거에 없는 ID를 인용하면 validate_sources()가 UNKNOWN_SOURCE로 거부하고 보류한다.",
+   "label": "UNKNOWN_SOURCE (Context evidence에 없는 출처)",
+   "description": "모델이 Context evidence에 없는 ID(검색되지 않았거나 Context 정책에서 빠진 후보)를 인용하면 validate_sources()가 UNKNOWN_SOURCE로 거부하고 보류한다.",
    "edge_ids": [
     "e-ask",
     "e-ask-call",
