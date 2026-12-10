@@ -169,11 +169,13 @@ def abstraction_errors(abst, flow, occ, edges, blocks, level_stats):
     return errs
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--chapter-dir", default=str(ARCH / "chapter02"))
-    a = ap.parse_args()
-    cdir = Path(a.chapter_dir)
+def published_dirs():
+    """Chapter directories listed as PUBLISHED in chapters.json (the default set when no --chapter-dir is given)."""
+    chapters = json.loads((ARCH / "chapters.json").read_text(encoding="utf-8"))["chapters"]
+    return [ARCH / c["route"].strip("/") for c in chapters if c["status"] == "PUBLISHED" and c.get("route")]
+
+
+def check_dir(cdir):
     abst = json.loads((cdir / "public_abstraction.json").read_text(encoding="utf-8"))
     flow = json.loads((cdir / "public_execution_flow.json").read_text(encoding="utf-8"))
     blocks = {b["block_id"]: b for b in json.loads((cdir / "public_building_blocks.json").read_text(encoding="utf-8"))["blocks"]}
@@ -181,9 +183,20 @@ def main():
     edges = {e["edge_id"]: e for e in flow["edges"]}
     stats = {}
     errs = abstraction_errors(abst, flow, occ, edges, blocks, stats)
-    print(json.dumps({"status": "PASS" if not errs else "FAIL", "errors": errs, "levels": stats},
-                     ensure_ascii=False, indent=1))
-    return 0 if not errs else 1
+    return {"status": "PASS" if not errs else "FAIL", "errors": errs, "levels": stats}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--chapter-dir", default=None, help="one chapter directory (default: every PUBLISHED chapter)")
+    a = ap.parse_args()
+    if a.chapter_dir:
+        res = check_dir(Path(a.chapter_dir))
+    else:
+        per = {d.name: check_dir(d) for d in published_dirs()}
+        res = {"status": "PASS" if all(r["status"] == "PASS" for r in per.values()) else "FAIL", "chapters": per}
+    print(json.dumps(res, ensure_ascii=False, indent=1))
+    return 0 if res["status"] == "PASS" else 1
 
 
 if __name__ == "__main__":

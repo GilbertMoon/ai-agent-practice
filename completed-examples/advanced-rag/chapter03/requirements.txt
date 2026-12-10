@@ -1,0 +1,4 @@
+# Chapter 03 student example: no new packages. Install the pinned lab environment from the repository root:
+#   python -m pip install -r book/lessons/advanced-rag/requirements-labs.txt
+# (langchain-core 1.9.0, langchain-text-splitters 1.2.0, pydantic 2.14.4, numpy 2.5.5)
+-r ../../../book/lessons/advanced-rag/requirements-labs.txt

@@ -1,0 +1,90 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch03",
+ "release_id": "ch03-r1",
+ "title": "Chapter 03 — Document · Splitter · Retriever (Indexing · Query)",
+ "release_status": "DRAFT",
+ "public_source": null,
+ "public_lecture_ref": "Chapter 03 강의안 — 전체 아키텍처 (Indexing과 Query 두 파이프라인)",
+ "verification": [
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "고정 기준 소스",
+   "status": "PASS",
+   "note": "교수자용 Private Reference의 고정 소스 Commit을 기준으로 매핑했다(식별자는 비공개 기록)."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "함수 매핑 일치",
+   "status": "PASS",
+   "note": "기준 함수 매핑 문서(비공개) 87개 항목을 실제 소스와 대조했다(자동 위치 검사 74개 PASS + 수동 검토). 공개 데이터는 이 중 실행 경로 항목을 심볼 97개로 정리했다. 보조 실습 경로·관리 스크립트·레거시 항목은 이번 공개 범위에서 제외했다."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "Reference 로컬 자동 테스트",
+   "status": "NOT_RUN",
+   "note": "이번 Explorer 작업에서 Private Reference 테스트를 다시 실행하지 않았다. 함수 설명의 검증 상태는 기존 기록을 따른다."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "교수자 기준 코드 승인",
+   "status": "HOLD",
+   "note": "Chapter 03 Explorer 공개 범위는 교수자 검토 전이다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "실제 PDF 적재 실행",
+   "status": "PASS",
+   "note": "실제 PDF 4개를 적재해 17청크를 저장했다(chunk 1000 / overlap 200). D01은 품질 Gate에서 QUALITY_BLOCKED로 차단됐다. 문서 원문은 이 Explorer에 포함하지 않는다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "DB 역할 권한 시험",
+   "status": "PASS",
+   "note": "Query·Indexer 역할 분리 시험 39/39 PASS(실행 기록 기준)."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "원격 CI",
+   "status": "NOT_VERIFIED",
+   "note": "원격 CI 실행 결과로 확인하지 않았다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "LIVE 외부 서비스 운영 검증",
+   "status": "NOT_VERIFIED",
+   "note": "LIVE 경로는 코드와 테스트 기록에 근거한 설명용 시각화다. MOCK·FIXTURE·LIVE는 화면 모드일 뿐이다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "운영 보안·비용 통제",
+   "status": "NOT_VERIFIED",
+   "note": "LIVE 호출 한도는 프로세스 단위이며 전역 비용 상한이 아니다."
+  },
+  {
+   "axis": "SEMANTIC",
+   "item": "답변 의미적 근거 검증",
+   "status": "NOT_VERIFIED",
+   "note": "출처 ID·인용 형식만 자동 검증하며 답변 내용의 사실 정확성은 자동 검증하지 않는다. match_v2에는 유사도 임계값이 없다."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "완료 코드 공개",
+   "status": "N/A",
+   "note": "Chapter 03 Reference 코드는 공개하지 않는다(NOT_PUBLIC). 일부 함수에 공개 학생 예제의 대응 코드 링크를 따로 표시하며, 같은 코드라는 뜻이 아니다."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "공개 범위·비밀정보 검사",
+   "status": "PASS",
+   "note": "공개 데이터·화면·학생 예제에서 비밀값·내부 경로·비공개 식별자 패턴 0건 (check_public_scope.py, 로컬 실행)."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "Explorer 브라우저 E2E·접근성",
+   "status": "PASS",
+   "note": "Chrome·Edge 실제 브라우저, 4개 해상도, 22개 시나리오 렌더링, 콘솔 오류 0·외부 요청 0·axe WCAG 2.1 AA 위반 0 (로컬 실행). 원격 CI는 비브라우저 검사만 실행한다."
+  }
+ ],
+ "notes": "이 Explorer는 실제 코드를 실행하지 않는 정적 시각화다. 사이트는 모델·Embedding·DB에 어떤 요청도 보내지 않는다. Indexing과 Query는 서로 호출하지 않고 v2 저장소(SQL 함수)에서만 만난다."
+}

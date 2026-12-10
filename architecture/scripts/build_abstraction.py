@@ -16,7 +16,9 @@ Invariants enforced here and re-checked by validate_public_data.py:
 
 Deterministic: same inputs -> byte-identical output.
 
-usage: python architecture/scripts/build_abstraction.py [--check]
+Chapter tables: STAGES/G for chapter02 and STAGES3/G3 for chapter03 (CHAPTER_TABLES).
+
+usage: python architecture/scripts/build_abstraction.py [--check] [--chapter chapter02|chapter03]
 """
 import json
 import sys
@@ -318,17 +320,225 @@ G = {
 }
 
 
-def build():
-    flow = json.loads((CH / "public_execution_flow.json").read_text(encoding="utf-8"))
+# ---------------------------------------------------------------- Chapter 03 (Indexing / Query)
+STAGES3 = {
+    "query": [
+        ("q.s1", "1. 사용자 입력 및 요청", "질문을 입력하고 브라우저가 POST /api/query를 보낸다. (Ch02 유지)"),
+        ("q.s2", "2. API 요청 검증 및 실행 모드", "요청 본문을 검증하고 모드를 정한다. LIVE만 접근 확인을 거친다. (Ch02 유지)"),
+        ("q.s3", "3. Retriever 검색 (Ch03 신규)", "RowsRetriever.invoke()로 검색하고 행 ↔ Document를 변환한다. LIVE는 Query 역할로 match_v2를 호출한다."),
+        ("q.s4", "4. Context 구성 (Ch03 신규)", "all / dedupe / budget 정책으로 LCEL에 넘길 근거를 고른다."),
+        ("q.s5", "5. 보류 판단과 LCEL 답변 생성", "근거가 없으면 모델 없이 NO_EVIDENCE로 보류하고, 있으면 LCEL과 구조화 출력을 실행한다. (Ch02 유지)"),
+        ("q.s6", "6. 출처 검증", "인용 출처가 근거 안에 있는지와 인용 계약을 검사한다. (Ch02 유지)"),
+        ("q.s7", "7. 응답 및 화면 렌더링", "응답을 구성하고 화면에 답변 또는 보류, 근거, 검증 결과를 표시한다."),
+    ],
+    "indexing": [
+        ("i.s1", "1. 실행 명령 (교수자 로컬)", "demo(합성) · dry-run(계획만) · index(실제 적재) 중 하나로 시작한다."),
+        ("i.s2", "2. 문서 계획: Loader → 품질 Gate → Splitter", "PDF를 쪽 Document로 읽고 품질을 판정한 뒤 청크로 나누고 토큰을 계산한다. 외부 호출 없음."),
+        ("i.s3", "3. 적재 관문과 DB 사전 확인", "전체 READY·ADM 승인·상한을 확인하고 Indexer 역할로 접속해 상태와 권한을 확인한다."),
+        ("i.s4", "4. 등록 → 임베딩 → 저장 → 활성화", "register_v2 결과에 따라 임베딩 여부를 정하고 store_v2, activate_v2로 v2 저장소에 쓴다."),
+    ],
+}
+
+G3 = {
+    ("query", 1): [
+        ("q1.request", "사용자 질문 및 요청", "React → fetch · Ch02 유지", "BROWSER", "q.s1", "ask",
+         ["app-render", "ask", "callquery-request"],
+         "화면에서 질문과 모드를 받아 POST /api/query 요청을 보낸다. FIXTURE는 근거 묶음과 Context 정책을 함께 보낸다.",
+         "질문, 실행 모드, (FIXTURE) 근거 묶음·Context 정책", "HTTP 요청", "모든 질의"),
+        ("q1.api", "API 요청 검증 및 실행 모드", "Pydantic · 모드 · LIVE 접근 · Ch02 유지", "BACKEND", "q.s2", "query",
+         ["query-model", "query", "mode-decision", "check-live-access", "take-live-slot", "recorder-create",
+          "retriever-recorder", "route", "is-regulation"],
+         "요청을 검증하고 모드를 정한다. LIVE만 접근·한도를 확인한다. 모델·Retriever 기록기를 준비하고 질문 유형을 분류한다.",
+         "HTTP JSON 본문, Authorization 헤더", "검증된 요청, 모드, 질문 유형 (또는 422·403·429)", "모든 질의"),
+        ("q1.retriever", "Retriever 검색", "retrieve → RowsRetriever.invoke · Ch03 신규", "BACKEND", "q.s3", "retrieve",
+         ["retrieve", "retrieve-mode", "fixture-retriever", "live-retriever", "rows-retriever", "retriever-invoke",
+          "cb-retriever-start", "get-relevant", "retrieve-fixture", "retrieve-live", "load-db-settings",
+          "embedding-model-name", "db-connect", "verify-identity", "embed-question", "embed-query-lib", "search-v2",
+          "schema-object", "validate-v2-rows", "row-to-document", "cb-retriever-end", "document-to-row"],
+         "MOCK은 검색하지 않는다. FIXTURE·LIVE는 RowsRetriever를 LangChain Retriever.invoke()로 실행해 Document를 받고 행으로 되돌린다. LIVE는 Query 역할 접속 → 질문 임베딩 → match_v2다.",
+         "질문, 모드", "후보 행 0~4건", "모든 질의 (방법은 모드별)"),
+        ("q1.ext-db", "Supabase v2 · match_v2", "외부 서비스 · Query 역할 읽기", "EXTERNAL", "q.s3", "db-ext-match",
+         ["db-ext-connect", "db-ext-session", "db-ext-match", "v2-corpus-q"],
+         "Query 역할로 접속·신원 확인 후 SQL 함수 match_v2로 ACTIVE 청크만 거리순 Top-4를 읽는다. 유사도 임계값은 없다.",
+         "질문 벡터, k=4", "v2 청크 행", "LIVE"),
+        ("q1.ext-embed", "Embedding API", "외부 서비스", "EXTERNAL", "q.s3", "ext-embeddings", ["ext-embeddings"],
+         "질문 1건을 1536차원 벡터로 바꾼다.", "질문 텍스트", "벡터", "LIVE"),
+        ("q1.context", "Context 구성", "build_context · Ch03 신규", "BACKEND", "q.s4", "build-context", ["build-context"],
+         "후보에서 LCEL에 넘길 근거를 정책(all/dedupe/budget 120자·2건)에 따라 고르고 제외 사유를 기록한다.",
+         "후보 행, 정책", "근거 0~4건, 제외 목록", "모든 질의"),
+        ("q1.answer", "보류 판단 · LCEL · 구조화 출력", "Abstention · LCEL · Structured Output · Ch02 유지", "BACKEND", "q.s5", "generate-answer",
+         ["evidence-decision", "select-model", "create-openai", "generate-answer", "build-rag-chain", "chain-invoke",
+          "build-prompt-input", "rag-prompt", "fixture-model", "chatopenai-invoke", "cb-start", "cb-end",
+          "answer-parser", "rag-answer", "parse-error-summary"],
+         "근거가 0건이면 모델 없이 NO_EVIDENCE로 보류한다. 있으면 Prompt → Chat Model → PydanticOutputParser를 실행하고, 형식 오류는 OUTPUT_INVALID로 보류한다.",
+         "질문, 근거", "RagAnswer 또는 보류", "모든 질의 (체인은 근거가 있을 때만)"),
+        ("q1.ext-chat", "LLM API (Chat)", "외부 서비스", "EXTERNAL", "q.s5", "ext-chat", ["ext-chat"],
+         "근거가 있는 LIVE 질의에서만 1회 호출된다.", "프롬프트 메시지", "모델 응답", "LIVE"),
+        ("q1.validate", "출처 검증", "validate_sources · Ch02 유지", "BACKEND", "q.s6", "validate-sources",
+         ["validate-sources", "parse-citations"],
+         "인용 ID가 이번 근거 안에 있는지(UNKNOWN_SOURCE)와 인용 계약(CITATION_CONTRACT)을 검사한다.",
+         "RagAnswer, 근거", "검증 결과 또는 보류", "구조화 출력 통과 후"),
+        ("q1.response", "응답 구성", "build_response · 503 처리", "BACKEND", "q.s7", "build-response",
+         ["build-response", "source-view", "query-error"],
+         "응답 JSON(답변·근거·검증·retrieval 요약)을 만들고, 예외는 trace_id가 붙은 503으로 바꾼다.",
+         "결과, 후보, Context", "HTTP 응답", "모든 질의"),
+        ("q1.render", "응답 수신 및 화면 표시", "callQuery → setResult → AnswerView", "BROWSER", "q.s7", "answer-view",
+         ["callquery-response", "set-result", "app-rerender", "answer-view"],
+         "응답을 분류해 상태에 저장하고 답변 또는 보류, 근거, 검증 결과를 그린다.", "HTTP 응답", "화면", "모든 질의"),
+    ],
+    ("query", 2): [
+        ("q2.ask", "App · ask(e)", None, "BROWSER", "q.s1", "ask", ["app-render", "ask"],
+         "화면을 그리고 submit 이벤트에서 ask(e)를 실행한다.", "사용자 입력", "callQuery 호출", "질문 제출 시"),
+        ("q2.callquery", "callQuery() 요청", None, "BROWSER", "q.s1", "callquery-request", ["callquery-request"],
+         "POST /api/query를 보낸다.", "질문·모드", "HTTP 요청", "질문 제출 시"),
+        ("q2.query-model", "Query 요청 모델", None, "BACKEND", "q.s2", "query-model", ["query-model"],
+         "Pydantic 검증. 실패하면 422.", "JSON 본문", "Query 또는 422", "모든 요청"),
+        ("q2.query", "query() · 모드 · 기록기", None, "BACKEND", "q.s2", "query",
+         ["query", "mode-decision", "recorder-create", "retriever-recorder"],
+         "주 경로 함수. 모드를 정하고 Chat Model·Retriever 기록기를 만든다.", "Query", "주 경로 실행", "모든 질의"),
+        ("q2.live-access", "LIVE 접근 확인", None, "BACKEND", "q.s2", "check-live-access",
+         ["check-live-access", "take-live-slot"], "LIVE 활성화·토큰·한도 확인. 실패하면 403·429.", "Authorization", "통과 또는 403·429", "LIVE"),
+        ("q2.route", "route() 질문 분류", None, "BACKEND", "q.s2", "route", ["route", "is-regulation"],
+         "질문 유형을 분류한다.", "질문", "regulation | prevention", "모든 질의"),
+        ("q2.retrieve", "retrieve() · Retriever 선택", "Ch03 신규", "BACKEND", "q.s3", "retrieve",
+         ["retrieve", "retrieve-mode", "fixture-retriever", "live-retriever", "document-to-row"],
+         "모드별로 Retriever를 고르고, 결과 Document를 행으로 되돌린다. MOCK은 [].", "질문, 모드", "후보 행", "모든 질의"),
+        ("q2.retriever-invoke", "RowsRetriever.invoke()", "BaseRetriever · 콜백 · Ch03 신규", "BACKEND", "q.s3", "retriever-invoke",
+         ["rows-retriever", "retriever-invoke", "cb-retriever-start", "get-relevant", "row-to-document", "cb-retriever-end"],
+         "LangChain Retriever 실행. 콜백을 보내고 검색 행을 순위·점수가 붙은 Document로 바꾼다.", "질문", "list[Document]", "FIXTURE·LIVE"),
+        ("q2.retrieve-fixture", "retrieve_fixture()", "합성 근거 · Ch02 유지", "BACKEND", "q.s3", "retrieve-fixture",
+         ["retrieve-fixture"], "단어 겹침 점수로 합성 근거를 찾는다.", "질문", "행 0~4건", "FIXTURE"),
+        ("q2.retrieve-live", "retrieve_live()", "Ch03 신규", "BACKEND", "q.s3", "retrieve-live",
+         ["retrieve-live", "load-db-settings", "embedding-model-name"],
+         "Query 역할 설정과 임베딩 모델을 확인하고 LIVE 검색을 진행한다.", "질문", "v2 행", "LIVE"),
+        ("q2.db-connect", "connect() · verify_identity()", None, "BACKEND", "q.s3", "db-connect", ["db-connect", "verify-identity"],
+         "읽기 전용 접속과 신원 확인. 불일치하면 503.", "DbSettings", "연결", "LIVE"),
+        ("q2.ext-db", "Supabase v2 · match_v2", "외부 서비스", "EXTERNAL", "q.s3", "db-ext-match",
+         ["db-ext-connect", "db-ext-session", "db-ext-match", "v2-corpus-q"],
+         "접속·신원 확인·match_v2 호출을 받는 외부 DB.", "SQL", "행", "LIVE"),
+        ("q2.embed-question", "embed_question()", None, "BACKEND", "q.s3", "embed-question", ["embed-question", "embed-query-lib"],
+         "질문 임베딩 1회와 벡터 확인.", "질문", "vector(1536)", "LIVE"),
+        ("q2.ext-embed", "Embedding API", "외부 서비스", "EXTERNAL", "q.s3", "ext-embeddings", ["ext-embeddings"],
+         "질문 임베딩.", "질문", "벡터", "LIVE"),
+        ("q2.search-v2", "search_v2() · validate_v2_rows()", "Ch03 신규", "BACKEND", "q.s3", "search-v2",
+         ["search-v2", "schema-object", "validate-v2-rows"],
+         "match_v2를 파라미터 바인딩으로 호출하고 v2 행 계약을 검사한다.", "벡터, k=4", "검증된 행", "LIVE"),
+        ("q2.context", "build_context()", "Context · Ch03 신규", "BACKEND", "q.s4", "build-context", ["build-context"],
+         "정책별 근거 선택과 제외 사유 기록.", "후보 행", "근거", "모든 질의"),
+        ("q2.evidence", "근거 확인 (Abstention)", None, "BACKEND", "q.s5", "evidence-decision", ["evidence-decision"],
+         "근거 0건이면 모델 준비를 건너뛴다.", "근거", "모델 준비 여부", "모든 질의"),
+        ("q2.select-model", "select_chat_model()", None, "BACKEND", "q.s5", "select-model", ["select-model", "create-openai"],
+         "Fixture Model 또는 ChatOpenAI를 만든다.", "kind", "모델", "근거가 있을 때"),
+        ("q2.generate", "generate_answer()", "보류 규칙", "BACKEND", "q.s5", "generate-answer", ["generate-answer", "parse-error-summary"],
+         "체인 실행과 보류 규칙(NO_EVIDENCE·OUTPUT_INVALID·출처 위반·모델 보류).", "질문, 근거, 모델", "결과", "모든 질의"),
+        ("q2.lcel", "LCEL 체인", "Prompt → Model · 콜백", "BACKEND", "q.s5", "chain-invoke",
+         ["build-rag-chain", "chain-invoke", "build-prompt-input", "rag-prompt", "fixture-model", "chatopenai-invoke", "cb-start", "cb-end"],
+         "build_prompt_input → RAG_PROMPT → 모델 순서로 실행한다.", "{question, route, evidence}", "AIMessage", "근거가 있을 때"),
+        ("q2.ext-chat", "LLM API (Chat)", "외부 서비스", "EXTERNAL", "q.s5", "ext-chat", ["ext-chat"],
+         "Chat 호출 1회.", "프롬프트", "응답", "LIVE"),
+        ("q2.parser", "PydanticOutputParser · RagAnswer", "Structured Output", "BACKEND", "q.s5", "answer-parser",
+         ["answer-parser", "rag-answer"], "모델 응답을 RagAnswer로 검증한다. 실패하면 OUTPUT_INVALID.", "AIMessage", "RagAnswer", "근거가 있을 때"),
+        ("q2.validate", "validate_sources()", "Citation Validation", "BACKEND", "q.s6", "validate-sources",
+         ["validate-sources", "parse-citations"], "UNKNOWN_SOURCE · CITATION_CONTRACT 검사.", "RagAnswer, 근거", "검증 결과", "구조화 출력 통과 후"),
+        ("q2.response", "build_response()", None, "BACKEND", "q.s7", "build-response", ["build-response", "source-view"],
+         "응답 JSON을 만든다.", "결과", "응답 dict", "정상 처리"),
+        ("q2.query-error", "예외 → HTTP 503", None, "BACKEND", "q.s7", "query-error", ["query-error"],
+         "예외를 trace_id가 붙은 503으로 바꾼다.", "예외", "HTTP 503", "예외 발생 시"),
+        ("q2.render", "응답 수신 및 표시", None, "BROWSER", "q.s7", "answer-view",
+         ["callquery-response", "set-result", "app-rerender", "answer-view"], "응답을 분류하고 화면에 그린다.", "HTTP 응답", "화면", "모든 질의"),
+    ],
+    ("indexing", 1): [
+        ("i1.entry", "실행 명령 (index_cli)", "demo · dry-run · index", "BACKEND", "i.s1", "i-cmd-index",
+         ["i-cmd-demo", "i-cmd-dry-run", "i-cmd-index"],
+         "교수자 로컬에서 실행하는 적재 스크립트 명령. Query 서비스와 직접 연결되지 않는다.", "ADM, PDF 경로, 설정·상한",
+         "보고서", "교수자 로컬 실행"),
+        ("i1.plan", "문서 계획 (Loader · 품질 Gate · Splitter · 토큰)", "Document · RecursiveCharacterTextSplitter", "BACKEND", "i.s2", "i-plan",
+         ["i-plan", "i-load-pdf", "i-select-parser", "i-page-doc", "i-doc-quality", "i-split", "i-rcts",
+          "i-make-chunk-id", "i-check-ids", "i-gate", "i-token", "i-dry-run"],
+         "PDF를 쪽 Document로 읽고 문서·청크 품질 Gate를 거쳐 chunk 1000/200으로 나누고 토큰을 계산한다. 품질 실패는 QUALITY_BLOCKED다. 외부 호출 없음.",
+         "PDF, ADM 항목", "Plan (READY | QUALITY_BLOCKED)", "모든 명령"),
+        ("i1.gate-db", "적재 관문 · DB 사전 확인", "Indexer 역할", "BACKEND", "i.s3", "i-ready-decision",
+         ["i-ready-decision", "i-db-settings", "i-connect", "i-verify", "i-consistency-pre", "i-missing-exec"],
+         "하나라도 READY가 아니면 전체 차단한다. 통과하면 Indexer 역할로 접속해 신원·상태·EXECUTE 권한을 확인한다.",
+         "Plan 목록", "연결과 사전 상태 (또는 BLOCKED)", "실제 적재"),
+        ("i1.ext-db-gate", "Supabase v2 · 상태 확인", "외부 서비스 · 읽기", "EXTERNAL", "i.s3", "i-ext-db-check",
+         ["i-ext-db-connect", "i-ext-db-session", "i-ext-db-check"],
+         "접속·신원 확인과 consistency_v2·권한 조회(쓰기 없음).", "SQL", "상태", "실제 적재"),
+        ("i1.index", "등록 → 임베딩 → 저장 → 활성화", "index_document · Ch03 신규", "BACKEND", "i.s4", "i-index-doc",
+         ["i-index-doc", "i-check-budget", "i-register-mem", "i-register-pg", "i-register-decision", "i-embed-and-store",
+          "i-counted-embed", "i-hash-embed", "i-embed-docs-lib", "i-store-cb", "i-store-mem", "i-store-pg",
+          "i-activate-mem", "i-activate-pg", "i-consistency-post"],
+         "예산 확인 → register_v2 → (진행 코드일 때만) 임베딩·store_v2 → activate_v2. DUPLICATE는 SKIPPED, VERSION_CHANGE_DEFERRED는 BLOCKED이며 둘 다 임베딩 0이다.",
+         "Plan", "IRM (ACTIVE | SKIPPED | BLOCKED | FAILED)", "demo · index"),
+        ("i1.ext-db-write", "Supabase v2 · SQL 함수 쓰기", "외부 서비스 · register_v2 / store_v2 / activate_v2", "EXTERNAL", "i.s4", "i-ext-db-write",
+         ["i-ext-db-write", "i-v2-corpus"],
+         "Indexer 역할로 SQL 함수만 호출해 v2 테이블에 쓴다. ACTIVE가 된 청크만 Query가 읽는다.", "SQL 함수 호출", "v2 행", "실제 적재"),
+        ("i1.ext-embed", "Embedding API", "외부 서비스", "EXTERNAL", "i.s4", "i-ext-embeddings", ["i-ext-embeddings"],
+         "청크 배치를 1536차원 벡터로 바꾼다.", "청크 본문", "벡터", "실제 적재"),
+    ],
+    ("indexing", 2): [
+        ("i2.cmd-demo", "demo (합성)", None, "BACKEND", "i.s1", "i-cmd-demo", ["i-cmd-demo"], "합성 문서 데모.", "-", "보고서", "로컬"),
+        ("i2.cmd-dry-run", "dry-run (계획만)", None, "BACKEND", "i.s1", "i-cmd-dry-run", ["i-cmd-dry-run"], "계획 보고서만.", "PDF", "보고서", "로컬"),
+        ("i2.cmd-index", "index (실제 적재)", None, "BACKEND", "i.s1", "i-cmd-index", ["i-cmd-index"], "실제 적재 명령.", "PDF", "보고서", "로컬"),
+        ("i2.plan", "plan_document()", None, "BACKEND", "i.s2", "i-plan", ["i-plan"], "문서 계획 함수.", "PDF, ADM", "Plan", "모든 명령"),
+        ("i2.loader", "PDF Loader", "load_pdf · 파서", "BACKEND", "i.s2", "i-load-pdf", ["i-load-pdf", "i-select-parser"],
+         "승인 파서로 쪽별 텍스트를 읽는다.", "PDF", "LoadResult", "계획 단계"),
+        ("i2.document", "Document", "쪽 단위", "BACKEND", "i.s2", "i-page-doc", ["i-page-doc"], "쪽 Document.", "-", "-", "계획 단계"),
+        ("i2.doc-quality", "품질 Gate ① 문서", None, "BACKEND", "i.s2", "i-doc-quality", ["i-doc-quality"],
+         "FAIL·승인 없는 WARN이면 QUALITY_BLOCKED.", "품질 상태", "계속 | 차단", "계획 단계"),
+        ("i2.splitter", "Splitter · chunk_id", "RecursiveCharacterTextSplitter", "BACKEND", "i.s2", "i-split",
+         ["i-split", "i-rcts", "i-make-chunk-id", "i-check-ids"], "청크 분할, 결정적 ID, ID 검사.", "Document", "청크", "계획 단계"),
+        ("i2.gate", "품질 Gate ② 청크", "Starter Kit", "BACKEND", "i.s2", "i-gate", ["i-gate"],
+         "청크 품질 Gate.", "청크", "allowed", "계획 단계"),
+        ("i2.token", "token_report()", None, "BACKEND", "i.s2", "i-token", ["i-token"], "토큰 계산.", "청크", "TokenReport", "계획 단계"),
+        ("i2.dry-run", "dry_run()", None, "BACKEND", "i.s2", "i-dry-run", ["i-dry-run"], "DRY_RUN 보고서.", "Plan", "보고서", "dry-run"),
+        ("i2.ready", "전체 READY 관문", None, "BACKEND", "i.s3", "i-ready-decision", ["i-ready-decision"],
+         "하나라도 READY가 아니면 전체 차단.", "Plan 목록", "계속 | BLOCKED", "실제 적재"),
+        ("i2.db-connect", "Indexer 역할 접속", None, "BACKEND", "i.s3", "i-connect", ["i-db-settings", "i-connect", "i-verify"],
+         "Indexer 역할 설정·접속·신원 확인.", "설정", "연결", "실제 적재"),
+        ("i2.ext-db-gate", "Supabase v2 · 상태 확인", "외부 서비스", "EXTERNAL", "i.s3", "i-ext-db-check",
+         ["i-ext-db-connect", "i-ext-db-session", "i-ext-db-check"], "접속·신원·상태·권한 조회.", "SQL", "상태", "실제 적재"),
+        ("i2.preflight", "사전 확인", "consistency_v2 · missing_execute", "BACKEND", "i.s3", "i-consistency-pre",
+         ["i-consistency-pre", "i-missing-exec"], "상태·판 번호·EXECUTE 권한 확인.", "-", "사전 상태", "실제 적재"),
+        ("i2.index", "index_document()", None, "BACKEND", "i.s4", "i-index-doc", ["i-index-doc"], "문서 하나 적재.", "Plan", "IRM", "demo · index"),
+        ("i2.budget", "check_budget()", "토큰·비용 Gate", "BACKEND", "i.s4", "i-check-budget", ["i-check-budget"],
+         "요청·비용 상한 확인.", "TokenReport", "비용 또는 BLOCKED", "적재"),
+        ("i2.register", "register_v2 · 결과 분기", None, "BACKEND", "i.s4", "i-register-decision",
+         ["i-register-mem", "i-register-pg", "i-register-decision"],
+         "등록 결과 코드로 진행·SKIPPED·BLOCKED를 정한다.", "Plan", "result_code", "적재"),
+        ("i2.ext-db-write", "Supabase v2 · SQL 함수", "외부 서비스", "EXTERNAL", "i.s4", "i-ext-db-write", ["i-ext-db-write"],
+         "register_v2 · store_v2 · activate_v2 실행.", "SQL", "결과", "실제 적재"),
+        ("i2.embed", "embed_and_store · 임베딩", "Starter Kit", "BACKEND", "i.s4", "i-embed-and-store",
+         ["i-embed-and-store", "i-counted-embed", "i-hash-embed", "i-embed-docs-lib"],
+         "배치 임베딩(요청 상한 예약 후).", "누락 청크", "벡터", "진행 코드일 때"),
+        ("i2.ext-embed", "Embedding API", "외부 서비스", "EXTERNAL", "i.s4", "i-ext-embeddings", ["i-ext-embeddings"],
+         "청크 배치 임베딩.", "청크", "벡터", "실제 적재"),
+        ("i2.store", "store_v2", None, "BACKEND", "i.s4", "i-store-cb", ["i-store-cb", "i-store-mem", "i-store-pg"],
+         "청크와 벡터 저장.", "배치", "{inserted, kept}", "진행 코드일 때"),
+        ("i2.activate", "activate_v2", None, "BACKEND", "i.s4", "i-activate-pg", ["i-activate-mem", "i-activate-pg"],
+         "문서·청크 ACTIVE 전환.", "doc_id", "ACTIVE", "저장 완료 후"),
+        ("i2.v2", "v2 테이블", "외부 서비스 · 데이터", "EXTERNAL", "i.s4", "i-v2-corpus", ["i-v2-corpus"],
+         "v2 문서·청크 테이블.", "-", "-", "실제 적재"),
+        ("i2.post", "consistency_v2 사후 확인", None, "BACKEND", "i.s4", "i-consistency-post", ["i-consistency-post"],
+         "적재 후 상태 확인.", "-", "사후 상태", "실제 적재"),
+    ],
+}
+
+CHAPTER_TABLES = {"chapter02": (STAGES, G), "chapter03": (STAGES3, G3)}
+
+
+def build(chapter="chapter02"):
+    stages_t, groups_t = CHAPTER_TABLES[chapter]
+    flow = json.loads((ARCH / chapter / "public_execution_flow.json").read_text(encoding="utf-8"))
     occ = {o["occurrence_id"]: o for o in flow["occurrences"]}
     pipelines = []
     for p in flow["pipelines"]:
         pid = p["pipeline_id"]
-        stages = [{"stage_id": s, "label": l, "description": d} for s, l, d in STAGES[pid]]
+        stages = [{"stage_id": s, "label": l, "description": d} for s, l, d in stages_t[pid]]
         levels = []
         for lv in (1, 2):
             groups = []
-            for (gid, label, sub, lane, stage, rep, members, desc, gin, gout, cond) in G[(pid, lv)]:
+            for (gid, label, sub, lane, stage, rep, members, desc, gin, gout, cond) in groups_t[(pid, lv)]:
                 groups.append({
                     "group_id": gid, "label": label, "sublabel": sub, "lane": lane, "stage_id": stage,
                     "kind": "FUNCTION_GROUP" if rep else "CONCEPT_GROUP",
@@ -364,15 +574,26 @@ def dumps(obj):
 
 
 def main():
-    text = dumps(build())
+    only = sys.argv[sys.argv.index("--chapter") + 1] if "--chapter" in sys.argv else None
+    targets = [only] if only else list(CHAPTER_TABLES)
+    ok_all, summary = True, {}
+    for chapter in targets:
+        out = ARCH / chapter / "public_abstraction.json"
+        text = dumps(build(chapter))
+        if "--check" in sys.argv:
+            ok = out.exists() and out.read_text(encoding="utf-8") == text
+            ok_all &= ok
+            summary[chapter] = "UP_TO_DATE" if ok else "STALE"
+            continue
+        out.write_text(text, encoding="utf-8", newline="\n")
+        d = json.loads(text)
+        summary[chapter] = {"groups": {p["pipeline_id"]: {l["level"]: len(l["groups"]) for l in p["levels"]}
+                                       for p in d["pipelines"]}}
     if "--check" in sys.argv:
-        ok = OUT.exists() and OUT.read_text(encoding="utf-8") == text
-        print("ABSTRACTION_UP_TO_DATE" if ok else "ABSTRACTION_STALE: run build_abstraction.py")
-        return 0 if ok else 1
-    OUT.write_text(text, encoding="utf-8", newline="\n")
-    d = json.loads(text)
-    print(json.dumps({"groups": {p["pipeline_id"]: {l["level"]: len(l["groups"]) for l in p["levels"]}
-                                 for p in d["pipelines"]}}, ensure_ascii=False))
+        print(("ABSTRACTION_UP_TO_DATE " if ok_all else "ABSTRACTION_STALE: run build_abstraction.py ")
+              + json.dumps(summary))
+        return 0 if ok_all else 1
+    print(json.dumps(summary, ensure_ascii=False))
     return 0
 
 

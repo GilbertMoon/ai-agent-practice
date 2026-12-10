@@ -5,11 +5,12 @@
 
 | 경로 | 내용 |
 |---|---|
-| `index.html` | Chapter 목록 (CH02만 공개, 나머지 준비 중) |
+| `index.html` | Chapter 목록 (CH02·CH03 공개, 나머지 준비 중) |
 | `chapter02/index.html` | Chapter 02 Explorer (웹 버전, 데이터 JSON을 같은 사이트에서 읽음) |
 | `chapter02/standalone.html` | 단일 파일 버전 — 인터넷 없이 더블클릭(file://)으로 열림 |
 | `chapter02/public_*.json` | 공개 데이터 (스키마: `schemas/`) |
 | `chapter02/public_abstraction.json` | Level 1·2 그룹 정의 (원본 실행 흐름을 바꾸지 않는 파생 뷰) |
+| `chapter03/` | Chapter 03 Explorer (Release `ch03-r1`, 초안). 파일 구성은 chapter02와 같다 |
 | `shared/abstraction.js` | 공용 추상화 엔진 — 원본 실행 흐름 → Level 1 / 2 / 3 표시 모델 |
 | `shared/explorer.js`, `shared/explorer.css` | 공용 화면 코드 (외부 라이브러리·CDN 없음) |
 
@@ -42,8 +43,15 @@
 - MOCK/FIXTURE/LIVE는 **사전 검증된 경로의 표시 모드**이며 실제 호출이 아니다. LIVE 운영 검증은 `NOT_VERIFIED`로 표시한다.
 - 공개 승인되지 않은 소스는 링크하지 않는다(`NOT_PUBLIC`).
 
+## Chapter 03 — 두 파이프라인
+- **Query**(질문 → 답변)와 **Indexing**(PDF → v2 저장소)은 별도 파이프라인 탭이며 서로 직접 연결선이 없다. 두 파이프라인은 Supabase v2 저장소(SQL 함수: Indexing은 `register_v2`·`store_v2`·`activate_v2`, Query는 `match_v2`)에서만 만난다.
+- Level 1은 데이터 흐름·외부 서비스·`Ch02 유지`/`Ch03 신규`, Level 2는 Loader·품질 Gate·Document·Splitter·Embedding·Vector Store·Retriever·Context·LCEL·Structured Output·Citation Validation·Abstention 단위로 묶는다.
+- 같은 함수·서비스를 두 파이프라인이 쓰면(예: `connect`, Embedding API) 파이프라인별 심볼을 따로 두어, 한 파이프라인의 노드가 다른 파이프라인의 강의안 블록을 켜지 않게 한다(저장소 블록만 공유).
+- 강의안 블록이 낮아 글자와 겹치면 `svg_anchor.badge_x`/`badge_y`(선택)로 구현·실행 배지를 블록 아래에 둔다. 값이 없으면 기존 위치(블록 안 아래 모서리)다.
+
 ## 검증 명령 (저장소 루트에서)
 ```bash
+# 인자가 없으면 chapters.json에서 PUBLISHED인 모든 Chapter를 검사한다 (--chapter-dir / --chapter로 하나만)
 python architecture/scripts/validate_public_data.py      # 스키마 + 무결성 (추상화 포함)
 python architecture/scripts/check_abstraction.py         # Level 1·2 그룹 ↔ 원본 흐름 정합성
 python architecture/scripts/build_abstraction.py --check # 그룹 정의 재현성
@@ -53,4 +61,4 @@ python architecture/scripts/build_block_svg.py --check   # 블록 SVG = 원본 �
 python architecture/scripts/build_standalone.py --check  # standalone 재현성
 python -m pytest architecture/tests                      # 전체 테스트 (E2E: Playwright + Chrome/Edge)
 ```
-E2E 의존성: `pip install pytest jsonschema playwright axe-playwright-python`. Windows에서는 `PYTHONUTF8=1` 설정.
+E2E 의존성: `pip install pytest jsonschema playwright axe-playwright-python pillow`. Windows에서는 `PYTHONUTF8=1` 설정.

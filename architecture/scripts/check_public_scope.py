@@ -23,7 +23,8 @@ COMPLETED = ROOT / "completed-examples" / "advanced-rag" / "chapter02"
 # files that may be deployed to Pages (relative to architecture/)
 DEPLOY_ALLOW = [re.compile(p) for p in (
     r"^index\.html$", r"^chapters\.json$", r"^shared/[a-z0-9_-]+\.(css|js)$",
-    r"^chapter02/(index|standalone)\.html$", r"^chapter02/public_[a-z_]+\.json$", r"^chapter02/figures/building_blocks\.svg$")]
+    r"^chapter\d{2}/(index|standalone)\.html$", r"^chapter\d{2}/public_[a-z_]+\.json$",
+    r"^chapter\d{2}/figures/building_blocks\.svg$")]
 # files that may exist under architecture/ in the repository
 REPO_ALLOW = DEPLOY_ALLOW + [re.compile(p) for p in (
     r"^[A-Z_]+\.md$", r"^schemas/[a-z_]+\.schema\.json$", r"^scripts/[a-z_]+\.py$", r"^tests/.+\.(py|json|html|md)$",
