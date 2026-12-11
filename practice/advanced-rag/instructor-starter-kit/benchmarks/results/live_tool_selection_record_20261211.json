@@ -1,0 +1,41 @@
+{
+  "record_type": "LIVE_RECORD_SANITIZED",
+  "source": "live_tool_selection_result.txt (local console log, 2026-12-11; identifiers masked)",
+  "model": "gpt-6-luna",
+  "question": "안전대 10개가 필요한데 현재 재고가 8개입니다. 몇 개가 부족한가요?",
+  "llm_latency_ms": 2799.96,
+  "usage": {
+    "input_tokens": 176,
+    "output_tokens": 23,
+    "total_tokens": 199,
+    "input_token_details": {
+      "cache_creation": 0,
+      "cache_read": 0
+    },
+    "output_token_details": {
+      "reasoning": 0
+    }
+  },
+  "tool_calls": [
+    {
+      "name": "calculate_shortage",
+      "args": {
+        "required": 10,
+        "available": 8
+      },
+      "id": "call_REDACTED_2",
+      "type": "tool_call"
+    }
+  ],
+  "checks": {
+    "TOOL_SELECTION": "PASS",
+    "TOOL_CALL_ID": "PASS",
+    "ARGUMENT_SCHEMA": "PASS",
+    "ARGUMENT_VALUES": "PASS",
+    "TOKEN_USAGE_VALIDATION": "PASS"
+  },
+  "status": "PASS",
+  "model_call_attempts": 1,
+  "tool_executions": 0,
+  "db_writes": 0
+}
