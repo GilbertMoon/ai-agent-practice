@@ -4,6 +4,8 @@ on:
     paths:
       - 'book/lessons/advanced-rag/chapter03/**'
       - 'completed-examples/advanced-rag/chapter03/**'
+      - 'images/advanced-rag/chapter03/**'
+      - 'tools/progress_map/**'
       - '.github/workflows/chapter03-regression.yml'
 permissions:
   contents: read
@@ -31,3 +33,17 @@ jobs:
       - name: ch03_example scenarios smoke
         working-directory: completed-examples/advanced-rag/chapter03
         run: python -m ch03_example scenarios > /dev/null
+  progress-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # build_progress_map.py reads the original map from source_commit
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: building-block map is up to date (Chapter 03 badges)
+        run: python tools/progress_map/build_progress_map.py --check
+      - name: building-block map tests
+        run: python -m unittest -v tools/progress_map/test_progress_map.py
