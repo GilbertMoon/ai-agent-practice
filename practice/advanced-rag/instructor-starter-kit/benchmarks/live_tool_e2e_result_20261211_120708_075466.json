@@ -1,0 +1,71 @@
+{
+  "model": "gpt-6-luna",
+  "max_model_calls": 2,
+  "model_call_attempts": 2,
+  "tool_executions": 1,
+  "db_writes": 0,
+  "question": "안전대 10개가 필요한데 현재 재고가 8개입니다. 몇 개가 부족한가요?",
+  "status": "PASS",
+  "llm1_ms": 2081.5984000000753,
+  "llm1_usage": {
+    "input_tokens": 200,
+    "output_tokens": 23,
+    "total_tokens": 223,
+    "input_token_details": {
+      "cache_creation": 0,
+      "cache_read": 0
+    },
+    "output_token_details": {
+      "reasoning": 0
+    }
+  },
+  "tool_call": {
+    "name": "calculate_shortage",
+    "args": {
+      "required": 10,
+      "available": 8
+    },
+    "id": "call_84c3927d58b74be599be023893009dbc",
+    "type": "tool_call"
+  },
+  "tool_result": {
+    "required": 10,
+    "available": 8,
+    "shortage": 2,
+    "sufficient": false
+  },
+  "tool_execution_ms": 0.39449999894713983,
+  "tool_message": {
+    "content": "{\"required\": 10, \"available\": 8, \"shortage\": 2, \"sufficient\": false}",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "tool",
+    "name": "calculate_shortage",
+    "id": "lc_1de7e7bb-52f1-481c-87ed-d774bc7cce80",
+    "tool_call_id": "call_84c3927d58b74be599be023893009dbc",
+    "artifact": null,
+    "status": "success"
+  },
+  "llm2_ms": 3283.546999999089,
+  "total_ms": 5366.038699998171,
+  "llm2_usage": {
+    "input_tokens": 260,
+    "output_tokens": 62,
+    "total_tokens": 322,
+    "input_token_details": {
+      "cache_creation": 0,
+      "cache_read": 0
+    },
+    "output_token_details": {
+      "reasoning": 46
+    }
+  },
+  "final_answer": "안전대는 2개 부족합니다.",
+  "total_usage": {
+    "input_tokens": 460,
+    "output_tokens": 85,
+    "total_tokens": 545,
+    "reasoning_tokens": 46
+  },
+  "cost": "NOT_CALCULATED"
+}

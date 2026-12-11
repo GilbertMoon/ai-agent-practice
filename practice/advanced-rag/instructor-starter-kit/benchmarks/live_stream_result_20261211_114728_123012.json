@@ -1,0 +1,184 @@
+{
+  "timestamp": "2026-12-11T11:47:28.123012+09:00",
+  "mode": "LIVE_STREAM",
+  "model": "gpt-6-luna",
+  "question": "안전대 실제 수량",
+  "evidence": {
+    "FALL-01": "교육용 합성 안전대 실제 수량 8개"
+  },
+  "warmup_count": 1,
+  "repeat": 3,
+  "max_model_calls": 4,
+  "timeout_seconds": 20,
+  "max_output_tokens": 400,
+  "tracing": false,
+  "warmup": [
+    {
+      "phase": "WARMUP",
+      "round": 1,
+      "first_content_ms": 2490.61,
+      "total_ms": 2544.0,
+      "chunk_count": 29,
+      "total_chunk_count": 35,
+      "input_tokens": 135,
+      "output_tokens": 75,
+      "total_tokens": 210,
+      "usage": {
+        "input_tokens": 135,
+        "output_tokens": 75,
+        "total_tokens": 210,
+        "input_token_details": {
+          "audio": 0,
+          "cache_creation": 0,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "audio": 0,
+          "reasoning": 34
+        }
+      },
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "structured_output": "PASS",
+      "source_validation": "PASS",
+      "factual_validation": "PASS",
+      "failed_stage": null,
+      "error_type": null,
+      "status": "PASS",
+      "raw_response": "{\"answer\":\"안전대 실제 수량은 8개입니다.\",\"sources\":[\"FALL-01\"],\"abstained\":false}"
+    }
+  ],
+  "measurements": [
+    {
+      "phase": "MEASUREMENT",
+      "round": 1,
+      "first_content_ms": 1378.49,
+      "total_ms": 1475.49,
+      "chunk_count": 27,
+      "total_chunk_count": 33,
+      "input_tokens": 135,
+      "output_tokens": 75,
+      "total_tokens": 210,
+      "usage": {
+        "input_tokens": 135,
+        "output_tokens": 75,
+        "total_tokens": 210,
+        "input_token_details": {
+          "audio": 0,
+          "cache_creation": 0,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "audio": 0,
+          "reasoning": 36
+        }
+      },
+      "model_response": {
+        "answer": "실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "structured_output": "PASS",
+      "source_validation": "PASS",
+      "factual_validation": "PASS",
+      "failed_stage": null,
+      "error_type": null,
+      "status": "PASS",
+      "raw_response": "{\"answer\":\"실제 수량은 8개입니다.\",\"sources\":[\"FALL-01\"],\"abstained\":false}"
+    },
+    {
+      "phase": "MEASUREMENT",
+      "round": 2,
+      "first_content_ms": 1306.45,
+      "total_ms": 1546.89,
+      "chunk_count": 39,
+      "total_chunk_count": 45,
+      "input_tokens": 135,
+      "output_tokens": 147,
+      "total_tokens": 282,
+      "usage": {
+        "input_tokens": 135,
+        "output_tokens": 147,
+        "total_tokens": 282,
+        "input_token_details": {
+          "audio": 0,
+          "cache_creation": 0,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "audio": 0,
+          "reasoning": 96
+        }
+      },
+      "model_response": null,
+      "structured_output": "FAIL",
+      "source_validation": "NOT_VERIFIED",
+      "factual_validation": "NOT_VERIFIED",
+      "failed_stage": "STRUCTURED_OUTPUT",
+      "error_type": "ValidationError",
+      "status": "FAIL",
+      "raw_response": "{\"answer\":\"제공된 근거는 교육용 합성 자료이므로 실제 수량은 확인할 수 없습니다.\",\"sources\":[\"FALL-01\"],\"abstained\":true}"
+    },
+    {
+      "phase": "MEASUREMENT",
+      "round": 3,
+      "first_content_ms": 1468.77,
+      "total_ms": 1620.64,
+      "chunk_count": 29,
+      "total_chunk_count": 35,
+      "input_tokens": 135,
+      "output_tokens": 87,
+      "total_tokens": 222,
+      "usage": {
+        "input_tokens": 135,
+        "output_tokens": 87,
+        "total_tokens": 222,
+        "input_token_details": {
+          "audio": 0,
+          "cache_creation": 0,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "audio": 0,
+          "reasoning": 46
+        }
+      },
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "structured_output": "PASS",
+      "source_validation": "PASS",
+      "factual_validation": "PASS",
+      "failed_stage": null,
+      "error_type": null,
+      "status": "PASS",
+      "raw_response": "{\"answer\":\"안전대 실제 수량은 8개입니다.\",\"sources\":[\"FALL-01\"],\"abstained\":false}"
+    }
+  ],
+  "summary": {
+    "completed_measurements": 3,
+    "successful_measurements": 2,
+    "median_first_content_ms": 1423.63,
+    "median_total_ms": 1548.07,
+    "median_content_chunks": 28.0,
+    "total_input_tokens": 540,
+    "total_output_tokens": 384,
+    "total_tokens": 924,
+    "usage_missing": 0,
+    "recorded_requests": 4,
+    "status": "FAIL"
+  },
+  "cost": "NOT_CALCULATED",
+  "status": "FAIL"
+}
