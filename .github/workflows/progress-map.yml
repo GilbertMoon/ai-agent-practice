@@ -4,7 +4,6 @@ on:
     paths:
       - 'images/advanced-rag/**'
       - 'tools/progress_map/**'
-      - 'architecture/scripts/build_block_svg.py'
       - '.github/workflows/progress-map.yml'
 permissions:
   contents: read

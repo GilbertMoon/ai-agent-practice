@@ -184,6 +184,7 @@ completed-examples/advanced-rag/chapter03/   # 이후 동일 구조 (03~10)
 - 원본 그림 자체에 "학습 범위 표시 · 구현 완료 또는 실행 순서 아님"이라고 적혀 있다. 따라서 우측 패널은 학습 범위 지도이며, 실행 순서는 좌측 패널이 담당한다.
 - Chapter 01~10의 `*_00_progress.svg`가 같은 계층·좌표 구조를 공유한다(Chapter 01·03 표본 확인: rect 26, g 1, id 0). 이 구조 덕분에 Chapter 간 동일한 논리 ID를 쓸 수 있다.
 - 이 SVG들은 외부 블로그 렌더링용으로도 공개되어 있다. 원본을 수정하면 외부 렌더링과 강의자료에 영향을 준다.
+- 2026-12-11 갱신: 강의용 `*_00_progress.svg`(Chapter 01~10)에 기술 유형 Badge가 추가되어 구조가 바뀌었다(`tools/progress_map`). Explorer Chapter 02(ch02-r1)는 원본을 바이트 단위로 고정한 사본 `images/advanced-rag/chapter02/explorer-source/advanced_rag_ch02_00_progress_r1.svg`를 읽는다.
 
 ### 6.2 요구사항
 

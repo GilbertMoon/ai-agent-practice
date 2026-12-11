@@ -16,7 +16,8 @@ Advanced RAG 각 Chapter의 `advanced_rag_chNN_00_progress.svg`(16개 빌딩블�
 | `badges.json` | Badge 매핑, Chapter별 예외, 범례 문구, 레이아웃·색상 규칙, 적용 Chapter 목록 |
 | `glyph_widths.json` | Badge 폭 계산용 글자 폭 표(Noto Sans KR·Malgun Gothic 중 넓은 값) |
 | `build_progress_map.py` | 원본 지도(`source_commit`)를 읽어 Badge가 들어간 SVG를 다시 그림 |
-| `test_progress_map.py` | 오프라인 회귀 테스트(최신 여부, 16블록·학습 색상 보존, Badge 위치) |
+| `png_manifest.json` | 각 PNG를 렌더링한 SVG의 SHA-256. SVG가 바뀌면 PNG를 다시 렌더링하고 갱신 |
+| `test_progress_map.py` | 오프라인 회귀 테스트(최신 여부, 원본 문구 순서·학습 색상 보존, Badge 위치, PNG 최신 여부, Explorer 고정 사본 원본 일치) |
 
 ## Badge 의미
 
