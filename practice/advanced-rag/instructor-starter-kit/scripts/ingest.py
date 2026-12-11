@@ -2,14 +2,14 @@
 
 Order (enforced; nothing external happens before step 9):
  1 validate file  2 sha256  3 parse all pages  4 page quality  5 parser choice/fallback
- 6 final gate  7 chunk  8 chunk quality  9 embed  10 Supabase upsert  11 report
+ 6 final gate  7 chunk  8 chunk quality  9 DB preflight / embed  10 upsert  11 report
 
 Parsers: AUTO = pypdf, then pypdfium2 if pypdf is not PASS.
 WARN blocks unless --allow-warn; FAIL always blocks (no flag overrides it).
 Exit codes: 0 loaded (or dry-run gate passed), 1 quality gate blocked (or --expect-chunks mismatch),
 2 usage / invalid file / unsafe or unwritable --report path (checked before parsing: it may never be the
-input PDF), 3 embedding failed or returned invalid vectors (nothing written), 4 database write failed
-(DATABASE STATE UNKNOWN: query the target rows before doing anything else).
+input PDF), 3 embedding failed or returned invalid vectors (nothing written), 4 database preflight or write failed
+(If a write failed, query the target rows before doing anything else).
 Usage (unchanged):   python scripts/ingest.py file.pdf --approved
 Parse + gate only:   python scripts/ingest.py file.pdf --dry-run
 
@@ -25,6 +25,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -85,6 +86,96 @@ def default_db(*, client=None):
     return create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"], options=options)
 
 
+def connect_student_db():
+    """Connect with the student's own DB credentials; never use service_role."""
+    import psycopg
+    from psycopg import sql
+
+    required = (
+        "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER",
+        "DB_PASSWORD", "DB_SSLMODE", "DB_SCHEMA",
+    )
+    missing = [key for key in required if not os.environ.get(key)]
+    if missing:
+        raise ValueError("Missing DB settings: " + ", ".join(missing))
+
+    schema = os.environ["DB_SCHEMA"]
+    pooler_user = os.environ["DB_USER"]
+    role = pooler_user.split(".", 1)[0]
+    if not re.fullmatch(r"ax2_[a-z0-9_]+", schema):
+        raise ValueError("Invalid personal schema")
+    if role != schema + "_user":
+        raise ValueError("DB_USER and DB_SCHEMA mismatch")
+    sslmode = os.environ["DB_SSLMODE"]
+    if sslmode not in ("require", "verify-ca", "verify-full"):
+        raise ValueError("TLS is required")
+
+    conn = psycopg.connect(
+        host=os.environ["DB_HOST"],
+        port=int(os.environ["DB_PORT"]),
+        dbname=os.environ["DB_NAME"],
+        user=pooler_user,
+        password=os.environ["DB_PASSWORD"],
+        sslmode=sslmode,
+        connect_timeout=10,
+    )
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT current_user, session_user, current_schema()")
+            if cur.fetchone() != (role, role, schema):
+                raise ValueError("Actual DB role or schema mismatch")
+            cur.execute(
+                "SELECT has_schema_privilege(current_user, 'extensions', 'USAGE'), "
+                "has_schema_privilege(current_user, %s, 'USAGE')",
+                (schema,),
+            )
+            if cur.fetchone() != (True, True):
+                raise PermissionError("Required schema USAGE missing")
+            cur.execute(
+                "SELECT has_table_privilege(current_user, %s, 'SELECT'), "
+                "has_table_privilege(current_user, %s, 'INSERT'), "
+                "has_table_privilege(current_user, %s, 'UPDATE')",
+                (f"{schema}.poc_chunks",) * 3,
+            )
+            if cur.fetchone() != (True, True, True):
+                raise PermissionError("Required table privileges missing")
+            # Check the actual target and expected columns without writing data.
+            cur.execute(sql.SQL(
+                "SELECT id, source, page, content, embedding "
+                "FROM {}.poc_chunks LIMIT 0"
+            ).format(sql.Identifier(schema)))
+        conn.commit()
+        return conn, schema
+    except BaseException:
+        conn.close()
+        raise
+
+
+def store_student_batch(conn, schema, batch):
+    """Upsert a batch into the explicitly named personal schema, once."""
+    from psycopg import sql
+
+    statement = sql.SQL("""
+        INSERT INTO {}.poc_chunks
+            (id, source, page, content, embedding)
+        VALUES (%s, %s, %s, %s, %s::extensions.vector)
+        ON CONFLICT (id) DO UPDATE SET
+            source = EXCLUDED.source,
+            page = EXCLUDED.page,
+            content = EXCLUDED.content,
+            embedding = EXCLUDED.embedding
+    """).format(sql.Identifier(schema))
+
+    values = [
+        (row["id"], row["source"], row["page"], row["content"],
+         json.dumps(row["embedding"], allow_nan=False))
+        for row in batch
+    ]
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.executemany(statement, values)
+
+
 @dataclass
 class RunReport:
     source: str
@@ -141,35 +232,66 @@ def run(pdf: Path, *, approved: bool, dry_run: bool = False, strategy: str = "au
     if not approved:
         rep.message = "--approved is required for a real load"
         return 2, rep
-    rep.stage = "embed"
+    rep.stage = "db_preflight"
     emb_counter, db_counter = HttpCounter(), HttpCounter()
-    if embedder_factory is default_embedder:                                # 9
-        model = default_embedder(client=http_client(emb_counter, http_transport))
-        rep.embedding_http_requests = 0
-        dim = embedding_dim if embedding_dim is not None else EMBEDDING_DIM
-    else:
-        model, dim = embedder_factory(), embedding_dim
-    if db_factory is default_db:
-        db = default_db(client=http_client(db_counter, http_transport))
-        rep.db_http_requests = 0
-    else:
-        db = db_factory()
+    conn = None
+    try:
+        try:
+            if db_factory is default_db:
+                backend = os.getenv("RAG_DB_BACKEND", "postgres").strip().lower()
+                if backend == "postgres":
+                    conn, schema = connect_student_db()
+                    store = lambda batch: store_student_batch(conn, schema, batch)
+                    # PostgreSQL does not use HTTP; keep this metric null.
+                    rep.db_http_requests = None
+                elif backend == "rest":
+                    # Independent projects only, with explicit instructor approval.
+                    if any(os.environ.get(key) for key in (
+                        "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER",
+                        "DB_PASSWORD", "DB_SSLMODE", "DB_SCHEMA",
+                    )):
+                        raise ValueError("REST is not allowed with personal DB settings")
+                    db = default_db(client=http_client(db_counter, http_transport))
+                    rep.db_http_requests = 0
+                    store = lambda batch: db.table("poc_chunks").upsert(batch).execute()
+                else:
+                    raise ValueError("Unsupported RAG_DB_BACKEND")
+            else:
+                # Preserve the existing injected database factory for offline tests.
+                db = db_factory()
+                store = lambda batch: db.table("poc_chunks").upsert(batch).execute()
+        except Exception as exc:
+            rep.status = FAIL
+            rep.error = {"kind": "DB_PREFLIGHT_FAILED", "type": type(exc).__name__,
+                         "status_code": None, "code": None}
+            rep.message = "DB preflight failed; verify DB settings and privileges. No embedding or writes attempted."
+            return 4, rep
 
-    def counts():
-        if rep.embedding_http_requests is not None:
-            rep.embedding_http_requests = emb_counter.requests
-        if rep.db_http_requests is not None:
-            rep.db_http_requests = db_counter.requests
+        rep.stage = "embed"
+        if embedder_factory is default_embedder:
+            model = default_embedder(client=http_client(emb_counter, http_transport))
+            rep.embedding_http_requests = 0
+            dim = embedding_dim if embedding_dim is not None else EMBEDDING_DIM
+        else:
+            model, dim = embedder_factory(), embedding_dim
 
-    code = embed_and_store(rows, model.embed_documents,                     # 9-10
-                           lambda batch: db.table("poc_chunks").upsert(batch).execute(),
-                           dim=dim, progress=rep, batch=BATCH, on_error=counts)
-    if code:
-        return code, rep
-    counts()
-    rep.stage = "done"
-    rep.message = f"Loaded {len(rows)} chunks; sha256={rep.sha256}"
-    return 0, rep
+        def counts():
+            if rep.embedding_http_requests is not None:
+                rep.embedding_http_requests = emb_counter.requests
+            if rep.db_http_requests is not None:
+                rep.db_http_requests = db_counter.requests
+
+        code = embed_and_store(rows, model.embed_documents, store,
+                               dim=dim, progress=rep, batch=BATCH, on_error=counts)
+        if code:
+            return code, rep
+        counts()
+        rep.stage = "done"
+        rep.message = f"Loaded {len(rows)} chunks; sha256={rep.sha256}"
+        return 0, rep
+    finally:
+        if conn is not None:
+            conn.close()
 
 
 _page_summary = page_summary  # kept for compatibility

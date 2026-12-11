@@ -17,3 +17,5 @@ chroma_db/
 # OS/editor files
 .DS_Store
 .vscode/
+# Backup files (local only)
+*.bak

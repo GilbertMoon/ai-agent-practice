@@ -1,0 +1,432 @@
+{
+  "mode": "OFFLINE_REVALIDATION",
+  "source_report": "C:\\dev\\ai-agent-practice\\practice\\advanced-rag\\instructor-starter-kit\\benchmarks\\live_benchmark_result_20261211_113050_287067.json",
+  "model": "gpt-6-luna",
+  "total_requests": 24,
+  "available_responses": 21,
+  "validation_pass": 21,
+  "validation_fail": 0,
+  "no_response": 3,
+  "recovered": 5,
+  "regressed": 0,
+  "model_api_calls": 0,
+  "db_writes": 0,
+  "validator_status": "PASS",
+  "async_status": "HOLD",
+  "details": [
+    {
+      "phase": "WARMUP",
+      "method": "invoke",
+      "round": 0,
+      "response_index": 1,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "WARMUP",
+      "method": "invoke",
+      "round": 0,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "WARMUP",
+      "method": "batch",
+      "round": 0,
+      "response_index": 1,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "WARMUP",
+      "method": "batch",
+      "round": 0,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "WARMUP",
+      "method": "async",
+      "round": 0,
+      "response_index": 1,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "WARMUP",
+      "method": "async",
+      "round": 0,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "invoke",
+      "round": 1,
+      "response_index": 1,
+      "old_status": "FAIL",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "교육용 합성 근거에 따르면 안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": "FACTUAL_VALIDATION",
+      "original_error_type": "ValueError",
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "invoke",
+      "round": 1,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "invoke",
+      "round": 2,
+      "response_index": 1,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "invoke",
+      "round": 2,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "invoke",
+      "round": 3,
+      "response_index": 1,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "invoke",
+      "round": 3,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "8개",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "batch",
+      "round": 1,
+      "response_index": 1,
+      "old_status": "FAIL",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "교육용 합성 근거에 따르면 안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": "FACTUAL_VALIDATION",
+      "original_error_type": "ValueError",
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "batch",
+      "round": 1,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "batch",
+      "round": 2,
+      "response_index": 1,
+      "old_status": "FAIL",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": "FACTUAL_VALIDATION",
+      "original_error_type": "ValueError",
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "batch",
+      "round": 2,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "batch",
+      "round": 3,
+      "response_index": 1,
+      "old_status": "FAIL",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "교육용 합성 근거에 따르면 안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": "FACTUAL_VALIDATION",
+      "original_error_type": "ValueError",
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "batch",
+      "round": 3,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "8개",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "async",
+      "round": 1,
+      "response_index": 1,
+      "old_status": "FAIL",
+      "new_status": "NO_RESPONSE",
+      "model_response": null,
+      "original_failed_stage": "API_CALL",
+      "original_error_type": "RuntimeError",
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "async",
+      "round": 1,
+      "response_index": 2,
+      "old_status": "FAIL",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": "FACTUAL_VALIDATION",
+      "original_error_type": "ValueError",
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "async",
+      "round": 2,
+      "response_index": 1,
+      "old_status": "FAIL",
+      "new_status": "NO_RESPONSE",
+      "model_response": null,
+      "original_failed_stage": "API_CALL",
+      "original_error_type": "RuntimeError",
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "async",
+      "round": 2,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "8개",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "async",
+      "round": 3,
+      "response_index": 1,
+      "old_status": "FAIL",
+      "new_status": "NO_RESPONSE",
+      "model_response": null,
+      "original_failed_stage": "API_CALL",
+      "original_error_type": "RuntimeError",
+      "new_error_type": null
+    },
+    {
+      "phase": "MEASUREMENT",
+      "method": "async",
+      "round": 3,
+      "response_index": 2,
+      "old_status": "PASS",
+      "new_status": "PASS",
+      "model_response": {
+        "answer": "안전대 실제 수량은 8개입니다.",
+        "sources": [
+          "FALL-01"
+        ],
+        "abstained": false
+      },
+      "original_failed_stage": null,
+      "original_error_type": null,
+      "new_error_type": null
+    }
+  ]
+}

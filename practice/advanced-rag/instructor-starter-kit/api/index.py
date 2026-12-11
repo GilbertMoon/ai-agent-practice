@@ -20,7 +20,7 @@ async def utf8_json(request: Request, call_next):
     if response.headers.get("content-type") == "application/json":
         response.headers["content-type"] = "application/json; charset=utf-8"
     return response
-INVISIBLE = "​‌‍⁠﻿"
+INVISIBLE = "​‌‍⁠"
 class Query(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     live: bool = False
@@ -160,17 +160,84 @@ HYBRID_SYSTEM = (
 def route(s: State):
     return {"route": "regulation" if is_regulation(s["question"]) else "prevention"}
 
+def retrieve_student_legacy(question: str, rpc: str) -> dict:
+    """Chapter 01: personal PostgreSQL account, legacy Top-4 only."""
+    import json
+    import math
+    from psycopg import sql
+    from psycopg.rows import dict_row
+    from scripts.ingest import connect_student_db
+    from langchain_openai import OpenAIEmbeddings
+
+    if rpc != "poc_match_chunks":
+        raise ValueError("Personal DB supports only legacy poc_match_chunks in Chapter 01")
+    conn, schema = connect_student_db()
+    sent = {}
+    try:
+        # Validate the actual function and permission before any paid API call.
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT has_function_privilege(current_user, %s, 'EXECUTE')",
+                (f"{schema}.poc_match_chunks(extensions.vector,integer)",),
+            )
+            if cur.fetchone() != (True,):
+                raise PermissionError("Personal retrieval function EXECUTE missing")
+        conn.commit()
+        with counted_client(sent, "embedding", LIVE_TIMEOUT_EMBED_S) as client:
+            embedder = OpenAIEmbeddings(
+                model="text-embedding-3-small",
+                request_timeout=LIVE_TIMEOUT_EMBED_S,
+                max_retries=0,
+                check_embedding_ctx_length=False,
+                http_client=client,
+            )
+            vector = embedder.embed_query(question)
+        if len(vector) != 1536 or not all(math.isfinite(x) for x in vector):
+            raise ValueError("Invalid query embedding")
+        # No public fallback; schema is an identifier, vector is a bound value.
+        with conn.transaction():
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute("SET TRANSACTION READ ONLY")
+                cur.execute("SET LOCAL statement_timeout = '15s'")
+                cur.execute(sql.SQL(
+                    "SELECT id, source, page, content, similarity "
+                    "FROM {}.poc_match_chunks(%s::extensions.vector, %s)"
+                ).format(sql.Identifier(schema)),
+                    (json.dumps(vector, allow_nan=False), 4))
+                rows = cur.fetchall()
+        if any(not all(k in r for k in ("id", "source", "page", "content")) for r in rows):
+            raise ValueError("Invalid retrieval result")
+        # PostgreSQL is not HTTP: do not fabricate a DB HTTP request count.
+        return {"evidence": rows, "usage": {"embedding_calls": 1, "llm_calls": 0,
+                "http_requests": dict(sent), "retrieval": {"backend": "postgres",
+                "rpc": rpc, "candidates": len(rows), "retrieval_db_queries": 1}}}
+    finally:
+        conn.close()
+
+
 def retrieve(s: State):
     if not s["live"]:
         return {"evidence": []}
     from langchain_openai import OpenAIEmbeddings
-    from supabase import create_client
-    from supabase.lib.client_options import SyncClientOptions
     # One request each, no retries; raw text (no tiktoken encoding download). Every HTTP request actually sent
     # is counted by the client's event hook, so the reported counts are measured, not assumed.
     # Configuration is validated before any provider call: a misconfiguration costs nothing (fails closed, 503).
     hybrid = data_mode() == "hybrid"
     rpc = hybrid_rpc() if hybrid else retrieval_rpc()
+    backend = os.getenv("RAG_DB_BACKEND", "postgres").strip().lower()
+    if backend == "postgres":
+        if hybrid or (os.getenv("ONLINE_INGEST_MODE") or "").strip():
+            raise ValueError("Personal DB Chapter 01 requires legacy mode and disabled online ingestion")
+        return retrieve_student_legacy(s["question"], rpc)
+    if backend != "rest":
+        raise ValueError("Unsupported RAG_DB_BACKEND")
+    if any(os.environ.get(key) for key in (
+        "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_SSLMODE", "DB_SCHEMA",
+    )):
+        raise ValueError("REST is not allowed with personal DB settings")
+    # Independent projects only: explicitly approved REST path.
+    from supabase import create_client
+    from supabase.lib.client_options import SyncClientOptions
     sent = {}
     embedder = OpenAIEmbeddings(model="text-embedding-3-small", request_timeout=LIVE_TIMEOUT_EMBED_S, max_retries=0,
                                 check_embedding_ctx_length=False,
