@@ -1,0 +1,105 @@
+{
+ "note": "SVG hash each PNG was rendered from. Re-render the PNG and update this file whenever the SVG changes (test_png_rendered_from_current_svg).",
+ "chapters": {
+  "chapter01": {
+   "svg": "images/advanced-rag/chapter01/advanced_rag_ch01_00_progress.svg",
+   "svg_sha256": "b295e83304d9116937569ad12d10b840823dac0580b707e046b265ae2cea5c6a",
+   "png": "images/advanced-rag/chapter01/advanced_rag_ch01_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter02": {
+   "svg": "images/advanced-rag/chapter02/advanced_rag_ch02_00_progress.svg",
+   "svg_sha256": "5cc5f328808e50f16df850ff24c5e32539e5681ec5253f18e0c18fca080397a1",
+   "png": "images/advanced-rag/chapter02/advanced_rag_ch02_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter03": {
+   "svg": "images/advanced-rag/chapter03/advanced_rag_ch03_00_progress.svg",
+   "svg_sha256": "06b24af6e4a2f4a6d5b190ffa85c047e9856960bc47872735a310b3ac7bd20c9",
+   "png": "images/advanced-rag/chapter03/advanced_rag_ch03_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter04": {
+   "svg": "images/advanced-rag/chapter04/advanced_rag_ch04_00_progress.svg",
+   "svg_sha256": "bfa128664a02222df32b854179a519d3e69329219c1e30eb2f95dbfa40562518",
+   "png": "images/advanced-rag/chapter04/advanced_rag_ch04_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter05": {
+   "svg": "images/advanced-rag/chapter05/advanced_rag_ch05_00_progress.svg",
+   "svg_sha256": "8c7feaed21334e1e7a0f3cc519c707ad25260952f84d87d73853d879ddc4cdf3",
+   "png": "images/advanced-rag/chapter05/advanced_rag_ch05_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter06": {
+   "svg": "images/advanced-rag/chapter06/advanced_rag_ch06_00_progress.svg",
+   "svg_sha256": "010bd60bdf551b50e199843f4f1a57745777f5112e16550bef76ff16b8168095",
+   "png": "images/advanced-rag/chapter06/advanced_rag_ch06_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter07": {
+   "svg": "images/advanced-rag/chapter07/advanced_rag_ch07_00_progress.svg",
+   "svg_sha256": "07e2a3b4369c72eb607959468670f82c0f17dd883418ac6a699173b39c66fda0",
+   "png": "images/advanced-rag/chapter07/advanced_rag_ch07_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter08": {
+   "svg": "images/advanced-rag/chapter08/advanced_rag_ch08_00_progress.svg",
+   "svg_sha256": "78a7dcaaaace4fefc02bc19bb6937b8bea909b8667c8a6ea5496c1ea7959f5ab",
+   "png": "images/advanced-rag/chapter08/advanced_rag_ch08_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter09": {
+   "svg": "images/advanced-rag/chapter09/advanced_rag_ch09_00_progress.svg",
+   "svg_sha256": "f8f112b643cc0648039bd7864efe8612bbbfa4665210d4dc87d91ceb59e81965",
+   "png": "images/advanced-rag/chapter09/advanced_rag_ch09_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  },
+  "chapter10": {
+   "svg": "images/advanced-rag/chapter10/advanced_rag_ch10_00_progress.svg",
+   "svg_sha256": "091b5adf2a06e1eee045b6eda205b47a02e43790a79ffaa60dd2d1961c36faa1",
+   "png": "images/advanced-rag/chapter10/advanced_rag_ch10_00_progress.png",
+   "png_size": [
+    1920,
+    1080
+   ],
+   "renderer": "Chromium (Chrome 1.5x device scale), fonts: Noto Sans KR"
+  }
+ }
+}

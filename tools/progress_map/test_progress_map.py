@@ -2,7 +2,10 @@
 
 run: python -m unittest -v tools/progress_map/test_progress_map.py
 """
+import hashlib
+import json
 import re
+import struct
 import subprocess
 import sys
 import unittest
@@ -28,11 +31,12 @@ class ProgressMapTest(unittest.TestCase):
             path, svg = pm.build(ch)
             cls.cases[ch] = (original, svg, path)
 
-    def test_only_chapter03_enabled(self):
-        # Scope of this release: other chapters must not be generated yet.
-        self.assertEqual(list(pm.CONFIG["enabled_chapters"]), ["chapter03"])
+    def test_enabled_chapters_01_to_10(self):
+        # Standard applies to every chapter that has a map; Chapter 00 has none (not_applicable).
+        self.assertEqual(list(pm.CONFIG["enabled_chapters"]), [f"chapter{n:02d}" for n in range(1, 11)])
+        self.assertIn("chapter00", pm.CONFIG["not_applicable"])
         with self.assertRaises(SystemExit):
-            pm.build("chapter02")
+            pm.build("chapter00")
 
     def test_committed_svg_is_up_to_date(self):
         for ch, (_, svg, path) in self.cases.items():
@@ -74,6 +78,35 @@ class ProgressMapTest(unittest.TestCase):
         self.assertEqual(b["Supabase · pgvector"], "Platform / Extension")
         self.assertEqual(b["GitHub · CI"], "Platform / Practice")
         self.assertEqual(pm.CONFIG["design"]["badge"]["font_size"], 14)
+
+    def test_all_original_texts_kept_in_order(self):
+        # Independent of the renderer's parser: every <text> of the original survives, in the same order.
+        any_text = re.compile(r"<text [^>]*>([^<]*)</text>")
+        badge_groups = re.compile(r'<g class="(?:type-badge|badge-legend)"[^>]*>.*?</g>')
+        legend_line = re.compile(r"<text [^>]*>" + re.escape(pm.CONFIG["legend"]["text"]) + "</text>")
+        for ch, (original, svg, _) in self.cases.items():
+            want = any_text.findall(original)
+            stripped = legend_line.sub("", badge_groups.sub("", svg))
+            self.assertEqual(any_text.findall(stripped), want, ch)
+            self.assertEqual(len(badge_groups.findall(svg)), 17, ch)  # 16 block badges + legend sample
+            for colour in set(re.findall(r'(?:fill|stroke)="(#[0-9a-f]{6})"', original)):
+                self.assertIn(colour, svg, f"{ch}: colour {colour} lost")
+
+    def test_png_rendered_from_current_svg(self):
+        manifest = json.loads((pm.HERE / "png_manifest.json").read_text(encoding="utf-8"))["chapters"]
+        self.assertEqual(sorted(manifest), sorted(pm.CONFIG["enabled_chapters"]))
+        for ch, m in manifest.items():
+            svg = (pm.ROOT / m["svg"]).read_bytes()
+            self.assertEqual(hashlib.sha256(svg).hexdigest(), m["svg_sha256"], f"{ch}: re-render the PNG and update png_manifest.json")
+            png = (pm.ROOT / m["png"]).read_bytes()
+            self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(list(struct.unpack(">II", png[16:24])), m["png_size"], ch)
+
+    def test_explorer_frozen_copy_is_original(self):
+        frozen = pm.ROOT / "images/advanced-rag/chapter02/explorer-source/advanced_rag_ch02_00_progress_r1.svg"
+        original = subprocess.run(["git", "show", "24c3784:images/advanced-rag/chapter02/advanced_rag_ch02_00_progress.svg"],
+                                  cwd=pm.ROOT, check=True, capture_output=True).stdout
+        self.assertEqual(frozen.read_bytes(), original)
 
     def test_fits_canvas(self):
         d = pm.CONFIG["design"]

@@ -18,7 +18,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CH = ROOT / "architecture" / "chapter02"
-SOURCE = "images/advanced-rag/chapter02/advanced_rag_ch02_00_progress.svg"
+# Frozen byte-identical copy of the original Chapter 02 lecture map (commit 24c3784). The lecture image
+# itself now carries technology badges (tools/progress_map); the Explorer keeps the ch02-r1 drawing.
+SOURCE = "images/advanced-rag/chapter02/explorer-source/advanced_rag_ch02_00_progress_r1.svg"
 OUT_SVG = CH / "figures" / "building_blocks.svg"
 OUT_JSON = CH / "public_building_blocks.json"
 

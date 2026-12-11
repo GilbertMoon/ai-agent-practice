@@ -1,0 +1,24 @@
+name: Building-block map badges
+on:
+  pull_request:
+    paths:
+      - 'images/advanced-rag/**'
+      - 'tools/progress_map/**'
+      - '.github/workflows/progress-map.yml'
+permissions:
+  contents: read
+jobs:
+  progress-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # build_progress_map.py reads each original map from source_commit
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: building-block maps are up to date (Chapter 01-10 badges)
+        run: python tools/progress_map/build_progress_map.py --check
+      - name: building-block map tests
+        run: python -m unittest -v tools/progress_map/test_progress_map.py
