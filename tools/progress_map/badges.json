@@ -1,0 +1,46 @@
+{
+ "schema_version": "1.0.0",
+ "purpose": "Technology-type badges and layout rules for the Advanced RAG building-block map (advanced_rag_chNN_00_progress.svg). A badge names the technical type, or the product/framework this course uses to implement the block. It is never a claim that the concept belongs exclusively to that product.",
+ "enabled_chapters": {
+  "chapter03": {
+   "source": "images/advanced-rag/chapter03/advanced_rag_ch03_00_progress.svg",
+   "source_commit": "24c3784",
+   "png": "images/advanced-rag/chapter03/advanced_rag_ch03_00_progress.png"
+  }
+ },
+ "badges": {
+  "React / Vercel": "UI / Cloud",
+  "FastAPI": "Framework",
+  "LLM API": "OpenAI",
+  "AgentOps": "Practice",
+  "LangChain": "Framework",
+  "Retriever": "LangChain",
+  "Advanced RAG": "Technique",
+  "LangGraph": "Framework",
+  "Checkpoint": "LangGraph",
+  "Agent": "LangChain / LangGraph",
+  "Harness": "Pattern",
+  "Multi-Agent / MCP": "Pattern / Protocol",
+  "PDF · Embedding": "Pipeline",
+  "Supabase · pgvector": "Platform / Extension",
+  "LangSmith": "Platform",
+  "GitHub · CI": "Platform / Practice"
+ },
+ "chapter_overrides": {},
+ "legend": {
+  "sample": "Badge",
+  "text": "이 과정의 구현 기술 또는 기술 유형 · 개념의 독점 소속을 뜻하지 않음"
+ },
+ "design": {
+  "canvas": {"width": 1280, "height": 720},
+  "font_family": "Pretendard, Noto Sans KR, Malgun Gothic, sans-serif",
+  "tier": {"x": 24, "first_y": 122, "height": 110, "gap": 6, "width": 1232, "rx": 12, "label_x": 40, "label_baseline": 60},
+  "block": {"width": 246, "height": 92, "offset_y": 9, "rx": 10, "title_baseline": 53, "subtitle_baseline": 78},
+  "badge": {"font_size": 14, "font_weight": 600, "letter_spacing": 0.2, "height": 22, "pad_x": 9, "inset_right": 6, "inset_top": 6,
+            "fill": "#ffffff", "stroke": "#b7c0cb", "text": "#3f4b59", "max_width": 200},
+  "focus": {"y": 592, "height": 52, "baseline": 625},
+  "legend": {"swatch_y": 656, "baseline": 671},
+  "badge_legend": {"pill_y": 684, "baseline": 700, "text_x_gap": 10, "text_size": 15, "text_fill": "#586575"},
+  "min_gaps_px": {"badge_to_title": 5, "title_to_subtitle": 3, "text_to_block_edge": 4, "badge_text_pad": 6}
+ }
+}
