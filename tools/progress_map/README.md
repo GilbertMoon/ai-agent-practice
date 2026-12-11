@@ -2,8 +2,12 @@
 
 Advanced RAG 각 Chapter의 `advanced_rag_chNN_00_progress.svg`(16개 빌딩블록 지도)에 기술 유형 Badge를 붙이는 공통 규칙과 생성 도구입니다.
 
-- 현재 적용 범위: **Chapter 03만** (`badges.json`의 `enabled_chapters`)
-- 다른 Chapter는 원본 SVG를 그대로 둡니다. 도구가 읽거나 쓰지 않습니다.
+- 적용 범위: **Chapter 01~10 전체** (`badges.json`의 `enabled_chapters`, 2026-12-11 표준화)
+- Chapter 00(오리엔테이션)에는 빌딩블록 지도가 없어 해당 없음입니다(`not_applicable`).
+- 원본은 모두 commit `24c3784`의 지도입니다. Chapter별 학습 진도 색상, 헤더, 오늘의 핵심 문구는 원본에서 그대로 읽어 옵니다.
+- Architecture Explorer의 Chapter 02 화면은 원본 지도를 바이트 단위로 고정한 사본
+  `images/advanced-rag/chapter02/explorer-source/advanced_rag_ch02_00_progress_r1.svg`를 읽습니다.
+  그래서 강의 이미지에 Badge가 붙어도 Explorer ch02-r1 화면은 바뀌지 않습니다.
 
 ## 파일
 
@@ -59,9 +63,16 @@ python -m unittest -v tools/progress_map/test_progress_map.py
 - 원본을 git 기록(`source_commit`)에서 읽습니다. CI에서는 `fetch-depth: 0`으로 checkout해야 합니다.
 - PNG 미리보기(1920×1080)는 브라우저로 SVG를 렌더링해 같은 이름의 `.png`로 저장합니다.
 
-## 다른 Chapter로 확장하는 방법 (승인 후)
+## 표기·규칙을 바꿀 때
 
-1. `enabled_chapters`에 해당 Chapter의 `source`와 `source_commit`을 추가합니다.
-2. 그 Chapter에서만 다른 표기가 필요하면 `chapter_overrides.chapterNN`에 `{ "블록 제목": "Badge" }`를 넣습니다.
-3. `test_only_chapter03_enabled` 테스트를 새 범위에 맞게 고칩니다.
-4. 생성, PNG 렌더링, 1280·960·768px 표시 폭 확인, 테스트를 실행합니다.
+1. `badges`(전체 공통) 또는 `chapter_overrides.chapterNN`(특정 Chapter만)을 고칩니다.
+2. `python tools/progress_map/build_progress_map.py`로 10개 SVG를 다시 만들고, 브라우저로 PNG(1920×1080)를 다시 렌더링합니다.
+3. 1280·960·768px 표시 폭에서 겹침과 잘림을 확인하고 테스트를 실행합니다.
+4. 비공개 저장소의 사본 `book/lessons/advanced-rag/chapter03/figures/advanced_rag_ch03_00_progress.svg`를 같이 교체하고 `--check-copy`로 확인합니다.
+   다른 Chapter의 HTML은 공개 main 이미지를 URL로 불러오므로 병합만 하면 반영됩니다.
+
+## 작은 화면에서 읽기
+
+1280px로 표시할 때 Badge 글자는 14px이고, 960px에서는 10.5px, 768px에서는 8.4px입니다.
+Chapter 03 HTML의 이미지 확대 기능은 화면 폭이 넓을 때만 크게 보여 줍니다(1366px 화면에서 12.8px, 1920px에서 14px).
+768px 화면에서는 확대 창이 화면 폭에 맞춰지므로 더 커지지 않습니다. 이때는 확대 창의 "새 탭에서 원본 보기"로 SVG를 열고 브라우저 확대(Ctrl + 휠, 핀치)를 쓰면 벡터라서 선명하게 커집니다.

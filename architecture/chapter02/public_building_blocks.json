@@ -3,12 +3,12 @@
  "chapter_id": "ch02",
  "release_id": "ch02-r1",
  "svg_source": {
-  "path": "images/advanced-rag/chapter02/advanced_rag_ch02_00_progress.svg",
+  "path": "images/advanced-rag/chapter02/explorer-source/advanced_rag_ch02_00_progress_r1.svg",
   "sha256": "b3b806e7c2ec879440d643114e8915a5425bbd7620853ff797f3b7dbcab06625"
  },
  "generated_svg": {
   "path": "architecture/chapter02/figures/building_blocks.svg",
-  "sha256": "5fc596459fee1957c7443e3f8637c57007cc118d6b494b769eb737b297ff62c7"
+  "sha256": "adfa03f721872121fe085235a3f50732a89cee2107f2dd7a17ee0d84d653df40"
  },
  "blocks": [
   {

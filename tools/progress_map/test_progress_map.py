@@ -28,11 +28,12 @@ class ProgressMapTest(unittest.TestCase):
             path, svg = pm.build(ch)
             cls.cases[ch] = (original, svg, path)
 
-    def test_only_chapter03_enabled(self):
-        # Scope of this release: other chapters must not be generated yet.
-        self.assertEqual(list(pm.CONFIG["enabled_chapters"]), ["chapter03"])
+    def test_enabled_chapters_01_to_10(self):
+        # Standard applies to every chapter that has a map; Chapter 00 has none (not_applicable).
+        self.assertEqual(list(pm.CONFIG["enabled_chapters"]), [f"chapter{n:02d}" for n in range(1, 11)])
+        self.assertIn("chapter00", pm.CONFIG["not_applicable"])
         with self.assertRaises(SystemExit):
-            pm.build("chapter02")
+            pm.build("chapter00")
 
     def test_committed_svg_is_up_to_date(self):
         for ch, (_, svg, path) in self.cases.items():
