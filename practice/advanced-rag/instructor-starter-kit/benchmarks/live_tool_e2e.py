@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import re
+import sys
 
 from pathlib import Path
 from datetime import datetime
@@ -35,6 +36,7 @@ from live_tool_calling import (
     execute_tool,
     ShortageInput,
     TOOL_REGISTRY,
+    ENV_FILE,
     preflight,
 )
 
@@ -168,6 +170,17 @@ def extract_text(response):
 # ==================================================
 
 def validate_final_answer(text):
+    """Conservative check for this single synthetic question only (shortage = 2).
+
+    Not a general semantic evaluator. Accepts a few known sentence shapes, e.g.
+    "안전대는 2개 부족합니다.", "부족 수량은 2개입니다.", or a bare "2개입니다.".
+    Rejects other quantities, negations and extra clauses, and a sentence whose
+    subject is the harness but does not say it is short ("안전대는 2개입니다." states
+    a count, not a shortage). Some correct paraphrases are also rejected
+    (false rejection is preferred to false acceptance).
+    """
+
+    text = text.strip()
 
     pattern = (
         r"(?:안전대\s*(?:는|가|의)?\s*)?"
@@ -180,9 +193,15 @@ def validate_final_answer(text):
         r"[.!]?"
     )
 
-    return bool(
-        re.fullmatch(pattern, text.strip())
-    )
+    if not re.fullmatch(pattern, text):
+        return False
+
+    # "안전대는/가/의 2개입니다" would otherwise pass: with the harness as the
+    # subject, the sentence must state the shortage itself.
+    if text.startswith("안전대") and "부족" not in text:
+        return False
+
+    return True
 
 
 # ==================================================
@@ -223,7 +242,12 @@ def live(approved=False):
         print("LIVE HOLD: approval required")
         return 2
 
-    if not preflight(".env"):
+    # 모델 답변의 비 cp949 문자(예: em dash)로 콘솔 출력이 중단되어
+    # 유료 실행 결과를 잃지 않도록 인코딩 불가 문자는 이스케이프한다.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+
+    if not preflight(str(ENV_FILE)):
         return 2
 
     model = None
@@ -378,6 +402,8 @@ def live(approved=False):
                 tool_call_id=call["id"],
             )
 
+            # 생성 직후 방어 점검(구성상 항상 같다). 두 번째 호출에 같은 ID 가 실제로
+            # 전달되는지는 tests/test_benchmarks_offline.py 의 e01 이 검증한다.
             if tool_message.tool_call_id != call["id"]:
                 raise ValueError("CALL_ID_MISMATCH")
 

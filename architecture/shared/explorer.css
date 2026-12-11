@@ -1,0 +1,278 @@
+/* Advanced RAG Architecture Explorer — shared styles (no external fonts or CDN) */
+:root {
+  --ax-split: 55%; --ax-vsplit: 58%;
+  --ax-bg: #f4f6f9; --ax-panel: #ffffff; --ax-line: #d5dbe3; --ax-ink: #142b43; --ax-muted: #4a5868;
+  --ax-accent: #1d4ed8; --ax-hl: #d9480f; --ax-hl2: #f59f00; --ax-err: #b91c1c; --ax-ok: #166534;
+
+  /* ---- edge rendering (v1.2). Widths are screen pixels: the lines use non-scaling-stroke, and
+     --ax-ew damps them a little at extreme zoom so they neither vanish nor swamp the nodes. ---- */
+  --ax-ew: 1;
+  --ax-e-base: 2.2px; --ax-e-related: 3px; --ax-e-hover: 3.5px; --ax-e-selected: 4px;
+  --ax-e-step: 4.6px; --ax-e-inactive: 1.6px; --ax-e-visited: 2.8px; --ax-e-hit: 14px; --ax-e-halo: 10px;
+  /* edge-kind palette: colour is never the only cue - see the dash and arrowhead rules below */
+  --ax-k-call: #334155;        /* 함수 호출 */
+  --ax-k-http: #2563eb;        /* HTTP 요청·응답 */
+  --ax-k-external: #7c3aed;    /* 외부 API */
+  --ax-k-db: #0f766e;          /* DB 연결·조회 */
+  --ax-k-conditional: #b45309; /* 조건부 분기 */
+  --ax-k-error: #dc2626;       /* 오류 경로 */
+  --ax-k-data: #64748b;        /* 반환·데이터 전달 */
+  --ax-k-render: #be185d;      /* 상태 변경·렌더링 */
+  --ax-k-callback: #0e7490;    /* 콜백 */
+  --ax-sel: #ea580c;           /* 선택 또는 현재 실행 */
+  --ax-font: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: var(--ax-font); color: var(--ax-ink); background: var(--ax-bg); font-size: 14px; overflow: hidden; }
+.ax-app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: 4px; gap: 4px; }
+.ax-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* top bar: row 1 = chapter/pipeline/level, row 2 = run conditions/demo/view */
+.ax-top { display: flex; flex-direction: column; gap: 2px; padding: 3px 8px; background: var(--ax-ink); color: #fff; border-radius: 6px; }
+.ax-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; min-height: 30px; }
+.ax-row + .ax-row { border-top: 1px solid #2d4a6b; padding-top: 3px; }
+.ax-brand { font-weight: 700; font-size: 14px; white-space: nowrap; }
+.ax-chapters { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ax-chapters a, .ax-chapters span { display: inline-block; padding: 3px 7px; border-radius: 4px; font-size: 12.5px; color: #fff; text-decoration: none; }
+.ax-chapters a[aria-current="page"] { background: #f59f00; color: #142b43; font-weight: 700; }
+.ax-chapters a:not([aria-current]):hover { background: #2b4766; }
+.ax-chapters .ax-ch-off { color: #b8c4d2; cursor: help; }
+.ax-group { display: flex; align-items: center; gap: 2px; }
+.ax-group-label { font-size: 11.5px; color: #c9d4e0; margin-right: 2px; white-space: nowrap; }
+.ax-top button, .ax-top select, .ax-pane-bar button { font: inherit; font-size: 12.5px; border: 1px solid #5b7590; background: #24405e; color: #fff;
+  border-radius: 4px; padding: 3px 8px; cursor: pointer; min-height: 26px; }
+.ax-top button[aria-pressed="true"], .ax-top button[aria-selected="true"] { background: #f59f00; color: #142b43; border-color: #f59f00; font-weight: 700; }
+.ax-top button:disabled { opacity: .55; cursor: not-allowed; }
+.ax-top select { max-width: 300px; }
+.ax-top .ax-aux { font-size: 12px; padding: 3px 6px; background: #1b3350; border-color: #43607f; }
+.ax-levels button { font-weight: 600; }
+.ax-levels button[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff6; }
+.ax-step-label { font-size: 12.5px; min-width: 130px; text-align: center; }
+.ax-level-note { font-size: 12px; color: #cfe0f0; white-space: nowrap; }
+.ax-spacer { flex: 1; }
+:focus-visible { outline: 3px solid #f59f00; outline-offset: 1px; }
+
+/* scenario strip */
+.ax-strip { display: flex; flex-wrap: wrap; gap: 3px 14px; align-items: baseline; padding: 4px 10px; background: #fff;
+  border: 1px solid var(--ax-line); border-radius: 6px; font-size: 13px; }
+.ax-strip strong { font-size: 13.5px; }
+.ax-strip .ax-disclaimer { color: #7a3d00; font-weight: 600; }
+.ax-strip .ax-demo { color: #fff; background: #9a3412; padding: 1px 8px; border-radius: 10px; font-weight: 600; }
+.ax-strip .ax-levelbadge { color: #15306b; background: #dbe8ff; border: 1px solid #a9c4f0; padding: 1px 8px; border-radius: 10px; font-weight: 600; }
+.ax-ext span { margin-right: 8px; white-space: nowrap; }
+
+/* main split */
+.ax-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, var(--ax-split)) 8px minmax(0, 1fr); }
+.ax-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--ax-panel); border: 1px solid var(--ax-line); border-radius: 6px; overflow: hidden; }
+.ax-pane-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 3px 8px; border-bottom: 1px solid var(--ax-line); background: #eef2f7; }
+.ax-pane-bar h2 { margin: 0 6px 0 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ax-pane-bar button { background: #fff; color: var(--ax-ink); border-color: #9fb0c3; padding: 2px 7px; }
+.ax-pane-bar .ax-zoom-val { font-size: 12px; min-width: 40px; text-align: center; }
+.ax-pane-bar label { font-size: 12px; }
+.ax-viewport { flex: 1; min-height: 0; overflow: auto; position: relative; cursor: grab; background: #fbfcfe; }
+.ax-viewport.ax-panning { cursor: grabbing; user-select: none; }
+.ax-viewport svg { display: block; }
+.ax-splitter { cursor: col-resize; background: transparent; position: relative; }
+.ax-splitter::after { content: ""; position: absolute; top: 40%; bottom: 40%; left: 2px; right: 2px; background: #9fb0c3; border-radius: 3px; }
+.ax-splitter:hover::after, .ax-splitter:focus-visible::after { background: var(--ax-accent); }
+
+/* right column: building blocks on top, detail panel below */
+.ax-right-col { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, var(--ax-vsplit)) 8px minmax(0, 1fr); }
+.ax-vsplitter { cursor: row-resize; background: transparent; position: relative; }
+.ax-vsplitter::after { content: ""; position: absolute; left: 35%; right: 35%; top: 2px; bottom: 2px; background: #9fb0c3; border-radius: 3px; }
+.ax-vsplitter:hover::after, .ax-vsplitter:focus-visible::after { background: var(--ax-accent); }
+.ax-detail-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 11px 12px; font-size: 13px; }
+.ax-detail-body dl { display: grid; grid-template-columns: 112px 1fr; gap: 4px 10px; margin: 0; }
+.ax-detail-body dt { font-weight: 700; color: #33475b; }
+.ax-detail-body dd { margin: 0; word-break: break-word; }
+.ax-detail-body h3 { margin: 8px 0 4px; font-size: 13.5px; }
+.ax-detail-body p { margin: 4px 0; }
+.ax-detail-body a { color: #1d4ed8; }
+body.ax-detail-collapsed .ax-right-col { grid-template-rows: minmax(0, 1fr) 8px 34px; }
+body.ax-detail-collapsed .ax-detail-body { display: none; }
+body.ax-focus-left .ax-main { grid-template-columns: 1fr 0 0; }
+body.ax-focus-left .ax-right-col, body.ax-focus-left .ax-splitter { display: none; }
+body.ax-focus-right .ax-main { grid-template-columns: 0 0 1fr; }
+body.ax-focus-right #ax-left, body.ax-focus-right .ax-splitter { display: none; }
+body.ax-pseudo-full .ax-top { display: none; }
+.ax-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; padding: 4px 8px; font-size: 12px; border-top: 1px solid var(--ax-line); background: #fff; }
+.ax-sw { display: inline-block; width: 13px; height: 13px; border-radius: 2px; vertical-align: -2px; margin-right: 3px; border: 1px solid #0003; }
+.ax-sw-dash { height: 0; border-width: 0 0 3px 0; border-style: dashed; border-radius: 0; vertical-align: 2px; }
+.ax-sw-line { vertical-align: -1px; margin-right: 4px; overflow: visible; }
+.ax-sw-defs { position: absolute; width: 0; height: 0; }
+.ax-scope { display: inline-flex; gap: 3px; }
+.ax-scope button[aria-pressed="true"] { background: #142b43; color: #fff; border-color: #142b43; font-weight: 700; }
+
+/* mini map */
+.ax-minimap { position: absolute; right: 12px; bottom: 44px; z-index: 6; background: #ffffffee; border: 1px solid #7b8da1;
+  border-radius: 6px; padding: 3px 3px 1px; box-shadow: 0 2px 10px #0b1c3030; }
+.ax-minimap[hidden] { display: none; }
+/* sits in a corner of the flow: stays legible without hiding what is underneath it */
+.ax-minimap { opacity: .84; transition: opacity .15s; }
+.ax-minimap:hover, .ax-minimap:focus-within { opacity: 1; }
+.ax-minimap svg { cursor: crosshair; border-radius: 3px; }
+.ax-mm-node { fill: #c3cedb; }
+.ax-mm-node.ax-mm-sel { fill: var(--ax-hl); }
+.ax-mm-view { fill: #f59f0033; stroke: #d9480f; stroke-width: 1.5; }
+.ax-mm-cap { display: block; text-align: center; font-size: 10px; color: #4a5868; }
+
+/* flow svg */
+.ax-lane-bg { fill: #f6f8fb; } .ax-lane-bg.ax-lane-BACKEND { fill: #f2f6f1; } .ax-lane-bg.ax-lane-EXTERNAL { fill: #f7f3fb; }
+.ax-lane-title { font-size: 13.5px; font-weight: 700; fill: #142b43; }
+.ax-stage-band { fill: #0b2a4a07; }
+.ax-stage-band.ax-alt { fill: #0b2a4a12; }
+.ax-stage-rule { stroke: #b9c6d4; stroke-width: 1; stroke-dasharray: 4 3; }
+.ax-stage-title { font-size: 12.5px; font-weight: 700; fill: #2a3f55; letter-spacing: .2px; }
+.ax-node { cursor: pointer; }
+.ax-node-box { fill: #ffffff; stroke: #5b6b7d; stroke-width: 1.2; }
+.ax-node[data-lane="EXTERNAL"] .ax-node-box { fill: #f3e8ff; stroke: #6d28d9; }
+.ax-node[data-kind="DECISION"] .ax-node-box { fill: #fff7e6; stroke: #a15c07; }
+.ax-node[data-kind="UI_ELEMENT"] .ax-node-box { fill: #eef6ff; }
+.ax-node[data-kind="LIBRARY_CALL"] .ax-node-box { fill: #f5f5f4; }
+.ax-node[data-role="PREVIOUS_HANDOFF"] .ax-node-box { fill: #eaf2fb; stroke: #2976b5; stroke-dasharray: 2 2; }
+.ax-node.ax-grp .ax-node-box { fill: #eef4fb; stroke: #2f5c8a; stroke-width: 1.8; }
+.ax-node.ax-grp[data-lane="EXTERNAL"] .ax-node-box { fill: #f3e8ff; stroke: #6d28d9; stroke-width: 1.8; }
+.ax-node.ax-concept .ax-node-box { fill: #f6f3ee; stroke: #8a6d3b; stroke-width: 1.8; stroke-dasharray: 7 3; }
+.ax-node-text { font-size: 13px; font-weight: 600; fill: #0f2438; pointer-events: none; }
+.ax-node-kind { font-size: 10px; fill: #4a5868; pointer-events: none; letter-spacing: .2px; }
+.ax-node.ax-inactive .ax-node-box { fill: #f1f3f5; stroke: #8a96a3; stroke-dasharray: 5 3; }
+.ax-node.ax-inactive .ax-node-text { fill: #3f4b58; font-weight: 500; }
+.ax-node-tag { font-size: 10px; fill: #8a3b00; font-weight: 700; pointer-events: none; }
+.ax-node:hover .ax-node-box { stroke-width: 2.4; }
+.ax-node:focus { outline: none; }
+.ax-node:focus-visible .ax-node-box { stroke: #f59f00; stroke-width: 3.5; }
+.ax-node.ax-hl2 .ax-node-box { stroke: var(--ax-hl2); stroke-width: 3; }
+.ax-node.ax-hl .ax-node-box { stroke: var(--ax-hl); stroke-width: 4; fill: #fff4e6; }
+/* the step being demonstrated and a manual selection never happen together, so they share one
+   emphasis colour: a student only ever has to learn that orange means "this one" */
+.ax-node.ax-step .ax-node-box { stroke: var(--ax-sel); stroke-width: 4.5; fill: #fff3e8; }
+.ax-node-exp { cursor: pointer; }
+.ax-node-exp rect { fill: #ffffff; stroke: #5b6b7d; stroke-width: 1.1; }
+.ax-node-exp text { font-size: 13px; font-weight: 700; fill: #1f3d5c; pointer-events: none; }
+.ax-node-exp:hover rect { fill: #f59f00; }
+.ax-node-exp:focus { outline: none; }
+.ax-node-exp:focus-visible rect { stroke: #f59f00; stroke-width: 3; }
+.ax-member { cursor: pointer; }
+.ax-member rect { fill: #ffffff; stroke: #cbd5e1; stroke-width: .8; }
+.ax-member text { font-size: 11px; fill: #27405a; pointer-events: none; }
+.ax-member:hover rect { fill: #fff4e6; stroke: var(--ax-hl); }
+.ax-member:focus { outline: none; }
+.ax-member:focus-visible rect { stroke: #f59f00; stroke-width: 2.5; }
+/* The stroke is held at a constant screen size so a line never thins out as the diagram is
+   scaled; the arrowheads are compensated in applyScale() instead (markerUnits=userSpaceOnUse). */
+.ax-edge-line, .ax-edge-halo, .ax-edge-flow, .ax-edge .ax-edge-hit { vector-effect: non-scaling-stroke; }
+.ax-edge-line { fill: none; stroke-width: calc(var(--ax-e-base) * var(--ax-ew)); stroke-linejoin: round; stroke-linecap: butt; }
+.ax-edge .ax-edge-hit { fill: none; stroke: transparent; stroke-width: calc(var(--ax-e-hit) * var(--ax-ew)); pointer-events: stroke; cursor: pointer; }
+.ax-edge:focus { outline: none; }
+/* Selection and the current step add a halo instead of recolouring the line, so the edge keeps the
+   colour that tells a student what kind of call it is (STEP 02). */
+.ax-edge-halo { fill: none; stroke: var(--ax-sel); stroke-width: calc(var(--ax-e-halo) * var(--ax-ew)); stroke-linejoin: round;
+  stroke-linecap: round; opacity: 0; pointer-events: none; }
+.ax-hl > .ax-edge-halo { opacity: .30; }
+.ax-step > .ax-edge-halo { opacity: .42; }
+.ax-edge:focus-visible .ax-edge-halo { opacity: .34; stroke: var(--ax-hl2); }
+.ax-edge:hover .ax-edge-line { stroke-width: calc(var(--ax-e-hover) * var(--ax-ew)); }
+/* a bigger head when the edge is emphasised; context-stroke keeps it the colour of its own line */
+.ax-hl > .ax-edge-line[data-head="arrow"], .ax-step > .ax-edge-line[data-head="arrow"],
+.ax-edge:hover .ax-edge-line[data-head="arrow"] { marker-end: url(#ax-l-arrow-lg); }
+.ax-hl > .ax-edge-line[data-head="open"], .ax-step > .ax-edge-line[data-head="open"],
+.ax-edge:hover .ax-edge-line[data-head="open"] { marker-end: url(#ax-l-open-lg); }
+/* related edges get a faint halo too, so the chosen path reads as one route (STEP 03.2) */
+.ax-hl2 > .ax-edge-halo { opacity: .16; }
+.ax-hl2 > .ax-edge-line { stroke-width: calc(var(--ax-e-related) * var(--ax-ew)); }
+.ax-hl > .ax-edge-line { stroke-width: calc(var(--ax-e-selected) * var(--ax-ew)); }
+.ax-step > .ax-edge-line { stroke-width: calc(var(--ax-e-step) * var(--ax-ew)); }
+.ax-visited > .ax-edge-line { stroke-width: calc(var(--ax-e-visited) * var(--ax-ew)); }
+.ax-edge.ax-inactive .ax-edge-line { stroke: #7c8899 !important; stroke-width: calc(var(--ax-e-inactive) * var(--ax-ew)); opacity: .85; }
+.ax-edge.ax-inactive .ax-edge-label { display: none; }
+.ax-edge-step.ax-dim { display: none; }
+/* the moving dash that shows which way the data travels on the step being demonstrated (STEP 09) */
+.ax-edge-flow { fill: none; stroke: var(--ax-sel); stroke-width: calc((var(--ax-e-step) + 1px) * var(--ax-ew));
+  stroke-linecap: round; stroke-dasharray: 1 16; opacity: 0; pointer-events: none; }
+.ax-step > .ax-edge-flow { opacity: .95; animation: ax-flow 1.1s linear infinite; }
+@keyframes ax-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -34; } }
+.ax-abbr-dot { fill: #fbfcfe; stroke: #475569; stroke-width: 1.4; }
+.ax-edge.ax-inactive .ax-abbr-dot { display: none; }
+.ax-edge-label { font-size: 10.5px; fill: #1f2d3d; paint-order: stroke; stroke: #fbfcfe; stroke-width: 3.6px; pointer-events: none; }
+.ax-hl > .ax-edge-label, .ax-step > .ax-edge-label { font-weight: 700; }
+.ax-flow-svg.ax-no-labels .ax-edge-label, .ax-flow-svg.ax-no-labels .ax-abbr-dot { display: none; }
+.ax-edges-top, .ax-ghost { pointer-events: none; }
+.ax-ghost .ax-edge-line { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }  /* painted copy of the emphasised edges; the real ones keep focus */
+.ax-steps { pointer-events: none; }   /* decorative status layer: must not block edge hover/click */
+.ax-edge-step circle { fill: #fff; stroke: #4a5868; } .ax-edge-step text { font-size: 9.5px; fill: #142b43; text-anchor: middle; pointer-events: none; }
+/* shape, not only colour: call = solid, return = even dash, conditional = long-short, error = long */
+/* shape, not only colour. The pattern itself is set per edge from KIND_DASH in explorer.js,
+   so the legend and the diagram read the same table and cannot disagree; nothing here may
+   override it. */
+/* selection dimming: unrelated lines fade so the chosen path stands out (STEP 03.3) */
+.ax-dim-others .ax-edge:not(.ax-hl):not(.ax-hl2):not(.ax-step):not(.ax-visited) .ax-edge-line { opacity: .28; }
+.ax-dim-others .ax-edge:not(.ax-hl):not(.ax-hl2):not(.ax-step) .ax-edge-label { opacity: .35; }
+.ax-dim-others .ax-node:not(.ax-hl):not(.ax-hl2):not(.ax-step) .ax-node-box { opacity: .72; }
+
+/* building block svg overlay */
+.ax-block { cursor: pointer; }
+.ax-block:focus { outline: none; }
+.ax-block:focus-visible .ax-hl { stroke: #f59f00; stroke-width: 5; }
+.ax-block:hover .ax-hl { stroke: #5b6b7d; stroke-width: 2.5; }
+.ax-block.ax-hl2 .ax-hl { stroke: var(--ax-hl2); stroke-width: 5; }
+.ax-block.ax-hl .ax-hl, .ax-block.ax-step .ax-hl { stroke: var(--ax-hl); stroke-width: 7; }
+.ax-badges.ax-off { display: none; }
+.ax-badge rect { stroke-width: 1.1; } .ax-badge text { font-size: 12px; font-weight: 700; pointer-events: none; }
+
+/* popup / tooltip / toast */
+.ax-pop { position: fixed; z-index: 30; width: min(440px, 94vw); max-height: min(70vh, 640px); display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #7b8da1; border-radius: 8px; box-shadow: 0 8px 28px #0b1c3040; }
+.ax-pop[hidden] { display: none; }
+.ax-pop-head { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; background: #142b43; color: #fff; border-radius: 8px 8px 0 0; cursor: move; }
+.ax-pop-head h2 { margin: 0; font-size: 14.5px; flex: 1; word-break: break-word; }
+.ax-pop-head button { font: inherit; background: #fff; color: #142b43; border: 0; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+.ax-pop-body { overflow: auto; padding: 8px 10px 10px; font-size: 13px; }
+.ax-pop-body dl { display: grid; grid-template-columns: 104px 1fr; gap: 4px 8px; margin: 0; }
+.ax-pop-body dt { font-weight: 700; color: #33475b; }
+.ax-pop-body dd { margin: 0; word-break: break-word; }
+.ax-pop-body a { color: #1d4ed8; }
+.ax-chip { display: inline-block; margin: 1px 3px 1px 0; padding: 1px 6px; border: 1px solid #9fb0c3; border-radius: 10px; background: #f3f6fa;
+  font: inherit; font-size: 12px; color: #142b43; cursor: pointer; }
+.ax-chip:hover { background: #e2e8f0; }
+.ax-chip.ax-act { background: #142b43; color: #fff; border-color: #142b43; font-weight: 600; }
+.ax-chip.ax-ran { border-color: #15803d; }
+.ax-chip.ax-notran { border-style: dashed; color: #52606d; }
+.ax-chip.ax-act:hover { background: #24405e; }
+.ax-srcchip { display: inline-block; margin: 1px 4px 1px 0; font-size: 12px; }
+.ax-ext-head { font-weight: 600; }
+.ax-extline { margin-left: 8px; }
+.ax-hostnote { background: #eef4fb; border: 1px solid #b7cce3; border-radius: 6px; padding: 5px 8px; margin-bottom: 7px; }
+.ax-warn-note { background: #fff6e6; border: 1px solid #e3c88f; border-radius: 6px; padding: 5px 8px; margin-bottom: 5px; }
+.ax-note { font-size: 12px; color: var(--ax-muted); }
+.ax-status { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: #e2e8f0; color: #1e293b; }
+.ax-status.ok { background: #dcfce7; color: #14532d; } .ax-status.warn { background: #fef3c7; color: #713f12; } .ax-status.bad { background: #fee2e2; color: #7f1d1d; }
+.ax-tip { position: fixed; z-index: 40; max-width: 380px; padding: 5px 8px; background: #0f1f30; color: #fff; border-radius: 5px; font-size: 12.5px; pointer-events: none; }
+.ax-tip[hidden] { display: none; }
+.ax-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; background: #7a3d00; color: #fff; padding: 7px 14px; border-radius: 6px; font-size: 13px; }
+.ax-toast[hidden] { display: none; }
+.ax-panel-list { margin: 4px 0; padding-left: 18px; }
+
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .ax-app { height: auto; min-height: 100vh; }
+  .ax-main { grid-template-columns: 1fr; grid-template-rows: 70vh auto; gap: 6px; }
+  .ax-splitter { display: none; }
+  .ax-right-col { grid-template-rows: 60vh 8px 40vh; }
+  .ax-top select { max-width: 100%; }
+  .ax-group { flex-wrap: wrap; min-width: 0; }      /* never force the toolbar wider than the screen */
+  .ax-step-label { min-width: 0; }
+  .ax-minimap { display: none; }
+}
+/* short screens (1366x768 and similar): give the diagram the height back */
+@media (max-height: 820px) and (min-width: 901px) {
+  .ax-row { min-height: 26px; gap: 2px 8px; }
+  .ax-top button, .ax-top select { min-height: 23px; padding: 1px 6px; font-size: 12px; }
+  .ax-top .ax-aux { font-size: 11.5px; padding: 1px 5px; }
+  .ax-strip { padding: 2px 8px; font-size: 12px; gap: 1px 10px; }
+  .ax-pane-bar { padding: 1px 7px; }
+  .ax-pane-bar button { min-height: 22px; padding: 1px 6px; }
+  .ax-legend { padding: 2px 7px; font-size: 11px; gap: 1px 9px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media print { .ax-top, .ax-pane-bar { display: none; } }

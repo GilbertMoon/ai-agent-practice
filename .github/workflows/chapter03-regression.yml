@@ -1,0 +1,33 @@
+name: Chapter 03 offline regression
+on:
+  pull_request:
+    paths:
+      - 'book/lessons/advanced-rag/chapter03/**'
+      - 'completed-examples/advanced-rag/chapter03/**'
+      - '.github/workflows/chapter03-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LANGSMITH_TRACING: 'false'
+      LANGCHAIN_TRACING_V2: 'false'
+      PYTHONIOENCODING: 'utf-8'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r book/lessons/advanced-rag/requirements-labs.txt
+      - run: python -m pip check
+      - name: lesson18 tests
+        working-directory: book/lessons/advanced-rag/chapter03
+        run: python -m unittest -v test_lesson18_lab
+      - name: ch03_example tests (network blocked inside the tests)
+        working-directory: completed-examples/advanced-rag/chapter03
+        run: python -m unittest discover -v -s tests -t .
+      - name: ch03_example scenarios smoke
+        working-directory: completed-examples/advanced-rag/chapter03
+        run: python -m ch03_example scenarios > /dev/null

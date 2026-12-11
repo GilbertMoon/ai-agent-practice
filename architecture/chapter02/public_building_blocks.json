@@ -1,0 +1,255 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch02",
+ "release_id": "ch02-r1",
+ "svg_source": {
+  "path": "images/advanced-rag/chapter02/explorer-source/advanced_rag_ch02_00_progress_r1.svg",
+  "sha256": "b3b806e7c2ec879440d643114e8915a5425bbd7620853ff797f3b7dbcab06625"
+ },
+ "generated_svg": {
+  "path": "architecture/chapter02/figures/building_blocks.svg",
+  "sha256": "adfa03f721872121fe085235a3f50732a89cee2107f2dd7a17ee0d84d653df40"
+ },
+ "blocks": [
+  {
+   "block_id": "bb.service.react-vercel",
+   "label": "React / Vercel",
+   "sublabel": "개인 UI",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "React 화면: 질문 입력, 모드 선택, 답변·근거·검증 표시, 실행 방식 비교 패널.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 136,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.service.fastapi",
+   "label": "FastAPI",
+   "sublabel": "API 계약",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "POST /api/query, POST /api/lab/modes, 입력 검증, LIVE 승인·인증·한도, 오류 응답.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 136,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.service.llm-api",
+   "label": "LLM API",
+   "sublabel": "모델 호출",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "LIVE에서만 질문 임베딩 1회와 Chat 호출 1회. 실제 운영 검증은 미완료(NOT_VERIFIED).",
+   "svg_anchor": {
+    "x": 720,
+    "y": 136,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.service.agentops",
+   "label": "AgentOps",
+   "sublabel": "통합 운영",
+   "tier": "SERVICE",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 136,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.engine.langchain",
+   "label": "LangChain",
+   "sublabel": "Model · LCEL",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "오늘의 핵심: ChatPromptTemplate → Chat Model → PydanticOutputParser LCEL 체인, 콜백, 구조화 출력·출처 검증.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 248,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.engine.retriever",
+   "label": "Retriever",
+   "sublabel": "문서 검색 체인",
+   "tier": "ENGINE",
+   "learning_state": "FUTURE",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "Chapter 01의 Top-4 검색을 그대로 사용한다. 검색기 고도화는 Chapter 03~04 범위.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 248,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.engine.advanced-rag",
+   "label": "Advanced RAG",
+   "sublabel": "Hybrid · Rerank",
+   "tier": "ENGINE",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 248,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.engine.langgraph",
+   "label": "LangGraph",
+   "sublabel": "Node · Edge",
+   "tier": "ENGINE",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "Chapter 05 범위. Chapter 02 코드는 LangGraph를 사용하지 않는다.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 248,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.control.checkpoint",
+   "label": "Checkpoint",
+   "sublabel": "State · HITL",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 360,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.control.agent",
+   "label": "Agent",
+   "sublabel": "Tool Calling",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 360,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.control.harness",
+   "label": "Harness",
+   "sublabel": "Retry · Gate",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 360,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.control.multi-agent-mcp",
+   "label": "Multi-Agent / MCP",
+   "sublabel": "협업 · 외부 도구",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 360,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.data.pdf-embedding",
+   "label": "PDF · Embedding",
+   "sublabel": "문서 적재",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "질문 임베딩만 이 Chapter에서 실행(LIVE). 문서 적재는 Chapter 01에서 실행한 이전 단계.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 472,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.data.supabase-pgvector",
+   "label": "Supabase · pgvector",
+   "sublabel": "저장 · 검색",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "LIVE에서 개인 스키마 접속·신원 확인·벡터 검색(읽기 전용).",
+   "svg_anchor": {
+    "x": 460,
+    "y": 472,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.data.langsmith",
+   "label": "LangSmith",
+   "sublabel": "추적 · 평가",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "서버 경로는 항상 OFF. 승인된 합성 Trace 스크립트만 별도로 존재.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 472,
+    "width": 246,
+    "height": 80
+   }
+  },
+  {
+   "block_id": "bb.data.github-ci",
+   "label": "GitHub · CI",
+   "sublabel": "개발 · 검증",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "오프라인 검증 스크립트와 CI 정의가 있으나 원격 CI 실행은 미검증(NOT_VERIFIED). 실행 흐름 단계가 아니다.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 472,
+    "width": 246,
+    "height": 80
+   }
+  }
+ ]
+}

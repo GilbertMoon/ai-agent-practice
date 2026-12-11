@@ -1,0 +1,234 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://gilbertmoon.github.io/ai-agent-practice/architecture/schemas/public_function_map.schema.json",
+ "title": "Explorer public function map (symbols)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "chapter_id",
+  "release_id",
+  "symbols"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "string",
+   "pattern": "^\\d+\\.\\d+\\.\\d+$"
+  },
+  "chapter_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}$"
+  },
+  "release_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}-r\\d+$"
+  },
+  "symbols": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "symbol_id",
+     "name",
+     "display_name",
+     "kind",
+     "location",
+     "description",
+     "input",
+     "output",
+     "condition",
+     "modes",
+     "block_ids",
+     "lesson_ref",
+     "chapter_role",
+     "source",
+     "verification"
+    ],
+    "properties": {
+     "symbol_id": {
+      "type": "string",
+      "pattern": "^sym\\.[A-Za-z0-9_.-]+$"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "display_name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "kind": {
+      "enum": [
+       "FUNCTION",
+       "METHOD",
+       "CLASS",
+       "OBJECT",
+       "CALLBACK",
+       "REACT_COMPONENT",
+       "REACT_HOOK",
+       "UI_ELEMENT",
+       "LIBRARY_CALL",
+       "EXTERNAL_SERVICE",
+       "DATA_OBJECT",
+       "DECISION"
+      ]
+     },
+     "location": {
+      "enum": [
+       "BROWSER",
+       "BACKEND",
+       "EXTERNAL",
+       "OFFLINE_SCRIPT"
+      ]
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1
+     },
+     "input": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "output": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "condition": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "modes": {
+      "type": "string"
+     },
+     "block_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "pattern": "^bb\\.[a-z-]+\\.[a-z0-9-]+$"
+      }
+     },
+     "lesson_ref": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "chapter_role": {
+      "enum": [
+       "CURRENT",
+       "PREVIOUS_HANDOFF",
+       "OPTIONAL"
+      ]
+     },
+     "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "status"
+      ],
+      "properties": {
+       "status": {
+        "enum": [
+         "PUBLIC_VERIFIED",
+         "NOT_PUBLIC",
+         "LIBRARY",
+         "EXTERNAL"
+        ]
+       },
+       "path": {
+        "type": "string",
+        "pattern": "^completed-examples/advanced-rag/chapter\\d{2}/"
+       },
+       "start_line": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "end_line": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "url": {
+        "type": "string",
+        "pattern": "^https://github\\.com/GilbertMoon/ai-agent-practice/blob/[0-9a-f]{40}/completed-examples/advanced-rag/chapter\\d{2}/.+#L\\d+-L\\d+$"
+       },
+       "doc_url": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^https://"
+       }
+      },
+      "if": {
+       "properties": {
+        "status": {
+         "const": "PUBLIC_VERIFIED"
+        }
+       }
+      },
+      "then": {
+       "required": [
+        "path",
+        "start_line",
+        "end_line",
+        "url"
+       ]
+      },
+      "else": {
+       "not": {
+        "anyOf": [
+         {
+          "required": [
+           "url"
+          ]
+         },
+         {
+          "required": [
+           "path"
+          ]
+         },
+         {
+          "required": [
+           "start_line"
+          ]
+         }
+        ]
+       }
+      }
+     },
+     "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "status",
+       "note"
+      ],
+      "properties": {
+       "status": {
+        "enum": [
+         "LOCAL_VERIFIED",
+         "LOCAL_UNIT_TESTED",
+         "DESCRIPTIVE",
+         "NOT_APPLICABLE"
+        ]
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

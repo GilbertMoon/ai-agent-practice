@@ -1,0 +1,159 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://gilbertmoon.github.io/ai-agent-practice/architecture/schemas/public_building_blocks.schema.json",
+ "title": "Explorer building blocks",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "chapter_id",
+  "release_id",
+  "svg_source",
+  "generated_svg",
+  "blocks"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "string",
+   "pattern": "^\\d+\\.\\d+\\.\\d+$"
+  },
+  "chapter_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}$"
+  },
+  "release_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}-r\\d+$"
+  },
+  "svg_source": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "sha256"
+   ],
+   "properties": {
+    "path": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "generated_svg": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "sha256"
+   ],
+   "properties": {
+    "path": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "blocks": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "block_id",
+     "label",
+     "sublabel",
+     "tier",
+     "learning_state",
+     "implementation_state",
+     "implementation_note",
+     "svg_anchor"
+    ],
+    "properties": {
+     "block_id": {
+      "type": "string",
+      "pattern": "^bb\\.[a-z-]+\\.[a-z0-9-]+$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1
+     },
+     "sublabel": {
+      "type": "string"
+     },
+     "tier": {
+      "enum": [
+       "SERVICE",
+       "ENGINE",
+       "CONTROL",
+       "DATA_OPS"
+      ]
+     },
+     "learning_state": {
+      "enum": [
+       "PREVIOUS",
+       "CURRENT",
+       "FUTURE"
+      ]
+     },
+     "implementation_state": {
+      "enum": [
+       "IMPLEMENTED",
+       "PARTIAL",
+       "NOT_IMPLEMENTED"
+      ]
+     },
+     "implementation_note": {
+      "type": "string"
+     },
+     "svg_anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x",
+       "y",
+       "width",
+       "height"
+      ],
+      "properties": {
+       "x": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "y": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "width": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "height": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "badge_x": {
+        "description": "Optional left x of the engine's status badge row (default: inside the block, bottom corners).",
+        "type": "integer",
+        "minimum": 0
+       },
+       "badge_y": {
+        "description": "Optional top y of the engine's status badges (default: y + height - 21, inside the block).",
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

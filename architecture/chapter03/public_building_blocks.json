@@ -1,0 +1,319 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch03",
+ "release_id": "ch03-r1",
+ "svg_source": {
+  "path": "images/advanced-rag/chapter03/ch03_01_architecture.svg",
+  "sha256": "1459d92c2d98eed7d4df3bb709cc8a3016b35febb95089e4ca00700a527dc844"
+ },
+ "generated_svg": {
+  "path": "architecture/chapter03/figures/building_blocks.svg",
+  "sha256": "1b5bcc3c8a0a747da5dccf907db613b89cbdc9fc059d242d8b6e60a7b9c8b084"
+ },
+ "blocks": [
+  {
+   "block_id": "bb.indexing.adm",
+   "label": "승인 문서 목록 (ADM)",
+   "sublabel": "적재 전 승인 기준",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "승인 문서 목록: 문서 키·SHA-256·쪽 수와 임베딩·DB 저장 허용 여부를 적재 전에 확인한다.",
+   "svg_anchor": {
+    "x": 24,
+    "y": 176,
+    "width": 300,
+    "height": 54,
+    "badge_x": 28,
+    "badge_y": 234
+   }
+  },
+  {
+   "block_id": "bb.indexing.loader",
+   "label": "PDF Loader · load_pdf",
+   "sublabel": "pypdf / pypdfium2",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "승인 파서로 쪽별 텍스트를 읽고 문서 품질 상태를 함께 돌려준다.",
+   "svg_anchor": {
+    "x": 24,
+    "y": 256,
+    "width": 300,
+    "height": 64,
+    "badge_x": 28,
+    "badge_y": 324
+   }
+  },
+  {
+   "block_id": "bb.indexing.quality-gate",
+   "label": "품질 Gate",
+   "sublabel": "Ch03 신규",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "문서 품질 판정과 청크 품질 Gate. 실패하면 QUALITY_BLOCKED이며 임베딩하지 않는다.",
+   "svg_anchor": {
+    "x": 24,
+    "y": 346,
+    "width": 300,
+    "height": 54,
+    "badge_x": 28,
+    "badge_y": 404
+   }
+  },
+  {
+   "block_id": "bb.indexing.document",
+   "label": "Document",
+   "sublabel": "page_content + metadata",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "쪽 단위 LangChain Document (본문 + 출처 metadata).",
+   "svg_anchor": {
+    "x": 24,
+    "y": 426,
+    "width": 300,
+    "height": 64,
+    "badge_x": 28,
+    "badge_y": 494
+   }
+  },
+  {
+   "block_id": "bb.indexing.splitter",
+   "label": "RecursiveCharacter TextSplitter",
+   "sublabel": "split_documents · chunk_id",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "chunk 1000 / overlap 200으로 나누고 결정적 chunk_id를 붙인다.",
+   "svg_anchor": {
+    "x": 24,
+    "y": 516,
+    "width": 300,
+    "height": 80,
+    "badge_x": 28,
+    "badge_y": 600
+   }
+  },
+  {
+   "block_id": "bb.indexing.token-gate",
+   "label": "토큰 · 비용 Gate",
+   "sublabel": "Ch03 신규",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "승인 토큰·예상 요청 수·비용 상한 확인. DRY_RUN 보고서는 외부 호출 0.",
+   "svg_anchor": {
+    "x": 24,
+    "y": 622,
+    "width": 300,
+    "height": 54,
+    "badge_x": 28,
+    "badge_y": 680
+   }
+  },
+  {
+   "block_id": "bb.indexing.embedding",
+   "label": "OpenAI Embedding",
+   "sublabel": "text-embedding-3-small · 1536차원",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "실제 적재에서만 청크 배치를 임베딩한다. 운영 검증은 NOT_VERIFIED.",
+   "svg_anchor": {
+    "x": 24,
+    "y": 702,
+    "width": 300,
+    "height": 64,
+    "badge_x": 28,
+    "badge_y": 770
+   }
+  },
+  {
+   "block_id": "bb.indexing.v2-write",
+   "label": "register_v2 → store_v2 → activate_v2",
+   "sublabel": "Indexer 역할",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "Indexer 역할로 SQL 함수만 호출한다. DUPLICATE·VERSION_CHANGE_DEFERRED는 임베딩 전에 멈춘다.",
+   "svg_anchor": {
+    "x": 24,
+    "y": 792,
+    "width": 300,
+    "height": 80,
+    "badge_x": 28,
+    "badge_y": 876
+   }
+  },
+  {
+   "block_id": "bb.query.react-ui",
+   "label": "React UI",
+   "sublabel": "Ch02 유지",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "질문 입력, 모드 선택, FIXTURE 근거 묶음·Context 정책 선택.",
+   "svg_anchor": {
+    "x": 636,
+    "y": 176,
+    "width": 300,
+    "height": 54,
+    "badge_x": 640,
+    "badge_y": 234
+   }
+  },
+  {
+   "block_id": "bb.query.fastapi",
+   "label": "FastAPI · query()",
+   "sublabel": "Ch02 유지",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "POST /api/query, 입력 검증, LIVE 승인·인증·한도, 오류 응답.",
+   "svg_anchor": {
+    "x": 636,
+    "y": 256,
+    "width": 300,
+    "height": 54,
+    "badge_x": 640,
+    "badge_y": 314
+   }
+  },
+  {
+   "block_id": "bb.query.retrieve",
+   "label": "retrieve()",
+   "sublabel": "Ch03 신규",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "모드별 검색 진입점. FIXTURE·LIVE는 Retriever.invoke()를 거친다.",
+   "svg_anchor": {
+    "x": 636,
+    "y": 336,
+    "width": 300,
+    "height": 54,
+    "badge_x": 640,
+    "badge_y": 394
+   }
+  },
+  {
+   "block_id": "bb.query.rows-retriever",
+   "label": "RowsRetriever",
+   "sublabel": "(BaseRetriever) .invoke()",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "BaseRetriever 구현. invoke() 안에서 검색 함수를 부르고 검색 행 ↔ Document 변환과 콜백을 기록한다.",
+   "svg_anchor": {
+    "x": 636,
+    "y": 416,
+    "width": 300,
+    "height": 64,
+    "badge_x": 640,
+    "badge_y": 484
+   }
+  },
+  {
+   "block_id": "bb.query.embedding-match",
+   "label": "질문 Embedding + match_v2",
+   "sublabel": "invoke() 안에서 실행 · Top-4",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "RowsRetriever.invoke() 안에서 실행된다. LIVE에서만 Query 역할 접속 → 질문 임베딩 → match_v2 Top-4 (유사도 임계값 없음).",
+   "svg_anchor": {
+    "x": 636,
+    "y": 506,
+    "width": 300,
+    "height": 64,
+    "badge_x": 640,
+    "badge_y": 574
+   }
+  },
+  {
+   "block_id": "bb.query.context",
+   "label": "build_context",
+   "sublabel": "all / dedupe / budget",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "all / dedupe / budget(120자·2건) 정책. 근거 0건이면 모델 호출 0.",
+   "svg_anchor": {
+    "x": 636,
+    "y": 596,
+    "width": 300,
+    "height": 64,
+    "badge_x": 640,
+    "badge_y": 664
+   }
+  },
+  {
+   "block_id": "bb.query.lcel",
+   "label": "LCEL",
+   "sublabel": "Prompt → Chat Model → PydanticOutputParser",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "Prompt → Chat Model → PydanticOutputParser만 체인이다. Retriever·Context는 query()가, 출처 검증은 generate_answer()가 체인 실행 뒤에 체인 밖에서 호출한다.",
+   "svg_anchor": {
+    "x": 636,
+    "y": 686,
+    "width": 300,
+    "height": 80,
+    "badge_x": 640,
+    "badge_y": 770
+   }
+  },
+  {
+   "block_id": "bb.query.validate-sources",
+   "label": "validate_sources",
+   "sublabel": "Context evidence 기준",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "모델에 전달한 Context evidence 기준으로 UNKNOWN_SOURCE · CITATION_CONTRACT를 검사한다. Context에서 빠진 후보 인용도 UNKNOWN_SOURCE.",
+   "svg_anchor": {
+    "x": 636,
+    "y": 792,
+    "width": 300,
+    "height": 64,
+    "badge_x": 640,
+    "badge_y": 860
+   }
+  },
+  {
+   "block_id": "bb.query.answer",
+   "label": "답변 또는 보류 → React",
+   "sublabel": "React 화면 표시",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "답변 또는 보류 문구, 근거, 검증 결과, retrieval 요약 표시.",
+   "svg_anchor": {
+    "x": 636,
+    "y": 882,
+    "width": 300,
+    "height": 54,
+    "badge_x": 640,
+    "badge_y": 940
+   }
+  },
+  {
+   "block_id": "bb.storage.supabase-v2",
+   "label": "Supabase pgvector",
+   "sublabel": "v2 테이블 · SQL 함수로만 읽기·쓰기",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "v2 문서·예상 청크·청크 테이블. 두 파이프라인은 SQL 함수로만 이 저장소에서 만난다.",
+   "svg_anchor": {
+    "x": 384,
+    "y": 176,
+    "width": 192,
+    "height": 760
+   }
+  }
+ ]
+}

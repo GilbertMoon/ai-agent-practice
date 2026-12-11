@@ -633,6 +633,11 @@ def main():
 
         return 2
 
+    # 모델 답변의 비 cp949 문자(예: em dash)로 콘솔 출력이 중단되어
+    # 유료 실행 결과를 잃지 않도록 인코딩 불가 문자는 이스케이프한다.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+
     if not preflight(str(ENV_FILE)):
 
         print("PREFLIGHT HOLD")

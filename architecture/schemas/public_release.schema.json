@@ -1,0 +1,125 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://gilbertmoon.github.io/ai-agent-practice/architecture/schemas/public_release.schema.json",
+ "title": "Explorer release",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "chapter_id",
+  "release_id",
+  "title",
+  "release_status",
+  "public_source",
+  "public_lecture_ref",
+  "verification",
+  "notes"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "string",
+   "pattern": "^\\d+\\.\\d+\\.\\d+$"
+  },
+  "chapter_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}$"
+  },
+  "release_id": {
+   "type": "string",
+   "pattern": "^ch\\d{2}-r\\d+$"
+  },
+  "title": {
+   "type": "string"
+  },
+  "release_status": {
+   "enum": [
+    "DRAFT",
+    "APPROVED",
+    "PUBLISHED",
+    "SUPERSEDED"
+   ]
+  },
+  "public_source": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "repo",
+      "commit",
+      "base_path",
+      "approved"
+     ],
+     "properties": {
+      "repo": {
+       "const": "GilbertMoon/ai-agent-practice"
+      },
+      "commit": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{40}$"
+      },
+      "base_path": {
+       "const": "completed-examples/advanced-rag/chapter02"
+      },
+      "approved": {
+       "type": "boolean"
+      }
+     }
+    }
+   ]
+  },
+  "public_lecture_ref": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "verification": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "axis",
+     "item",
+     "status",
+     "note"
+    ],
+    "properties": {
+     "axis": {
+      "enum": [
+       "EXPLORER_BASELINE",
+       "RAG_OPERATION",
+       "SEMANTIC",
+       "PUBLICATION"
+      ]
+     },
+     "item": {
+      "type": "string",
+      "minLength": 1
+     },
+     "status": {
+      "enum": [
+       "PASS",
+       "FAIL",
+       "HOLD",
+       "NOT_VERIFIED",
+       "NOT_RUN",
+       "N/A"
+      ]
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "notes": {
+   "type": "string"
+  }
+ }
+}

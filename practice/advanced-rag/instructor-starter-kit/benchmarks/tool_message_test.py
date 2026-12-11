@@ -4,10 +4,17 @@ STEP 10-5
 Execute a previously recorded LIVE tool call.
 Create ToolMessage with the original tool call ID.
 
+Sources (no model call either way):
+- default: results/live_tool_selection_record_20261211.json, the sanitized
+  LIVE record committed to the repository (provider ID masked consistently)
+- --log PATH: a raw local console log written by `live_tool_calling.py live`
+  (UTF-8 or PowerShell UTF-16); never committed
+
 MODEL_API_CALLS = 0
 DB_WRITES = 0
 """
 
+import argparse
 import json
 import re
 
@@ -27,15 +34,33 @@ from live_tool_calling import (
 # 1. 실제 LIVE Tool Calling 결과 불러오기
 # ==================================================
 
-LOG_FILE = (
+RECORD_FILE = (
     Path(__file__).resolve().parent
-    / "live_tool_selection_result.txt"
+    / "results"
+    / "live_tool_selection_record_20261211.json"
 )
 
 
-def load_tool_call():
+def load_recorded_call(path=RECORD_FILE):
 
-    raw = LOG_FILE.read_bytes()
+    record = json.loads(path.read_text(encoding="utf-8"))
+
+    if record.get("status") != "PASS":
+
+        raise ValueError("LIVE_SELECTION_NOT_PASSED")
+
+    calls = record["tool_calls"]
+
+    if len(calls) != 1:
+
+        raise ValueError("EXPECTED_ONE_TOOL_CALL")
+
+    return calls[0]
+
+
+def load_tool_call(log_file):
+
+    raw = Path(log_file).read_bytes()
 
     # PowerShell 로그 인코딩 대응
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
@@ -104,15 +129,34 @@ def validate_tool_call(call):
 # 3. 실제 Tool 실행 및 ToolMessage 생성
 # ==================================================
 
-def main():
+def main(argv=None):
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "--log",
+        help="raw local console log of `live_tool_calling.py live`",
+    )
+
+    args = parser.parse_args(argv)
 
     print("\n===== STEP 10-5 =====")
 
     start = perf_counter()
 
-    call = load_tool_call()
+    if args.log:
 
-    print("LIVE_LOG_LOAD: PASS")
+        call = load_tool_call(args.log)
+
+        print("SOURCE: LIVE_LOG_RAW (local)")
+
+    else:
+
+        call = load_recorded_call()
+
+        print("SOURCE: LIVE_RECORD_SANITIZED (tool call ID masked)")
+
+    print("LIVE_RECORD_LOAD: PASS")
 
     print("TOOL_NAME:", call["name"])
 
@@ -204,7 +248,9 @@ def main():
 
     print("TOOL MESSAGE TEST: PASS")
 
+    return 0
+
 
 if __name__ == "__main__":
 
-    main()
+    raise SystemExit(main())

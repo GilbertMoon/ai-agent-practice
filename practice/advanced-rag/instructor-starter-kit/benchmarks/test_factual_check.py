@@ -1,3 +1,10 @@
+"""
+Offline check of the synthetic B2 answer validator (lesson17_extension.synthetic_factual_check).
+
+Run as a script: python test_factual_check.py  -> exit 0 only when every case matches.
+Importing this file runs nothing (pytest-safe). No model call, no DB.
+"""
+
 import sys
 from pathlib import Path
 
@@ -15,12 +22,12 @@ CHAPTER_DIR = (
 
 sys.path.insert(0, str(CHAPTER_DIR))
 
-from lesson17_extension import (
+from lesson17_extension import (  # noqa: E402
     Answer,
     synthetic_factual_check,
 )
 
-cases = [
+CASES = [
     ("8개", True),
     ("8개입니다.", True),
     ("안전대는 8개입니다.", True),
@@ -33,47 +40,62 @@ cases = [
     ("안전대는 8개 또는 10개입니다.", False),
 ]
 
-matched = 0
-mismatched = 0
 
-print("\n===== ENCODING CHECK =====")
+def main():
 
-assert cases[0][0] == "8\uac1c"
+    matched = 0
+    mismatched = 0
 
-print("UTF-8 ENCODING: PASS")
+    print("\n===== ENCODING CHECK =====")
 
-print("\n===== FACTUAL CHECK =====")
+    # 이 파일이 UTF-8 로 저장되어 한글 사례가 깨지지 않았는지 확인한다
+    # (cp949 등으로 저장되면 읽기 단계에서 UnicodeDecodeError 가 난다).
+    source = Path(__file__).read_text(encoding="utf-8")
+    assert "안전대는 8개 또는 10개입니다." in source
 
-for text, expected in cases:
+    print("UTF-8 ENCODING: PASS")
 
-    answer = Answer(
-        answer=text,
-        sources=["FALL-01"],
-        abstained=False,
-    )
+    print("\n===== FACTUAL CHECK =====")
 
-    actual = synthetic_factual_check(answer)
+    for text, expected in CASES:
 
-    if expected == actual:
-        matched += 1
-        status = "MATCH"
-    else:
-        mismatched += 1
-        status = "MISMATCH"
+        answer = Answer(
+            answer=text,
+            sources=["FALL-01"],
+            abstained=False,
+        )
 
-    print(
-        f"Expected={expected!s:5} | "
-        f"Actual={actual!s:5} | "
-        f"{status:8} | "
-        f"{text}"
-    )
+        actual = synthetic_factual_check(answer)
 
-print("\n===== FINAL SUMMARY =====")
+        if expected == actual:
+            matched += 1
+            status = "MATCH"
+        else:
+            mismatched += 1
+            status = "MISMATCH"
 
-print("TOTAL:", len(cases))
-print("MATCH:", matched)
-print("MISMATCH:", mismatched)
+        print(
+            f"Expected={expected!s:5} | "
+            f"Actual={actual!s:5} | "
+            f"{status:8} | "
+            f"{text}"
+        )
 
-print("MODE=FIXTURE")
-print("MODEL_API_CALLS=0")
-print("DB_WRITES=0")
+    print("\n===== FINAL SUMMARY =====")
+
+    print("TOTAL:", len(CASES))
+    print("MATCH:", matched)
+    print("MISMATCH:", mismatched)
+
+    print("MODE=FIXTURE")
+    print("MODEL_API_CALLS=0")
+    print("DB_WRITES=0")
+
+    print("FACTUAL CHECK:", "PASS" if mismatched == 0 else "FAIL")
+
+    return 0 if mismatched == 0 else 1
+
+
+if __name__ == "__main__":
+
+    raise SystemExit(main())

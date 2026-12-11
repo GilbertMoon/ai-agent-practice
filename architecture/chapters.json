@@ -1,0 +1,85 @@
+{
+ "schema_version": "1.0.0",
+ "chapters": [
+  {
+   "chapter_id": "ch01",
+   "number": 1,
+   "title": "기본 RAG",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  },
+  {
+   "chapter_id": "ch02",
+   "number": 2,
+   "title": "LangChain · Model / LCEL",
+   "status": "PUBLISHED",
+   "route": "chapter02/",
+   "release_id": "ch02-r1"
+  },
+  {
+   "chapter_id": "ch03",
+   "number": 3,
+   "title": "Document · Splitter · Retriever",
+   "status": "PUBLISHED",
+   "route": "chapter03/",
+   "release_id": "ch03-r1"
+  },
+  {
+   "chapter_id": "ch04",
+   "number": 4,
+   "title": "Hybrid · RRF · Reranking",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  },
+  {
+   "chapter_id": "ch05",
+   "number": 5,
+   "title": "LangGraph 고정 흐름",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  },
+  {
+   "chapter_id": "ch06",
+   "number": 6,
+   "title": "Conditional Edge · Checkpoint",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  },
+  {
+   "chapter_id": "ch07",
+   "number": 7,
+   "title": "Agentic RAG · Tool Calling",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  },
+  {
+   "chapter_id": "ch08",
+   "number": 8,
+   "title": "Harness · 오류 복구",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  },
+  {
+   "chapter_id": "ch09",
+   "number": 9,
+   "title": "Multi-Agent · MCP",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  },
+  {
+   "chapter_id": "ch10",
+   "number": 10,
+   "title": "통합 서비스 · AgentOps",
+   "status": "PREPARING",
+   "route": null,
+   "release_id": null
+  }
+ ]
+}

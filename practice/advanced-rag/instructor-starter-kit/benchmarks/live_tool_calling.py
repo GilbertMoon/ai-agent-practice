@@ -36,6 +36,9 @@ from langsmith import tracing_context
 
 ROOT = Path(__file__).resolve().parents[4]
 
+# Starter Kit .env (same file the other benchmarks use), independent of the current directory.
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
 CHAPTER_DIR = (
     ROOT
     / "book"
@@ -110,9 +113,10 @@ def execute_tool(name: str, args: dict):
     if name not in TOOL_REGISTRY:
         raise ValueError("UNKNOWN_TOOL")
 
-    validated = ShortageInput.model_validate(args)
-
     selected_tool = TOOL_REGISTRY[name]
+
+    # 도구마다 자기 args_schema 로 검증한다(현재 등록 도구는 ShortageInput 하나).
+    validated = selected_tool.args_schema.model_validate(args)
 
     with tracing_context(enabled=False):
 
@@ -205,7 +209,12 @@ def live(approved=False):
 
         return 2
 
-    if not preflight(".env"):
+    # 모델 답변의 비 cp949 문자(예: em dash)로 콘솔 출력이 중단되어
+    # 유료 실행 결과를 잃지 않도록 인코딩 불가 문자는 이스케이프한다.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+
+    if not preflight(str(ENV_FILE)):
 
         return 2
 

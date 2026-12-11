@@ -818,6 +818,11 @@ def main():
     # 9-3. LIVE 환경 사전 점검
     # ----------------------------------------------
 
+    # 모델 답변의 비 cp949 문자(예: em dash)로 콘솔 출력이 중단되어
+    # 유료 실행 결과를 잃지 않도록 인코딩 불가 문자는 이스케이프한다.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+
     if not preflight(str(ENV_FILE)):
 
         print("PREFLIGHT HOLD")
@@ -940,335 +945,352 @@ def main():
     # 9-8. 실행 조건 출력
     # ----------------------------------------------
 
-    print("\n===== LIVE BENCHMARK V3 =====")
+    # 실행 중 예외(예: 콘솔 인코딩 오류)가 나도 부분 결과를 저장하고
+    # HTTP 클라이언트를 닫는다.
+    try:
 
-    print("VERSION:", BENCHMARK_VERSION)
+        print("\n===== LIVE BENCHMARK V3 =====")
 
-    print("MODEL:", os.environ["CHAT_MODEL"])
+        print("VERSION:", BENCHMARK_VERSION)
 
-    print("WORKLOAD:", N)
+        print("MODEL:", os.environ["CHAT_MODEL"])
 
-    print("REPEAT:", REPEAT)
+        print("WORKLOAD:", N)
 
-    print("MAX_CONCURRENCY:", MAX_CONCURRENCY)
+        print("REPEAT:", REPEAT)
 
-    print("MAX_MODEL_CALLS:", MAX_MODEL_CALLS)
+        print("MAX_CONCURRENCY:", MAX_CONCURRENCY)
 
-    print("TIMEOUT_SECONDS:", TIMEOUT)
+        print("MAX_MODEL_CALLS:", MAX_MODEL_CALLS)
 
-    print("MAX_OUTPUT_TOKENS:", MAX_TOKENS)
+        print("TIMEOUT_SECONDS:", TIMEOUT)
 
-    print("ASYNC_STRATEGY: asyncio.Runner")
+        print("MAX_OUTPUT_TOKENS:", MAX_TOKENS)
 
-    print("TRACING: OFF")
+        print("ASYNC_STRATEGY: asyncio.Runner")
 
-    print("QUESTION:", QUESTION)
+        print("TRACING: OFF")
 
-    print(
-        "EVIDENCE:",
-        json.dumps(
-            EVIDENCE,
-            ensure_ascii=False,
-        ),
-    )
+        print("QUESTION:", QUESTION)
 
-    # ==============================================
-    # 10. 단일 asyncio Runner 생성
-    # ==============================================
+        print(
+            "EVIDENCE:",
+            json.dumps(
+                EVIDENCE,
+                ensure_ascii=False,
+            ),
+        )
 
-    with tracing_context(enabled=False):
+        # ==============================================
+        # 10. 단일 asyncio Runner 생성
+        # ==============================================
 
-        with asyncio.Runner() as runner:
+        with tracing_context(enabled=False):
 
-            print(
-                "RUNNER_CREATED:",
-                id(runner.get_loop()),
-            )
+            with asyncio.Runner() as runner:
 
-            # --------------------------------------
-            # 실행 방식 정의
-            # --------------------------------------
+                print(
+                    "RUNNER_CREATED:",
+                    id(runner.get_loop()),
+                )
 
-            methods = {
+                # --------------------------------------
+                # 실행 방식 정의
+                # --------------------------------------
 
-                "invoke": lambda: [
+                methods = {
 
-                    safe_invoke(x)
+                    "invoke": lambda: [
 
-                    for x in inputs
-                ],
+                        safe_invoke(x)
 
-                "batch": lambda: chain.batch(
+                        for x in inputs
+                    ],
 
-                    inputs,
+                    "batch": lambda: chain.batch(
 
-                    config={
-                        "max_concurrency":
-                            MAX_CONCURRENCY
-                    },
+                        inputs,
 
-                    return_exceptions=True,
-                ),
+                        config={
+                            "max_concurrency":
+                                MAX_CONCURRENCY
+                        },
 
-                "async": lambda: runner.run(
-                    async_run()
-                ),
-            }
-
-            # --------------------------------------
-            # 개별 측정 공통 함수
-            # --------------------------------------
-
-            def run_measurement(
-                name,
-                fn,
-                round_number=None,
-            ):
-
-                start = perf_counter()
-
-                try:
-
-                    results = fn()
-
-                except Exception as error:
-
-                    # 외부 호출 여부가 불명확하므로
-                    # 추가 재시도를 수행하지 않는다.
-
-                    results = [
-                        error for _ in range(N)
-                    ]
-
-                elapsed = (
-                    perf_counter() - start
-                ) * 1000
-
-                (
-                    errors,
-                    it,
-                    ot,
-                    missing,
-                    response_details,
-
-                ) = inspect(results)
-
-                row = {
-
-                    "method": name,
-
-                    "total_ms": round(
-                        elapsed,
-                        2,
+                        return_exceptions=True,
                     ),
 
-                    "throughput": round(
-
-                        (N - errors)
-                        / max(
-                            elapsed / 1000,
-                            0.000001,
-                        ),
-
-                        3,
-                    ),
-
-                    "errors": errors,
-
-                    "input_tokens": it,
-
-                    "output_tokens": ot,
-
-                    "total_tokens": it + ot,
-
-                    "usage_missing": missing,
-
-                    "response_details": (
-                        response_details
+                    "async": lambda: runner.run(
+                        async_run()
                     ),
                 }
 
-                if round_number is not None:
+                # --------------------------------------
+                # 개별 측정 공통 함수
+                # --------------------------------------
 
-                    row["round"] = round_number
-
-                return row
-
-            # ======================================
-            # 11. WARMUP
-            # ======================================
-
-            print("\n===== WARMUP =====")
-
-            for name, fn in methods.items():
-
-                print(
-                    f"\n===== WARMUP: {name} ====="
-                )
-
-                row = run_measurement(
+                def run_measurement(
                     name,
                     fn,
-                )
-
-                warmup_records.append(row)
-
-                print(
-                    "\nWARMUP_SUMMARY:",
-                    json.dumps(
-                        row,
-                        ensure_ascii=False,
-                        default=str,
-                    ),
-                )
-
-                if (
-                    row["errors"]
-                    or row["usage_missing"]
+                    round_number=None,
                 ):
 
-                    stop_reason = (
-                        f"WARMUP_FAILED_{name}"
-                    )
-
-                    print(
-                        "WARMUP FAIL: benchmark stopped"
-                    )
-
-                    break
-
-            # ======================================
-            # 12. 반복 성능 측정
-            # ======================================
-
-            if stop_reason is None:
-
-                print("\nWARMUP: PASS")
-
-                print("\n===== MEASUREMENT =====")
-
-                for i in range(REPEAT):
-
-                    # 실행 순서 편향 완화
-
-                    names = list(methods)
-
-                    names = (
-                        names[i:] + names[:i]
-                    )
-
-                    for name in names:
-
-                        print(
-
-                            f"\n===== ROUND {i + 1}: "
-
-                            f"{name} ====="
-                        )
-
-                        row = run_measurement(
-
-                            name,
-
-                            methods[name],
-
-                            round_number=i + 1,
-                        )
-
-                        records[name].append(row)
-
-                        print(
-
-                            "\nMEASUREMENT_SUMMARY:",
-
-                            json.dumps(
-                                row,
-                                ensure_ascii=False,
-                                default=str,
-                            ),
-                        )
-
-            # --------------------------------------
-            # Runner 종료 전 확인
-            # --------------------------------------
-
-            print(
-                "\nRUNNER_FINAL_LOOP_ID:",
-                id(runner.get_loop()),
-            )
-
-            print(
-                "ASYNC_LOOP_IDS:",
-                async_loop_ids,
-            )
-
-            # --------------------------------------
-            # 비동기 HTTP 클라이언트 정리
-            # --------------------------------------
-
-            async def close_async_client():
-
-                client = getattr(
-                    model,
-                    "root_async_client",
-                    None,
-                )
-
-                if client is not None:
+                    start = perf_counter()
 
                     try:
 
-                        await client.close()
-
-                        print(
-                            "ASYNC_CLIENT_CLOSE: PASS"
-                        )
+                        results = fn()
 
                     except Exception as error:
 
-                        print(
+                        # 외부 호출 여부가 불명확하므로
+                        # 추가 재시도를 수행하지 않는다.
 
-                            "ASYNC_CLIENT_CLOSE:",
+                        results = [
+                            error for _ in range(N)
+                        ]
 
-                            type(error).__name__,
-                        )
+                    elapsed = (
+                        perf_counter() - start
+                    ) * 1000
 
-                else:
+                    (
+                        errors,
+                        it,
+                        ot,
+                        missing,
+                        response_details,
+
+                    ) = inspect(results)
+
+                    row = {
+
+                        "method": name,
+
+                        "total_ms": round(
+                            elapsed,
+                            2,
+                        ),
+
+                        "throughput": round(
+
+                            (N - errors)
+                            / max(
+                                elapsed / 1000,
+                                0.000001,
+                            ),
+
+                            3,
+                        ),
+
+                        "errors": errors,
+
+                        "input_tokens": it,
+
+                        "output_tokens": ot,
+
+                        "total_tokens": it + ot,
+
+                        "usage_missing": missing,
+
+                        "response_details": (
+                            response_details
+                        ),
+                    }
+
+                    if round_number is not None:
+
+                        row["round"] = round_number
+
+                    return row
+
+                # ======================================
+                # 11. WARMUP
+                # ======================================
+
+                print("\n===== WARMUP =====")
+
+                for name, fn in methods.items():
 
                     print(
-                        "ASYNC_CLIENT_CLOSE: NOT_AVAILABLE"
+                        f"\n===== WARMUP: {name} ====="
                     )
 
-            runner.run(
-                close_async_client()
-            )
+                    row = run_measurement(
+                        name,
+                        fn,
+                    )
 
-        print("RUNNER_CLOSED: PASS")
+                    warmup_records.append(row)
 
-    # ----------------------------------------------
-    # 동기 HTTP 클라이언트 정리
-    # ----------------------------------------------
+                    print(
+                        "\nWARMUP_SUMMARY:",
+                        json.dumps(
+                            row,
+                            ensure_ascii=False,
+                            default=str,
+                        ),
+                    )
 
-    sync_client = getattr(
-        model,
-        "root_client",
-        None,
-    )
+                    if (
+                        row["errors"]
+                        or row["usage_missing"]
+                    ):
 
-    if sync_client is not None:
+                        stop_reason = (
+                            f"WARMUP_FAILED_{name}"
+                        )
 
-        try:
+                        print(
+                            "WARMUP FAIL: benchmark stopped"
+                        )
 
-            sync_client.close()
+                        break
 
-            print("SYNC_CLIENT_CLOSE: PASS")
+                # ======================================
+                # 12. 반복 성능 측정
+                # ======================================
 
-        except Exception as error:
+                if stop_reason is None:
 
-            print(
-                "SYNC_CLIENT_CLOSE:",
-                type(error).__name__,
-            )
+                    print("\nWARMUP: PASS")
+
+                    print("\n===== MEASUREMENT =====")
+
+                    for i in range(REPEAT):
+
+                        # 실행 순서 편향 완화
+
+                        names = list(methods)
+
+                        names = (
+                            names[i:] + names[:i]
+                        )
+
+                        for name in names:
+
+                            print(
+
+                                f"\n===== ROUND {i + 1}: "
+
+                                f"{name} ====="
+                            )
+
+                            row = run_measurement(
+
+                                name,
+
+                                methods[name],
+
+                                round_number=i + 1,
+                            )
+
+                            records[name].append(row)
+
+                            print(
+
+                                "\nMEASUREMENT_SUMMARY:",
+
+                                json.dumps(
+                                    row,
+                                    ensure_ascii=False,
+                                    default=str,
+                                ),
+                            )
+
+                # --------------------------------------
+                # Runner 종료 전 확인
+                # --------------------------------------
+
+                print(
+                    "\nRUNNER_FINAL_LOOP_ID:",
+                    id(runner.get_loop()),
+                )
+
+                print(
+                    "ASYNC_LOOP_IDS:",
+                    async_loop_ids,
+                )
+
+                # --------------------------------------
+                # 비동기 HTTP 클라이언트 정리
+                # --------------------------------------
+
+                async def close_async_client():
+
+                    client = getattr(
+                        model,
+                        "root_async_client",
+                        None,
+                    )
+
+                    if client is not None:
+
+                        try:
+
+                            await client.close()
+
+                            print(
+                                "ASYNC_CLIENT_CLOSE: PASS"
+                            )
+
+                        except Exception as error:
+
+                            print(
+
+                                "ASYNC_CLIENT_CLOSE:",
+
+                                type(error).__name__,
+                            )
+
+                    else:
+
+                        print(
+                            "ASYNC_CLIENT_CLOSE: NOT_AVAILABLE"
+                        )
+
+                runner.run(
+                    close_async_client()
+                )
+
+            print("RUNNER_CLOSED: PASS")
+
+    except Exception as error:
+
+        print("UNEXPECTED_ERROR:", type(error).__name__)
+
+        # 이미 기록된 실패 원인(예: WARMUP_FAILED_*)은 덮어쓰지 않고 뒤에 덧붙인다.
+        stop_reason = (
+            (stop_reason + "+" if stop_reason else "")
+            + "UNEXPECTED_ERROR_"
+            + type(error).__name__
+        )
+
+    finally:
+
+        # ----------------------------------------------
+        # 동기 HTTP 클라이언트 정리
+        # ----------------------------------------------
+
+        sync_client = getattr(
+            model,
+            "root_client",
+            None,
+        )
+
+        if sync_client is not None:
+
+            try:
+
+                sync_client.close()
+
+                print("SYNC_CLIENT_CLOSE: PASS")
+
+            except Exception as error:
+
+                print(
+                    "SYNC_CLIENT_CLOSE:",
+                    type(error).__name__,
+                )
 
     # ==============================================
     # 13. 워밍업 실패 결과 저장

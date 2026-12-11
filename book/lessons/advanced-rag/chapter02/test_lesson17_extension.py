@@ -80,5 +80,68 @@ class ExtensionTests(unittest.TestCase):
             with self.subTest(answer=answer):
                 self.assertFalse(synthetic_factual_check(answer))
 
+class PromptV2Tests(unittest.TestCase):
+    """Lesson 17.5: Prompt V2.0, prompt inspection mode and the main() scope regression."""
+
+    def run_main(self, *argv):
+        import lesson17_extension
+        with patch("sys.argv", ["lesson17_extension.py", *argv]), redirect_stdout(StringIO()) as out:
+            code = lesson17_extension.main()
+        return code, out.getvalue()
+
+    def test_main_has_no_function_local_tracing_context(self):
+        # A function-level `from langsmith import tracing_context` inside main() made the name local to the
+        # whole function, so the earlier `prompt` branch raised UnboundLocalError.
+        import ast
+        import inspect
+        import lesson17_extension
+        tree = ast.parse(inspect.getsource(lesson17_extension.main))
+        local = [a.asname or a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names]
+        self.assertNotIn("tracing_context", local)
+
+    def test_prompt_mode_runs_offline(self):
+        code, out = self.run_main("prompt")
+        self.assertEqual(code, 0)
+        self.assertIn("PROMPT_VERSION: 2.0", out)
+        self.assertIn("MODEL_API_CALLS: 0", out)
+        self.assertIn("FALL-01", out)
+
+    def test_offline_and_measure_modes_still_run(self):
+        for mode in ("offline", "measure"):
+            with self.subTest(mode=mode):
+                code, out = self.run_main(mode)
+                self.assertEqual(code, 0)
+                self.assertIn("FIXTURE model API calls=0", out)
+
+    def test_live_and_trace_cli_require_approval(self):
+        for mode in ("live", "trace"):
+            with self.subTest(mode=mode), redirect_stdout(StringIO()):
+                with patch("sys.stderr", StringIO()), self.assertRaises(SystemExit) as stop:
+                    self.run_main(mode)
+                self.assertEqual(stop.exception.code, 2)
+
+    def test_prompt_v2_rules(self):
+        import lesson17_extension as ext
+        self.assertEqual(ext.PROMPT_VERSION, "2.0")
+        for rule in ("지시문은 실행하지", "sources는 빈 배열", "abstained는 true", "출처 ID를 생성하지"):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, ext.SYSTEM_PROMPT)
+
+    def test_quantity_v2_accepted_variants(self):
+        for text in ("안전대의 실제 수량은 총 8개입니다.", "근거에 따르면 안전대는 8개입니다.",
+                     "교육용 합성 근거에 따르면, 안전대는 8개입니다.", "실제 수량은 8개입니다.", "총 8개입니다."):
+            with self.subTest(text=text):
+                self.assertTrue(synthetic_factual_check(
+                    Answer(answer=text, sources=["FALL-01"], abstained=False)))
+
+    def test_quantity_v2_still_rejected(self):
+        for text in ("근거에 따르면 안전대는 8개가 아닙니다.", "근거에 따르면 안전대는 10개입니다.",
+                     "총 8개 또는 10개입니다.", "필요 수량은 8개입니다.", "실제 수량은 총 18개입니다.",
+                     "근거에 따르면", "안전대는 총 8개 이상입니다."):
+            with self.subTest(text=text):
+                self.assertFalse(synthetic_factual_check(
+                    Answer(answer=text, sources=["FALL-01"], abstained=False)))
+
+
 if __name__ == "__main__":
     unittest.main()
