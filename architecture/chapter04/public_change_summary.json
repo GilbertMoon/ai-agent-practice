@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch04",
+ "release_id": "ch04-r1",
+ "previous_release": null,
+ "first_release": true,
+ "added": [],
+ "changed": [],
+ "removed": [],
+ "unchanged_count": 0,
+ "id_aliases": {},
+ "evidence_status": "FIRST_RELEASE",
+ "note": "Chapter 04 첫 공개본(초안). 이전 Release와 비교할 대상이 없다."
+}

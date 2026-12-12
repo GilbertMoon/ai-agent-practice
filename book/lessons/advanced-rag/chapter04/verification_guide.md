@@ -1,4 +1,8 @@
-# Chapter 04 — Lesson 19 검색 전략 비교 검증 가이드
+# Chapter 04 — Lesson 19 검색 전략 비교 검증 가이드 (v0.7)
+
+이 폴더에는 두 실습 파일이 있다. `lesson19_lab.py`(강의안 STEP 02~15의 기본 실습, 테스트 14개)와 `ch04_strategy_lab.py`(강의안 부록 A와 같은 코드, 7개 프로필·근거 상태 7종 비교)다. 두 파일의 목적이 다르므로 결과를 섞어 기록하지 않는다. Deep Agents 공개 실습은 `completed-examples/advanced-rag/chapter04/README.md`를 따른다.
+
+## 1. lesson19_lab.py
 
 실제 실행 로그가 없는 항목은 PASS로 표시하지 않는다. 저장소 루트에서 Python 3.12 및 고정된 requirements-labs.txt를 사용한다.
 
@@ -30,3 +34,27 @@ python -m unittest discover -s book/lessons/advanced-rag/chapter04 -p "test_less
 | LIVE 모델·Supabase·배포 E2E | HOLD / NOT_RUN / PASS / FAIL |
 
 오류 시 버전, 경로, 실행 로그를 확인한다. 외부 호출이나 DB 초기화로 Fixture 실패를 우회하지 않는다.
+
+## 2. ch04_strategy_lab.py (부록 A와 같은 코드)
+
+강의안은 이 파일을 `$HOME\ch04-work`에 직접 만들게 한다(부록 A). 이 폴더의 파일은 같은 코드의 공개 사본이며, 과제로 고친 개인 파일을 덮어쓰지 않도록 Fork 안의 이 파일은 고치지 않는다. 표준 라이브러리만 쓰고 외부 호출·모델 호출·DB 접근이 없다.
+
+```powershell
+cd book/lessons/advanced-rag/chapter04
+python ch04_strategy_lab.py compare --k 3
+python ch04_strategy_lab.py detail --profile advanced --k 3
+python ch04_strategy_lab.py detail --profile advanced --k 1
+python ch04_strategy_lab.py ask --profile advanced --question "A현장 안전대 보유 수량과 점검 주기는?"
+python ch04_strategy_lab.py compare --k 3 --rrf-c -1     # 종료 코드 2, "--rrf-c must be nonnegative"
+python -m unittest -v test_ch04_strategy_lab
+```
+
+| 항목 | 기대 결과 | 기록 |
+|---|---|---|
+| `compare --k 3` | 7줄, `advanced`는 `status` 11/11·`answer` 5/5·`leak_questions` 0, `ch03_like`는 `leak_questions` 7 | PASS / FAIL / NOT_RUN |
+| `detail --profile advanced --k 3` | 11문항 모두 `일치` | PASS / FAIL / NOT_RUN |
+| `detail --profile advanced --k 1` | Q05 `PARTIAL_COVERAGE`, Q07 `SUFFICIENT` (k가 작으면 상충 문서가 Top-K 밖으로 밀린다) | PASS / FAIL / NOT_RUN |
+| 음수 RRF 상수 | 종료 코드 2 | PASS / FAIL / NOT_RUN |
+| `test_ch04_strategy_lab` | 38개 OK | PASS / FAIL / NOT_RUN |
+
+테스트는 강의안에서 고친 결함이 다시 생기지 않는지도 확인한다: 빈 질문의 `SUFFICIENT` 판정, 중복 후보에 의한 지표 과대 계산, 빈 후보의 BM25 0 나누기, k=5 복합 질문의 거짓 `CONFLICT`, 음수 RRF 상수. 합성 결과는 실제 RAG 정확도가 아니다.

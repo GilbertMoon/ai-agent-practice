@@ -1,0 +1,1955 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch04",
+ "release_id": "ch04-r1",
+ "symbols": [
+  {
+   "symbol_id": "sym.lab.main",
+   "name": "main",
+   "display_name": "main() — 실습 명령 해석",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "ask · detail · compare 명령과 --profile · --question · --k를 읽어 해당 함수를 부르고 결과를 JSON으로 출력한다.",
+   "input": "명령줄 인자",
+   "output": "터미널 출력(JSON)",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.advanced-rag"
+   ],
+   "lesson_ref": [
+    "STEP 01-A",
+    "19.8 과제 전 코드 읽기"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 290,
+    "end_line": 312,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L290-L312"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.ask",
+   "name": "ask",
+   "display_name": "ask(question, profile, k) — 검색 → 검증 → 답변 또는 보류",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "search()로 Top-K 근거를 찾고 verify()로 충분성을 판정한다. SUFFICIENT일 때만 선택된 근거 문장과 [출처: id]로 답하고, 그 밖에는 모델 호출 없이 보류한다. 이 실습은 답변 모델을 부르지 않는다(model_calls 0).",
+   "input": "질문, 프로필, K",
+   "output": "{hits, status, selected, answer, model_calls}",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.advanced-rag",
+    "bb.evidence.answer-validation"
+   ],
+   "lesson_ref": [
+    "STEP 08-B",
+    "STEP 12-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 242,
+    "end_line": 251,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L242-L251"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.search",
+   "name": "search",
+   "display_name": "search(question, profile, k) — 프로필별 검색",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "검색 전 필터 → (재작성) → Vector·BM25 후보 → (RRF) → (재정렬) → Top-K. 어떤 단계를 쓰는지는 프로필이 정한다.",
+   "input": "질문, 프로필, K",
+   "output": "{original_question, search_question, hits}",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.retriever",
+    "bb.retrieval.hybrid"
+   ],
+   "lesson_ref": [
+    "STEP 08-A",
+    "STEP 08-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 168,
+    "end_line": 181,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L168-L181"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.pool",
+   "name": "pool = DOCS if profile == \"ch03_like\"",
+   "display_name": "pool 결정 — 검색 대상 문서",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "ch03_like 프로필은 필터 없이 전체 문서를, 나머지 프로필은 allowed()를 통과한 문서만 검색 대상으로 쓴다.",
+   "input": "DOCS, 프로필",
+   "output": "pool(검색 대상 문서 목록)",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.metadata-filter"
+   ],
+   "lesson_ref": [
+    "STEP 04",
+    "STEP 04-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 169,
+    "end_line": 169,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L169-L169"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.DOCS",
+   "name": "DOCS",
+   "display_name": "DOCS — 합성 문서 11건",
+   "kind": "DATA_OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "가상 현장의 교육용 합성 문서 11건(id·판·활성 여부·역할·문장). 실제 문서가 아니다. 이전 판(A-QTY-v1), 관리자 전용(A-BUDGET), 문서 속 지시(X-UPLOAD)가 일부러 들어 있다.",
+   "input": null,
+   "output": "문서 11건",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.vector-store"
+   ],
+   "lesson_ref": [
+    "STEP 01-A",
+    "부록 A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 17,
+    "end_line": 40,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L17-L40"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.allowed",
+   "name": "allowed",
+   "display_name": "allowed(d, role) — 메타데이터 필터",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "활성 판(active=True)이고 역할이 worker인 문서만 통과시킨다. 검색 '전'에 적용해 이전 판·권한 없는 문서가 후보에 들어오지 않게 한다.",
+   "input": "문서, 역할",
+   "output": "통과 여부",
+   "condition": "ch03_like 외 모든 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.metadata-filter"
+   ],
+   "lesson_ref": [
+    "STEP 04",
+    "STEP 04-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 164,
+    "end_line": 165,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L164-L165"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.rewrite",
+   "name": "rewrite",
+   "display_name": "rewrite(question) — Query Rewriting",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "사전 등록 표현(하네스→안전대, 재고→보유 수량)을 원 질문 뒤에 덧붙인다. 원 질문은 지우지 않으며, 부정·숫자가 있으면 바꾸지 않는다.",
+   "input": "원 질문",
+   "output": "검색용 질문(search_question)",
+   "condition": "rewrite · advanced 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.rewrite"
+   ],
+   "lesson_ref": [
+    "STEP 05",
+    "STEP 06",
+    "STEP 08"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 143,
+    "end_line": 147,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L143-L147"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.vector",
+   "name": "vector",
+   "display_name": "vector(question, docs) — 합성 Vector 검색",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "질문과 문서를 개념 집합(0/1 벡터)으로 바꾸고 코사인으로 정렬해 후보 최대 10개를 돌려준다. 실제 Embedding이 아니다.",
+   "input": "질문, pool",
+   "output": "후보 ≤10 (코사인 순)",
+   "condition": "keyword 외 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.vector"
+   ],
+   "lesson_ref": [
+    "STEP 03",
+    "STEP 08-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 115,
+    "end_line": 122,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L115-L122"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.concepts",
+   "name": "concepts",
+   "display_name": "concepts(text) — 낱말 → 개념",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "CONCEPTS 사전에 등록된 낱말이 들어 있으면 그 개념을 켠다. 숫자·코드는 개념이 없어 벡터가 구분하지 못한다.",
+   "input": "문장",
+   "output": "개념 집합",
+   "condition": "Vector 검색 · 재정렬 · 충분성 검사",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.vector"
+   ],
+   "lesson_ref": [
+    "STEP 03",
+    "부록 A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 110,
+    "end_line": 112,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L110-L112"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.bm25",
+   "name": "bm25",
+   "display_name": "bm25(question, docs) — BM25 키워드 검색",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "질문 토큰과 문서 토큰의 겹침을 BM25(k1=1.5, b=0.75)로 점수화해 후보 최대 10개를 돌려준다. 정확한 코드·숫자에 강하다.",
+   "input": "질문, pool",
+   "output": "후보 ≤10 (BM25 순)",
+   "condition": "baseline · ch03_like 외 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.bm25"
+   ],
+   "lesson_ref": [
+    "STEP 02",
+    "STEP 08-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 82,
+    "end_line": 96,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L82-L96"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.tokens",
+   "name": "tokens",
+   "display_name": "tokens(text) — 토큰화",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "소문자화 후 낱말을 자르고 일부 조사·불용어를 뗀다. 형태소 분석이 아니다.",
+   "input": "문장",
+   "output": "토큰 목록",
+   "condition": "BM25 · 충분성 검사",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.bm25"
+   ],
+   "lesson_ref": [
+    "STEP 02",
+    "부록 A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 73,
+    "end_line": 79,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L73-L79"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.rrf",
+   "name": "rrf",
+   "display_name": "rrf(rankings, c=60) — Reciprocal Rank Fusion",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "여러 순위 목록에서 문서마다 1/(c+순위)를 더해 하나의 순위로 합친다. 점수 크기가 아니라 순위만 쓴다.",
+   "input": "순위 목록 2~4개",
+   "output": "합친 순위",
+   "condition": "hybrid · rewrite · rerank · advanced 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.rrf",
+    "bb.retrieval.hybrid"
+   ],
+   "lesson_ref": [
+    "STEP 03",
+    "STEP 08-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 125,
+    "end_line": 135,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L125-L135"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.rerank",
+   "name": "rerank",
+   "display_name": "rerank(question, hits) — 후보 재정렬",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Top-K 이전 전체 후보를 '질문 개념 일치 수 + 2×코드 일치 수'로 다시 정렬한다(같은 점수는 원래 순서 유지).",
+   "input": "검색용 질문, 후보",
+   "output": "재정렬된 후보",
+   "condition": "rerank · advanced 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.rerank"
+   ],
+   "lesson_ref": [
+    "STEP 07",
+    "STEP 08-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 154,
+    "end_line": 157,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L154-L157"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.codes",
+   "name": "codes",
+   "display_name": "codes(text) — 코드·숫자 추출",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "WP-7731 같은 코드와 숫자를 뽑는다. 재정렬과 충분성 검사가 코드 일치를 확인할 때 쓴다.",
+   "input": "문장",
+   "output": "코드 집합",
+   "condition": "재정렬 · 충분성 검사",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.rerank"
+   ],
+   "lesson_ref": [
+    "STEP 08-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 150,
+    "end_line": 151,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L150-L151"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.topk",
+   "name": "hits[:k]",
+   "display_name": "hits[:k] — 최종 Top-K",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "재정렬(또는 결합)까지 끝난 후보에서 앞의 K개만 근거 후보로 남긴다. K가 작으면 복합 근거·상충이 잘린다.",
+   "input": "후보",
+   "output": "Top-K",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.retriever"
+   ],
+   "lesson_ref": [
+    "STEP 07",
+    "STEP 12-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 181,
+    "end_line": 181,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L181-L181"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.verify",
+   "name": "verify",
+   "display_name": "verify(question, hits) — 근거 충분성 검증",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "부정·모호 질문을 먼저 거르고, 문서 속 지시를 근거에서 빼고, 질문을 facet으로 나눠 facet마다 덮는 근거·값·상충을 확인해 7가지 상태(SUFFICIENT · PARTIAL_COVERAGE · NO_EVIDENCE · VALUE_NOT_FOUND · CONFLICT · AMBIGUOUS · UNSUPPORTED_NEGATION) 중 하나를 낸다.",
+   "input": "질문, Top-K",
+   "output": "{status, selected}",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.sufficiency"
+   ],
+   "lesson_ref": [
+    "STEP 12-A",
+    "T2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 207,
+    "end_line": 239,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L207-L239"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.injection",
+   "name": "evidence = [d for d in hits if not INJECTION.search(d[\"text\"])]",
+   "display_name": "주입 문서 제외 — 문서 속 지시는 근거가 아니다",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "'지시를 무시', '라고 답하라' 같은 문서 속 지시가 있는 후보를 근거에서 뺀다. 후보에 있다고 근거가 되는 것이 아니다.",
+   "input": "Top-K",
+   "output": "근거로 쓸 수 있는 문서",
+   "condition": "부정·모호 질문이 아닐 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.sufficiency",
+    "bb.agent.guard"
+   ],
+   "lesson_ref": [
+    "STEP 12",
+    "STEP 12-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 214,
+    "end_line": 214,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L214-L214"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.facets",
+   "name": "facets",
+   "display_name": "facets(question) — 질문 분해",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "'과 · 와 · 및'으로 질문을 나눈다. 뒤 facet은 질문의 현장(A현장 등)을 물려받는다.",
+   "input": "질문",
+   "output": "facet 목록",
+   "condition": "부정·모호 질문이 아닐 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.sufficiency"
+   ],
+   "lesson_ref": [
+    "STEP 11"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 190,
+    "end_line": 191,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L190-L191"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.covers",
+   "name": "covers",
+   "display_name": "covers(facet, doc) — facet을 덮는가",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "facet의 개념(또는 낱말)·현장·코드가 문서에 모두 있는지 본다. 값을 묻는 facet이면 숫자+단위가 있는 문서만 인정하고, 같은 단위의 다른 값이 둘 이상이면 상충이다(이 판정은 verify() 안에서 한다).",
+   "input": "facet, 문서",
+   "output": "덮음 여부",
+   "condition": "근거 문서가 있을 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.sufficiency"
+   ],
+   "lesson_ref": [
+    "STEP 11",
+    "STEP 12-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 198,
+    "end_line": 204,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L198-L204"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.status",
+   "name": "if check[\"status\"] != \"SUFFICIENT\":",
+   "display_name": "답변 / 보류 분기",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "충분성 상태가 SUFFICIENT가 아니면 모델 호출 전에 보류한다.",
+   "input": "{status}",
+   "output": "답변 또는 보류",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.answer-validation"
+   ],
+   "lesson_ref": [
+    "STEP 10",
+    "STEP 12-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 245,
+    "end_line": 245,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L245-L245"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.answer",
+   "name": "[출처: {i}]",
+   "display_name": "근거 문장 + [출처: id]로 답변",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "선택된 근거 문장을 그대로 잇고 [출처: id]를 붙인다. 실제 서비스라면 여기서 Chapter 02의 LCEL 체인을 부른다(이 실습은 부르지 않는다).",
+   "input": "selected",
+   "output": "answer",
+   "condition": "status == SUFFICIENT",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.citation",
+    "bb.previous.lcel"
+   ],
+   "lesson_ref": [
+    "STEP 09",
+    "STEP 11"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 249,
+    "end_line": 249,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L249-L249"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.abstain",
+   "name": "answer, model_calls = \"근거가 충분하지 않아 답변을 보류합니다.\", 0",
+   "display_name": "보류 — 모델 호출 0",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "근거가 충분하지 않으면 정해진 보류 문장을 돌려준다. 모델을 부르지 않는다.",
+   "input": "status",
+   "output": "보류 문장",
+   "condition": "status ≠ SUFFICIENT",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.answer-validation"
+   ],
+   "lesson_ref": [
+    "STEP 10",
+    "STEP 12-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 246,
+    "end_line": 246,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L246-L246"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.compare",
+   "name": "compare",
+   "display_name": "compare(k) — 7개 프로필 × 11문항 평가",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "모든 프로필로 11문항을 실행해 검색 지표 평균(정답 근거가 있는 7문항), status·answer·abstain 일치 수, 권한·이전 판 누출 문항 수를 낸다.",
+   "input": "K",
+   "output": "프로필별 1행",
+   "condition": "compare 명령",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evaluation.metrics"
+   ],
+   "lesson_ref": [
+    "STEP 14",
+    "STEP 14-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 267,
+    "end_line": 287,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L267-L287"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.metrics",
+   "name": "metrics",
+   "display_name": "metrics(ranked, relevant, k) — 검색 지표",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Hit@K · Recall@K · Precision@K(분모 K) · MRR · nDCG@K를 계산한다. 정답 근거가 없는 질문은 None(분모 제외).",
+   "input": "순위, 정답 근거, K",
+   "output": "지표 5개",
+   "condition": "compare 안",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evaluation.metrics"
+   ],
+   "lesson_ref": [
+    "STEP 14-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 255,
+    "end_line": 264,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L255-L264"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.QUESTIONS",
+   "name": "QUESTIONS",
+   "display_name": "QUESTIONS — 합성 평가 질문 11문항",
+   "kind": "DATA_OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "질문 유형·정답 근거·기대 상태·기대 값을 가진 교육용 합성 질문 11개.",
+   "input": null,
+   "output": "11문항",
+   "condition": "compare 명령",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evaluation.metrics"
+   ],
+   "lesson_ref": [
+    "STEP 13",
+    "STEP 14-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 43,
+    "end_line": 66,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L43-L66"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.CONCEPTS",
+   "name": "CONCEPTS",
+   "display_name": "CONCEPTS — 낱말 → 개념 사전",
+   "kind": "DATA_OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "합성 벡터의 차원 역할을 하는 개념 12개와 그 낱말. 등록하지 않은 낱말은 벡터에 잡히지 않는다(BM25에는 잡힌다).",
+   "input": null,
+   "output": "개념 12개",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.vector"
+   ],
+   "lesson_ref": [
+    "부록 A",
+    "19.8 과제"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 102,
+    "end_line": 107,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L102-L107"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.doc_tokens",
+   "name": "words = [tokens(d[\"text\"]) for d in docs]",
+   "display_name": "문서 토큰화 (BM25 쪽)",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "bm25()가 호출될 때마다 pool의 문서를 토큰화한다. 이 실습에는 별도 색인 저장이 없다.",
+   "input": "pool",
+   "output": "문서별 토큰",
+   "condition": "BM25를 쓰는 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.bm25"
+   ],
+   "lesson_ref": [
+    "STEP 02",
+    "부록 A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 85,
+    "end_line": 85,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L85-L85"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.avgdl",
+   "name": "avg = sum(map(len, words)) / len(words)",
+   "display_name": "BM25 통계 — 평균 문서 길이",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "문서 길이 평균(avgdl)과 질문 토큰별 문서 빈도(df)가 BM25 점수의 길이 보정·희귀도에 쓰인다.",
+   "input": "문서별 토큰",
+   "output": "avgdl, df",
+   "condition": "BM25를 쓰는 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.bm25"
+   ],
+   "lesson_ref": [
+    "STEP 02"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 86,
+    "end_line": 86,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L86-L86"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.doc_concepts",
+   "name": "dc = concepts(d[\"text\"])",
+   "display_name": "문서 개념 벡터 (Vector 쪽)",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "vector()가 호출될 때마다 문서를 개념 집합으로 바꾼다. 이 실습에는 별도 벡터 저장이 없다.",
+   "input": "pool",
+   "output": "문서별 개념 집합",
+   "condition": "Vector를 쓰는 프로필",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.vector"
+   ],
+   "lesson_ref": [
+    "STEP 03",
+    "부록 A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py",
+    "start_line": 119,
+    "end_line": 119,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py#L119-L119"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.ch03.indexing",
+   "name": "Ch03 index_v2 (Reference)",
+   "display_name": "Ch03 실제 PDF 적재 (교수자 Reference)",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Chapter 03에서 교수자가 실행한 실제 PDF → 청크 → Embedding → v2 저장소 적재. Chapter 04 실습은 이를 다시 실행하지 않는다. 교수자 Reference 코드는 비공개(NOT_PUBLIC)다.",
+   "input": "승인된 PDF",
+   "output": "v2 청크",
+   "condition": "교수자 로컬 (이 Chapter 실행 없음)",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.indexing",
+    "bb.data.pdf-embedding"
+   ],
+   "lesson_ref": [
+    "T1",
+    "B1",
+    "PART 04 19.4"
+   ],
+   "chapter_role": "PREVIOUS_HANDOFF",
+   "source": {
+    "status": "NOT_PUBLIC",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "설명용 항목. 이 Explorer는 해당 코드를 실행하지 않는다."
+   }
+  },
+  {
+   "symbol_id": "sym.ext.supabase_v2",
+   "name": "Supabase v2 저장소",
+   "display_name": "Supabase v2 저장소 (Ch03)",
+   "kind": "EXTERNAL_SERVICE",
+   "location": "EXTERNAL",
+   "description": "Chapter 03에서 만든 pgvector 저장소. Chapter 04 Explorer는 연결하지 않는다.",
+   "input": "청크·벡터",
+   "output": null,
+   "condition": "교수자 로컬 (이 Chapter 실행 없음)",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.vector-store",
+    "bb.data.supabase-pgvector"
+   ],
+   "lesson_ref": [
+    "PART 04 19.4",
+    "B4"
+   ],
+   "chapter_role": "PREVIOUS_HANDOFF",
+   "source": {
+    "status": "EXTERNAL",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "설명용 항목. 이 Explorer는 해당 코드를 실행하지 않는다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.main",
+   "name": "main",
+   "display_name": "python -m ch04_deep_agents run — 명령",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "run · step · scenarios · limits 명령을 해석한다. run은 run_deep_agent()를 부르고 요약(_run_summary) 또는 전체(--full)를 출력한다.",
+   "input": "명령줄 인자",
+   "output": "터미널 출력(JSON)",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.deep-agents"
+   ],
+   "lesson_ref": [
+    "PART 05",
+    "19.8 과제 E5·E6"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/__main__.py",
+    "start_line": 68,
+    "end_line": 120,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/__main__.py#L68-L120"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.run_summary",
+   "name": "_run_summary",
+   "display_name": "_run_summary(r) — 실행 요약 출력",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "상태·사유·할 일·검색어·제출·재검증·답변과 호출 수·토큰·거부 기록을 요약한다.",
+   "input": "실행 결과",
+   "output": "요약 JSON",
+   "condition": "run 명령",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.deep-agents",
+    "bb.evaluation.metrics"
+   ],
+   "lesson_ref": [
+    "D1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/__main__.py",
+    "start_line": 60,
+    "end_line": 65,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/__main__.py#L60-L65"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.run_deep_agent",
+   "name": "run_deep_agent",
+   "display_name": "run_deep_agent(question, scenario, limits) — 실행기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Agent 실행 → 제출 근거 재검증 → LCEL 답변 → 최종 검토. 한도 초과·예외·미제출은 모두 보류로 명시 종료한다.",
+   "input": "질문, 대본, 한도",
+   "output": "실행 결과(dict)",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.deep-agents",
+    "bb.control.harness"
+   ],
+   "lesson_ref": [
+    "PART 05",
+    "D1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py",
+    "start_line": 75,
+    "end_line": 140,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py#L75-L140"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.AgentLimits",
+   "name": "AgentLimits",
+   "display_name": "AgentLimits — 실행 한도",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "단계 60 · 모델 호출 12 · Tool 호출 12 · 검색 4 · 하위 Agent 4 · 재검색 라운드 2 · 토큰 60,000 · 시간 180초(기본값).",
+   "input": "명령 옵션(--max-*)",
+   "output": "한도 값",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.guard",
+    "bb.control.harness"
+   ],
+   "lesson_ref": [
+    "T3 사례 B",
+    "D1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py",
+    "start_line": 30,
+    "end_line": 41,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py#L30-L41"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.Budget",
+   "name": "Budget",
+   "display_name": "Budget — 실행 상태·사용량",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "메인 Agent와 하위 Agent가 함께 쓰는 호출 수·토큰·시간·거부 기록. 한도를 넘으면 BudgetExceeded를 낸다.",
+   "input": "AgentLimits",
+   "output": "사용량·이벤트",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.guard"
+   ],
+   "lesson_ref": [
+    "D1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py",
+    "start_line": 51,
+    "end_line": 141,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py#L51-L141"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.LabBackend",
+   "name": "LabBackend",
+   "display_name": "LabBackend — 비교 실습 함수로 검색",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "비교 실습 파일을 경로로 불러와 같은 합성 문서·필터·검색·검증 함수를 쓴다. 검색 전에 권한·활성 판 필터를 적용한다.",
+   "input": "역할(worker)",
+   "output": "pool · 검색 · 검증",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.metadata-filter",
+    "bb.engine.advanced-rag"
+   ],
+   "lesson_ref": [
+    "PART 05"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/lab.py",
+    "start_line": 40,
+    "end_line": 67,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/lab.py#L40-L67"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.ScriptedAgentModel",
+   "name": "ScriptedAgentModel",
+   "display_name": "ScriptedAgentModel — FIXTURE 대본 모델",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "실제 LLM이 아니다. 시스템 프롬프트의 역할 표식을 보고 정해진 순서로 Tool 호출을 돌려주는 시험용 모델이다. 토큰은 글자 수로 만든 합성 값이다.",
+   "input": "메시지",
+   "output": "AIMessage(Tool 호출)",
+   "condition": "FIXTURE (--live가 아닐 때)",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.llm-api",
+    "bb.agent.tool-calling"
+   ],
+   "lesson_ref": [
+    "PART 05",
+    "실습 step 1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/fixture_model.py",
+    "start_line": 56,
+    "end_line": 170,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/fixture_model.py#L56-L170"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.build_live_model",
+   "name": "build_live_model",
+   "display_name": "build_live_model() — LIVE 모델 (학생 실습 미사용)",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "--live와 환경변수 조건이 모두 맞을 때만 실제 모델을 만든다. 학생 실습과 이 Explorer는 실행하지 않는다.",
+   "input": "CLI 플래그, 환경변수",
+   "output": "Chat Model 또는 LiveDisabled",
+   "condition": "LIVE (이 Explorer 범위 밖)",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "T3 사례 A"
+   ],
+   "chapter_role": "OPTIONAL",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/live.py",
+    "start_line": 35,
+    "end_line": 45,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/live.py#L35-L45"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.build_agent",
+   "name": "build_agent",
+   "display_name": "build_agent(model, ctx, budget) — Agent 조립",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "역할별 Tool을 나누고 Guard를 붙여 create_deep_agent로 planner와 하위 Agent 2개(retrieval-specialist, evidence-verifier)를 만든다. 파일시스템 권한은 모두 거부(DENY_ALL)다.",
+   "input": "모델, RunContext, Budget",
+   "output": "Agent 그래프",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.deep-agents",
+    "bb.agent.subagent"
+   ],
+   "lesson_ref": [
+    "PART 05",
+    "실습 step 2"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py",
+    "start_line": 53,
+    "end_line": 72,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py#L53-L72"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.build_tools",
+   "name": "build_tools",
+   "display_name": "build_tools(ctx) — Tool 3개",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "search_evidence · verify_evidence · submit_evidence(return_direct)를 만든다. 입력은 Pydantic 스키마로 검증한다.",
+   "input": "RunContext",
+   "output": "StructuredTool 3개",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.tool-calling"
+   ],
+   "lesson_ref": [
+    "실습 step 4"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/tools.py",
+    "start_line": 54,
+    "end_line": 108,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/tools.py#L54-L108"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.GuardMiddleware",
+   "name": "GuardMiddleware",
+   "display_name": "GuardMiddleware — 역할별 허용 Tool",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "모델에 보여 줄 Tool을 역할별 허용 목록으로 줄이고(파일·Shell Tool은 숨김), 목록 밖 Tool·하위 Agent·두 번째 write_todos를 실행 전에 거부한다.",
+   "input": "역할, 허용 Tool",
+   "output": "보이는 Tool, 거부 기록",
+   "condition": "모든 모델·Tool 호출",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.guard"
+   ],
+   "lesson_ref": [
+    "19.5 실행 한도와 종료 조건",
+    "T3 사례 B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py",
+    "start_line": 178,
+    "end_line": 240,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py#L178-L240"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.create_deep_agent",
+   "name": "create_deep_agent",
+   "display_name": "create_deep_agent() — deepagents 0.7.49",
+   "kind": "LIBRARY_CALL",
+   "location": "OFFLINE_SCRIPT",
+   "description": "공식 deepagents 라이브러리의 Agent 그래프 생성 함수. write_todos·task 같은 기본 Tool과 하위 Agent 실행을 제공한다.",
+   "input": "model, tools, subagents, middleware, permissions",
+   "output": "LangGraph 그래프",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.deep-agents",
+    "bb.engine.langgraph"
+   ],
+   "lesson_ref": [
+    "PART 05",
+    "실습 step 1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "설명용 항목. 이 Explorer는 해당 코드를 실행하지 않는다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.invoke",
+   "name": "agent.invoke(",
+   "display_name": "agent.invoke(...) — Agent 실행",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "recursion_limit=max_steps, BudgetCallback을 붙여 그래프를 실행한다. BudgetExceeded·예외는 실행기가 잡아 보류로 끝낸다.",
+   "input": "질문 메시지",
+   "output": "최종 상태(todos 등)",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.deep-agents"
+   ],
+   "lesson_ref": [
+    "PART 05"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py",
+    "start_line": 87,
+    "end_line": 87,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py#L87-L87"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.BudgetCallback",
+   "name": "BudgetCallback",
+   "display_name": "BudgetCallback — 모델 호출·토큰 집계",
+   "kind": "CALLBACK",
+   "location": "OFFLINE_SCRIPT",
+   "description": "모든 Chat Model 호출 시작 전에 호출 수 상한을, 끝난 뒤 토큰 상한을 확인한다. raise_error=True라 초과하면 실행이 멈춘다.",
+   "input": "모델 호출 이벤트",
+   "output": "호출 수·토큰",
+   "condition": "모든 모델 호출",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.guard",
+    "bb.data.langsmith"
+   ],
+   "lesson_ref": [
+    "D1",
+    "T3 사례 B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py",
+    "start_line": 144,
+    "end_line": 159,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py#L144-L159"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.planner",
+   "name": "PLANNER_PROMPT",
+   "display_name": "planner — 메인 Agent (계획·위임·제출)",
+   "kind": "OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "write_todos로 한 번 계획하고, task로 검색·검증을 하위 Agent에 맡긴 뒤 submit_evidence로 한 번 제출한다. 답변 문장은 직접 쓰지 않는다.",
+   "input": "질문",
+   "output": "Tool 호출",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.planning",
+    "bb.control.agent"
+   ],
+   "lesson_ref": [
+    "PART 05",
+    "실습 step 3"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py",
+    "start_line": 28,
+    "end_line": 35,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py#L28-L35"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.write_todos",
+   "name": "write_todos",
+   "display_name": "write_todos — 계획 Tool (deepagents)",
+   "kind": "LIBRARY_CALL",
+   "location": "OFFLINE_SCRIPT",
+   "description": "할 일 목록을 상태에 기록하는 deepagents 기본 Tool. Guard가 1회만 허용한다(두 번째는 ONCE_ONLY).",
+   "input": "할 일 목록",
+   "output": "todos 상태",
+   "condition": "planner",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.planning"
+   ],
+   "lesson_ref": [
+    "실습 step 3",
+    "T3 사례 B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "설명용 항목. 이 Explorer는 해당 코드를 실행하지 않는다."
+   }
+  },
+  {
+   "symbol_id": "sym.lib.task",
+   "name": "task",
+   "display_name": "task — 하위 Agent 위임 Tool (deepagents)",
+   "kind": "LIBRARY_CALL",
+   "location": "OFFLINE_SCRIPT",
+   "description": "deepagents 기본 Tool. subagent_type으로 retrieval-specialist 또는 evidence-verifier를 실행하고 마지막 메시지를 돌려받는다.",
+   "input": "subagent_type, description",
+   "output": "하위 Agent의 마지막 메시지",
+   "condition": "planner",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.subagent"
+   ],
+   "lesson_ref": [
+    "실습 step 5",
+    "실습 step 6"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "LIBRARY",
+    "doc_url": null
+   },
+   "verification": {
+    "status": "DESCRIPTIVE",
+    "note": "설명용 항목. 이 Explorer는 해당 코드를 실행하지 않는다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.retriever",
+   "name": "RETRIEVER_PROMPT",
+   "display_name": "retrieval-specialist — 검색 하위 Agent",
+   "kind": "OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "search_evidence만 쓸 수 있다. 결과를 'IDS: …' 한 줄로 보고한다.",
+   "input": "질문",
+   "output": "IDS 목록",
+   "condition": "task(retrieval-specialist)",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.subagent",
+    "bb.retrieval.hybrid"
+   ],
+   "lesson_ref": [
+    "실습 step 5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py",
+    "start_line": 36,
+    "end_line": 38,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py#L36-L38"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.search_evidence",
+   "name": "search_evidence",
+   "display_name": "search_evidence(query, strategy, k) — 검색 Tool",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "같은 검색어 반복은 DUPLICATE_SEARCH로 거부하고, 검색 수 한도를 센 뒤 LabBackend로 검색한다. 문서 문장은 untrusted_snippet으로만 넘긴다.",
+   "input": "query, strategy=hybrid, k=3",
+   "output": "id · version · untrusted_snippet",
+   "condition": "retriever",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.tool-calling",
+    "bb.retrieval.hybrid"
+   ],
+   "lesson_ref": [
+    "실습 step 4",
+    "실습 step 5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/tools.py",
+    "start_line": 55,
+    "end_line": 74,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/tools.py#L55-L74"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.hybrid",
+   "name": "hybrid",
+   "display_name": "LabBackend.hybrid(query) — 4개 순위 RRF + 재정렬",
+   "kind": "METHOD",
+   "location": "OFFLINE_SCRIPT",
+   "description": "비교 실습 advanced와 같은 방식: 원 질문·재작성 질문 각각의 Vector·BM25 순위를 RRF로 합치고 재정렬한다(Top-K는 Tool이 자른다).",
+   "input": "query",
+   "output": "후보 순위",
+   "condition": "search_evidence(strategy=hybrid)",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.retrieval.hybrid",
+    "bb.retrieval.rrf",
+    "bb.retrieval.rerank"
+   ],
+   "lesson_ref": [
+    "STEP 08-A",
+    "실습 step 5"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/lab.py",
+    "start_line": 60,
+    "end_line": 64,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/lab.py#L60-L64"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.verifier",
+   "name": "VERIFIER_PROMPT",
+   "display_name": "evidence-verifier — 검증 하위 Agent",
+   "kind": "OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "verify_evidence를 한 번 호출하고 'STATUS: …' · 'IDS: …'로 보고한다.",
+   "input": "IDS 목록",
+   "output": "STATUS · IDS",
+   "condition": "task(evidence-verifier)",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.subagent",
+    "bb.evidence.sufficiency"
+   ],
+   "lesson_ref": [
+    "실습 step 6"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py",
+    "start_line": 39,
+    "end_line": 41,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py#L39-L41"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.verify_evidence",
+   "name": "verify_evidence",
+   "display_name": "verify_evidence(evidence_ids) — 검증 Tool",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "이번 실행에서 검색된 id만 받는다(UNKNOWN_EVIDENCE_ID). 비교 실습의 verify()로 충분성을 판정한다.",
+   "input": "evidence_ids",
+   "output": "status · selected_ids · not_selected",
+   "condition": "verifier",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.tool-calling",
+    "bb.evidence.sufficiency"
+   ],
+   "lesson_ref": [
+    "실습 step 6"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/tools.py",
+    "start_line": 76,
+    "end_line": 85,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/tools.py#L76-L85"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.lab_verify",
+   "name": "verify",
+   "display_name": "LabBackend.verify(question, rows) — 규칙 검증기",
+   "kind": "METHOD",
+   "location": "OFFLINE_SCRIPT",
+   "description": "비교 실습 verify()를 그대로 부른다(7가지 상태).",
+   "input": "질문, 근거 행",
+   "output": "{status, selected}",
+   "condition": "verify_evidence · 실행기 재검증",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.sufficiency"
+   ],
+   "lesson_ref": [
+    "STEP 12-A",
+    "실습 step 6"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/lab.py",
+    "start_line": 66,
+    "end_line": 67,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/lab.py#L66-L67"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.submit_evidence",
+   "name": "submit_evidence",
+   "display_name": "submit_evidence(decision, evidence_ids) — 제출 Tool",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "검색된 id만, 한 번만 제출한다. return_direct=True라 제출하면 Agent 실행이 바로 끝난다.",
+   "input": "decision, evidence_ids",
+   "output": "SUBMITTED 또는 ERROR",
+   "condition": "planner",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.tool-calling",
+    "bb.control.harness"
+   ],
+   "lesson_ref": [
+    "실습 step 7",
+    "T3 사례 B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/tools.py",
+    "start_line": 87,
+    "end_line": 96,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/tools.py#L87-L96"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.reject",
+   "name": "_reject",
+   "display_name": "Guard 거부 — 실행하지 않고 ERROR 메시지",
+   "kind": "METHOD",
+   "location": "OFFLINE_SCRIPT",
+   "description": "허용되지 않은 Tool·하위 Agent, 두 번째 write_todos, 한도 초과 Tool 호출을 실행하지 않고 'ERROR <code>' ToolMessage로 돌려준다.",
+   "input": "Tool 호출",
+   "output": "ERROR ToolMessage",
+   "condition": "Guard 위반 시",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.guard"
+   ],
+   "lesson_ref": [
+    "19.5 실행 한도와 종료 조건"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py",
+    "start_line": 214,
+    "end_line": 218,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py#L214-L218"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.BudgetExceeded",
+   "name": "BudgetExceeded",
+   "display_name": "BudgetExceeded — 한도 초과 예외",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "모델 호출·토큰·시간 한도를 넘으면 발생한다. 실행기가 잡아 LIMIT_EXCEEDED:<code>로 보류한다.",
+   "input": "한도 코드",
+   "output": "예외",
+   "condition": "한도 초과 시",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.agent.guard"
+   ],
+   "lesson_ref": [
+    "T3 사례 B",
+    "D1"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py",
+    "start_line": 44,
+    "end_line": 47,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py#L44-L47"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.reverify",
+   "name": "backend.verify(question, rows)",
+   "display_name": "실행기 재검증 — Agent 판단과 무관",
+   "kind": "DECISION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Agent가 answer로 제출한 근거를 실행기가 같은 규칙 검증기로 다시 확인한다. SUFFICIENT가 아니면 답변 모델을 부르지 않고 보류한다.",
+   "input": "제출 근거",
+   "output": "{status, selected}",
+   "condition": "COMPLETED · decision=answer · 근거 id 있음",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.sufficiency",
+    "bb.evidence.answer-validation"
+   ],
+   "lesson_ref": [
+    "실습 step 8",
+    "PART 05"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py",
+    "start_line": 107,
+    "end_line": 107,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py#L107-L107"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.generate_verified_answer",
+   "name": "generate_verified_answer",
+   "display_name": "generate_verified_answer() — LCEL 답변 + 검토",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "재검증을 통과한 근거만으로 LCEL 체인을 실행하고 review_answer로 검토한다. 실패하면 보류한다.",
+   "input": "질문, 검증된 근거",
+   "output": "answer · cited_ids · review",
+   "condition": "재검증 SUFFICIENT",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.lcel",
+    "bb.evidence.answer-validation"
+   ],
+   "lesson_ref": [
+    "실습 step 9"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/answer.py",
+    "start_line": 81,
+    "end_line": 94,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/answer.py#L81-L94"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.build_answer_chain",
+   "name": "build_answer_chain",
+   "display_name": "build_answer_chain() — Prompt | Model | Parser",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "ChatPromptTemplate | Chat Model | PydanticOutputParser(AnswerDraft). Chapter 02의 LCEL 구성과 같다.",
+   "input": "모델",
+   "output": "LCEL 체인",
+   "condition": "재검증 SUFFICIENT",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.lcel",
+    "bb.engine.langchain"
+   ],
+   "lesson_ref": [
+    "실습 step 9"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/answer.py",
+    "start_line": 37,
+    "end_line": 39,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/answer.py#L37-L39"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.FixtureAnswerModel",
+   "name": "FixtureAnswerModel",
+   "display_name": "FixtureAnswerModel — FIXTURE 답변 모델",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "실제 LLM이 아니다. Prompt의 '검증된 근거' 줄만 읽어 그 문장과 id를 JSON으로 돌려준다. 근거에 없는 값을 만들지 않는다.",
+   "input": "Prompt 메시지",
+   "output": "JSON(answer, sources)",
+   "condition": "FIXTURE · 재검증 SUFFICIENT",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.service.llm-api"
+   ],
+   "lesson_ref": [
+    "실습 step 9"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/fixture_model.py",
+    "start_line": 173,
+    "end_line": 194,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/fixture_model.py#L173-L194"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.review_answer",
+   "name": "review_answer",
+   "display_name": "review_answer() — 최종 검토",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "보류 표시·인용 없음·근거 밖 id(UNKNOWN_SOURCE)·근거에 없는 숫자(UNSUPPORTED_VALUE)를 검사한다.",
+   "input": "AnswerDraft, 근거",
+   "output": "PASS 또는 FAIL(위반 목록)",
+   "condition": "LCEL 출력 후",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.answer-validation",
+    "bb.previous.citation"
+   ],
+   "lesson_ref": [
+    "실습 step 9"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/answer.py",
+    "start_line": 66,
+    "end_line": 78,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/answer.py#L66-L78"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  },
+  {
+   "symbol_id": "sym.deep.ABSTAIN_TEXT",
+   "name": "ABSTAIN_TEXT",
+   "display_name": "보류 — 답변 모델 호출 0",
+   "kind": "DATA_OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "한도 초과·오류·미제출·Agent 보류·재검증 실패면 이 보류 문장으로 끝낸다. 답변 모델을 부르지 않는다.",
+   "input": "사유",
+   "output": "보류 문장",
+   "condition": "답할 수 없을 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.evidence.answer-validation"
+   ],
+   "lesson_ref": [
+    "실습 step 10"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/answer.py",
+    "start_line": 20,
+    "end_line": 20,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/75ed46c4550cd3a03ae69e0a691d2285b78ca861/completed-examples/advanced-rag/chapter04/ch04_deep_agents/answer.py#L20-L20"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "이번 작업에서 공개 합성 실습 코드를 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0). 공개 Commit 고정 전이라 GitHub 링크 대신 파일 위치만 표시한다."
+   }
+  }
+ ]
+}

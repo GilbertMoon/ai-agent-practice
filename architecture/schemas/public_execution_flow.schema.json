@@ -384,6 +384,127 @@
         "minimum": 0
        }
       }
+     },
+     "lesson_ref": {
+      "description": "optional: lecture STEP / PART ids this scenario illustrates",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "reproduce": {
+      "description": "optional: the local command that reproduces the pre-computed values (never run by the page)",
+      "type": "string",
+      "minLength": 1
+     },
+     "step_details": {
+      "description": "optional: pre-computed result of each executed step in this scenario. Additive: a chapter without it renders as before.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "occurrence_id",
+        "input",
+        "output",
+        "verdict",
+        "reason",
+        "next",
+        "lesson_ref",
+        "evidence"
+       ],
+       "properties": {
+        "occurrence_id": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9.-]*$"
+        },
+        "input": {
+         "type": "string",
+         "minLength": 1
+        },
+        "output": {
+         "type": "string",
+         "minLength": 1
+        },
+        "verdict": {
+         "enum": [
+          "PASS",
+          "HOLD",
+          "INFO",
+          "SKIP"
+         ]
+        },
+        "reason": {
+         "type": "string",
+         "minLength": 1
+        },
+        "next": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "lesson_ref": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "evidence": {
+         "description": "LAB_OUTPUT = real output of the public synthetic lab code; SYNTHETIC_DISPLAY = illustrative value, not a run",
+         "enum": [
+          "LAB_OUTPUT",
+          "SYNTHETIC_DISPLAY"
+         ]
+        },
+        "tables": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "title",
+           "columns",
+           "rows"
+          ],
+          "properties": {
+           "title": {
+            "type": "string",
+            "minLength": 1
+           },
+           "columns": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+             "type": "string"
+            }
+           },
+           "rows": {
+            "type": "array",
+            "items": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "highlight": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0
+            }
+           },
+           "note": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       }
+      }
      }
     }
    }

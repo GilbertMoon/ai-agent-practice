@@ -1,0 +1,6 @@
+# Chapter 04 Deep Agents 학생 실습 전용(별도 가상환경 .venv-deep). Starter Kit .venv에 설치하지 않는다.
+# deepagents 0.7.x는 langchain-core>=1.9.2 등을 요구해 Starter Kit 고정 버전(langchain-core 1.9.0)과 맞지 않는다.
+# 정확한 버전은 requirements-deepagents-lock.txt(검증한 .venv-deep의 pip freeze)를 쓴다.
+deepagents==0.7.49
+langchain-openai==1.8.8   # LIVE 모듈(live.py)용. 기본(FIXTURE) 실행에서는 import하지 않는다.
+pytest==9.2.0

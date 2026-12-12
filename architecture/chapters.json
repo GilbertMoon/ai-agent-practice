@@ -28,10 +28,10 @@
   {
    "chapter_id": "ch04",
    "number": 4,
-   "title": "Hybrid · RRF · Reranking",
-   "status": "PREPARING",
-   "route": null,
-   "release_id": null
+   "title": "Advanced RAG · 검색 전략 · 근거 충분성",
+   "status": "PUBLISHED",
+   "route": "chapter04/",
+   "release_id": "ch04-r1"
   },
   {
    "chapter_id": "ch05",

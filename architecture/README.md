@@ -5,12 +5,13 @@
 
 | 경로 | 내용 |
 |---|---|
-| `index.html` | Chapter 목록 (CH02·CH03 공개, 나머지 준비 중) |
+| `index.html` | Chapter 목록 (CH02·CH03·CH04 공개, 나머지 준비 중) |
 | `chapter02/index.html` | Chapter 02 Explorer (웹 버전, 데이터 JSON을 같은 사이트에서 읽음) |
 | `chapter02/standalone.html` | 단일 파일 버전 — 인터넷 없이 더블클릭(file://)으로 열림 |
 | `chapter02/public_*.json` | 공개 데이터 (스키마: `schemas/`) |
 | `chapter02/public_abstraction.json` | Level 1·2 그룹 정의 (원본 실행 흐름을 바꾸지 않는 파생 뷰) |
 | `chapter03/` | Chapter 03 Explorer (Release `ch03-r1`, 초안). 파일 구성은 chapter02와 같다 |
+| `chapter04/` | Chapter 04 Explorer (Release `ch04-r1`, 초안). 세 파이프라인 · 단계별 사전 계산 결과(`step_details`) |
 | `shared/abstraction.js` | 공용 추상화 엔진 — 원본 실행 흐름 → Level 1 / 2 / 3 표시 모델 |
 | `shared/explorer.js`, `shared/explorer.css` | 공용 화면 코드 (외부 라이브러리·CDN 없음) |
 
@@ -48,6 +49,21 @@
 - Level 1은 데이터 흐름·외부 서비스·`Ch02 유지`/`Ch03 신규`, Level 2는 Loader·품질 Gate·Document·Splitter·Embedding·Vector Store·Retriever·Context·LCEL·Structured Output·Citation Validation·Abstention 단위로 묶는다.
 - 같은 함수·서비스를 두 파이프라인이 쓰면(예: `connect`, Embedding API) 파이프라인별 심볼을 따로 두어, 한 파이프라인의 노드가 다른 파이프라인의 강의안 블록을 켜지 않게 한다(저장소 블록만 공유).
 - 강의안 블록이 낮아 글자와 겹치면 `svg_anchor.badge_x`/`badge_y`(선택)로 구현·실행 배지를 블록 아래에 둔다. 값이 없으면 기존 위치(블록 안 아래 모서리)다.
+
+## Chapter 04 — 세 파이프라인 (합성 데이터 · 사전 계산)
+- **A. Indexing**(`indexing`): 합성 문서 11건의 메타데이터 필터, BM25 토큰·avgdl, 합성 개념 벡터. 비교 실습에는 별도 적재가 없고 검색할 때마다 계산한다. Chapter 03 실제 PDF 적재는 `HANDOFF_EXPLANATION`(교수자 경로, `NOT_PUBLIC`, 실행 없음).
+- **B. Advanced RAG Query**(`query`): 필터 → BM25·Vector → RRF → 재작성 → 재정렬 → Top-K → 근거 충분성 검증 → 답변 또는 보류 → 평가(`compare`·`metrics`). 18개 시나리오.
+- **C. Deep Agents**(`deep-agents`): planner(`write_todos`) → `task` → retrieval-specialist(`search_evidence`) → evidence-verifier(`verify_evidence`) → `submit_evidence`(return_direct) → 실행기 재검증 → LCEL 답변, Guard·실행 한도 포함. 13개 시나리오(FIXTURE 대본).
+- 모드는 `FIXTURE` 하나다. 값은 공개 합성 실습 코드(`book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py`, `completed-examples/advanced-rag/chapter04/ch04_deep_agents`)를 로컬에서 미리 실행한 **실제 출력**이며, 페이지는 아무것도 실행하지 않는다. Deep Agents의 호출 수는 FIXTURE 대본 기준이라 강의 T3·D1의 실제 LLM 값과 다르다.
+- **단계 결과**(선택 필드 `scenario.step_details`): 실행된 단계마다 입력 · 출력 · 판정(`PASS`/`HOLD`(보류)/`INFO`/`SKIP`)과 사유 · 다음 단계 · 강의 STEP · 값의 근거(`LAB_OUTPUT`/`SYNTHETIC_DISPLAY`)와 표(후보 순위, RRF, 재정렬 전·후, facet별 근거, 최종 결과)를 담는다. `scenario.lesson_ref`·`reproduce`(재현 명령)도 선택 필드다. 이 필드가 없는 Chapter(02·03)는 이전과 같이 그려진다.
+- **소스 위치 `PUBLIC_PENDING`**: 공개 저장소의 고정 Commit이 아직 없어 링크 대신 `path`·`start_line`–`end_line`만 표시한다. `check_source_links.py`가 작업 트리에서 정의 위치를 검사한다. Commit이 정해지면:
+  ```bash
+  python architecture/scripts/pin_source_links.py --chapter-dir architecture/chapter04 --relocate      # 행 번호 다시 찾기
+  python architecture/scripts/pin_source_links.py --chapter-dir architecture/chapter04 --commit <40자 SHA>  # PUBLIC_VERIFIED 고정 링크로 전환
+  python architecture/scripts/build_standalone.py                                                    # standalone 재생성
+  ```
+- Deep Link 예: `chapter04/#pipeline=query&mode=fixture&scenario=rerank&level=3&node=q-rerank`(STEP 08-A·08-B), `#pipeline=query&mode=fixture&scenario=conflict&level=2`(STEP 12-A), `#pipeline=deep-agents&mode=fixture&scenario=normal&level=2`(PART 05 D1).
+- 강의안 블록 그림: 공개 진도 그림 `advanced_rag_ch04_00_progress.svg` + Explorer 보조 띠(y ≥ 720, Chapter 04 세부 블록 15개와 이전 Chapter 블록 4개). 원본 그림은 바꾸지 않는다(`build_block_svg.py --check`).
 
 ## 검증 명령 (저장소 루트에서)
 ```bash

@@ -1,0 +1,71 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch04",
+ "release_id": "ch04-r1",
+ "title": "Chapter 04 — Advanced RAG: 검색 전략 · 근거 충분성 · 평가 (+ Deep Agents 확장)",
+ "release_status": "DRAFT",
+ "public_source": {
+  "repo": "GilbertMoon/ai-agent-practice",
+  "commit": "75ed46c4550cd3a03ae69e0a691d2285b78ca861",
+  "base_path": "book/lessons/advanced-rag/chapter04",
+  "approved": false
+ },
+ "public_lecture_ref": "Chapter 04 강의안 — 세 가지 파이프라인 (Indexing · Advanced RAG Query · Deep Agents)",
+ "verification": [
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "공개 합성 실습 코드 실행",
+   "status": "PASS",
+   "note": "ch04_strategy_lab.py를 실제로 실행해 Query 18개·Indexing 3개 시나리오의 단계 출력을 만들었다. detail --profile advanced --k 3의 11문항이 모두 기대 상태와 일치한다(로컬 실행)."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "Deep Agents FIXTURE 실행",
+   "status": "PASS",
+   "note": "ch04_deep_agents(deepagents 0.7.49)를 FIXTURE 대본 모델로 13개 대본 실행했다. 소켓 연결을 막은 상태에서 외부 연결 시도 0건(로컬 실행)."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "소스 위치 고정",
+   "status": "HOLD",
+   "note": "공개 실습 코드는 공개 저장소 Commit 75ed46c에 고정한 GitHub 링크(PUBLIC_VERIFIED)로 연결한다. 코드 줄 범위가 바뀌면 pin_source_links.py --relocate와 --commit으로 다시 고정한다."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "교수자 승인",
+   "status": "HOLD",
+   "note": "Chapter 04 Explorer 공개 범위는 교수자 검토 전이다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "실제 PDF · DB · 모델 실행",
+   "status": "N/A",
+   "note": "이 Explorer의 값은 모두 합성 데이터와 FIXTURE 대본 모델의 출력이다. 실제 PDF·Supabase·모델 결과(강의 T1·T3)는 다시 보여 주지 않는다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "LIVE Agent 실행",
+   "status": "NOT_VERIFIED",
+   "note": "LIVE 모델 경로(build_live_model)는 실행하지 않았다. FIXTURE의 호출 수는 실제 LLM 실행(강의 T3·D1)과 다르다."
+  },
+  {
+   "axis": "SEMANTIC",
+   "item": "답변 의미적 정확성",
+   "status": "NOT_VERIFIED",
+   "note": "규칙 검증기(facet·값·상충·주입)와 인용 검토만 한다. 합성 11문항의 결과를 실제 성능으로 해석하지 않는다."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "공개 범위 · 비밀정보 검사",
+   "status": "PASS",
+   "note": "공개 데이터·화면에서 비밀값·내부 경로·비공개 식별자 패턴 0건 (check_public_scope.py, 로컬 실행). 교수자 Reference는 NOT_PUBLIC으로만 표시한다."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "Explorer 브라우저 E2E",
+   "status": "PASS",
+   "note": "실제 headless 브라우저에서 세 파이프라인 전 시나리오 × Level 1·2·3, Deep Link, 데스크톱·좁은 모바일 폭, standalone file:// 확인. 콘솔 오류 0·외부 요청 0 (로컬 실행)."
+  }
+ ],
+ "notes": "이 Explorer는 실제 코드를 실행하지 않는 정적 시각화다. 단계 결과는 공개 합성 실습 코드를 로컬에서 미리 실행해 기록한 값이며, 사이트는 모델·Embedding·DB·LangSmith에 어떤 요청도 보내지 않는다."
+}

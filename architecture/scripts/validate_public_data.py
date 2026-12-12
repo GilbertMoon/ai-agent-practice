@@ -80,7 +80,7 @@ def integrity(d):
             if b not in blocks:
                 errs.append(f"{s['symbol_id']}: unknown block {b}")
         src = s["source"]
-        if src["status"] == "PUBLIC_VERIFIED" and src["start_line"] > src["end_line"]:
+        if src["status"] in ("PUBLIC_VERIFIED", "PUBLIC_PENDING") and src.get("start_line", 0) > src.get("end_line", 0):
             errs.append(f"{s['symbol_id']}: start_line > end_line")
     for o in flow["occurrences"]:
         if o["symbol_id"] not in syms:
@@ -148,6 +148,19 @@ def integrity(d):
                     errs.append(f"{sid}: external_calls.{k}={v} but edges give {cnt.get(k, 0)}")
             if cnt.get("other"):
                 errs.append(f"{sid}: external request to unclassified service")
+        # optional per-scenario step results: one per executed occurrence, tables are rectangular
+        seen_steps = Counter(sd["occurrence_id"] for sd in s.get("step_details", []))
+        for o, n in seen_steps.items():
+            if o not in s["occurrence_ids"]:
+                errs.append(f"{sid}: step_details for an occurrence outside the scenario: {o}")
+            if n > 1:
+                errs.append(f"{sid}: duplicate step_details for {o}")
+        for sd in s.get("step_details", []):
+            for t in sd.get("tables", []):
+                if any(len(r) != len(t["columns"]) for r in t["rows"]):
+                    errs.append(f"{sid}: {sd['occurrence_id']}: table '{t['title']}' row width differs from columns")
+                if any(i >= len(t["rows"]) for i in t.get("highlight", [])):
+                    errs.append(f"{sid}: {sd['occurrence_id']}: table '{t['title']}' highlights a missing row")
         for o in s["occurrence_ids"]:
             if s["kind"] == "EXECUTION" and o in occ and not set(s["modes"]) <= set(occ[o]["executed_in_modes"]):
                 errs.append(f"{sid}: occurrence {o} executed_in_modes inconsistent")
@@ -174,6 +187,9 @@ def integrity(d):
              "blocks": len(blocks), "symbol_block_links": sum(len(s["block_ids"]) for s in fm["symbols"]),
              "blocks_with_symbols": len(blocks) - len(unused_blocks),
              "public_source_links": sum(1 for s in fm["symbols"] if s["source"]["status"] == "PUBLIC_VERIFIED")}
+    pending = sum(1 for s in fm["symbols"] if s["source"]["status"] == "PUBLIC_PENDING")
+    if pending:
+        stats["public_source_pending"] = pending
     if level_stats:
         stats["levels"] = level_stats
     return errs, warns, stats

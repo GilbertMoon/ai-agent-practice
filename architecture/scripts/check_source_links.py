@@ -5,6 +5,12 @@ symbol must be defined inside the recorded line range (AST for Python, declarati
 NOT_PUBLIC / LIBRARY / EXTERNAL entries must not carry a source URL. With --online every URL (source and
 official docs) is fetched and must return HTTP 200.
 
+PUBLIC_PENDING entries name a public file whose commit is not pinned yet: they carry no URL. When the file
+exists in the working tree and a line range is recorded, the same definition check runs against the working
+tree (a wrong range is an error). A missing file or a missing range is reported under "pending", not as an
+error, so a chapter can be published before every public file lands; pin_source_links.py fills the ranges
+and later turns PENDING into PUBLIC_VERIFIED links once the public commit exists.
+
 usage: python architecture/scripts/check_source_links.py [--chapter-dir DIR] [--online]
        (default: every PUBLISHED chapter in chapters.json)
 """
@@ -69,10 +75,28 @@ def fetch_ok(url):
 def check_dir(cdir, online_mode=False):
     fm = json.loads((Path(cdir) / "public_function_map.json").read_text(encoding="utf-8"))
     rel = json.loads((Path(cdir) / "public_release.json").read_text(encoding="utf-8"))
-    errors, checked, online = [], 0, []
+    errors, checked, online, pending, pending_ok = [], 0, [], [], 0
     commit = (rel.get("public_source") or {}).get("commit")
     for s in fm["symbols"]:
         src = s["source"]
+        if src["status"] == "PUBLIC_PENDING":
+            if src.get("url"):
+                errors.append(f"{s['symbol_id']}: PUBLIC_PENDING must not have a source url")
+                continue
+            f = ROOT / src["path"]
+            if not f.is_file():
+                pending.append({"symbol_id": s["symbol_id"], "path": src["path"], "reason": "file not in working tree yet"})
+                continue
+            if "start_line" not in src:
+                pending.append({"symbol_id": s["symbol_id"], "path": src["path"], "reason": "line range not recorded yet"})
+                continue
+            ok, how = defined_in_range(f.read_text(encoding="utf-8"), src["path"], s["name"], src["start_line"], src["end_line"])
+            if not ok:
+                errors.append(f"{s['symbol_id']}: '{s['name']}' not found in {src['path']}#L{src['start_line']}-L{src['end_line']}"
+                              f" (working tree, {how})")
+            else:
+                pending_ok += 1
+            continue
         if src["status"] != "PUBLIC_VERIFIED":
             if src.get("url"):
                 errors.append(f"{s['symbol_id']}: {src['status']} must not have a source url")
@@ -101,9 +125,13 @@ def check_dir(cdir, online_mode=False):
             online.append({"url": u, "ok": ok, "status": status})
             if not ok:
                 errors.append(f"online check failed: {u} ({status})")
-    return {"status": "PASS" if not errors else "FAIL", "public_links_checked": checked,
-            "not_public": sum(1 for s in fm["symbols"] if s["source"]["status"] == "NOT_PUBLIC"),
-            "online": online if online_mode else "NOT_RUN", "errors": errors}
+    out = {"status": "PASS" if not errors else "FAIL", "public_links_checked": checked,
+           "not_public": sum(1 for s in fm["symbols"] if s["source"]["status"] == "NOT_PUBLIC"),
+           "online": online if online_mode else "NOT_RUN", "errors": errors}
+    if pending or pending_ok:
+        out["pending_locations_checked"] = pending_ok   # working-tree definitions, no link until a commit is pinned
+        out["pending"] = pending
+    return out
 
 
 def main():

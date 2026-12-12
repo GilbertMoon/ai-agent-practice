@@ -48,7 +48,16 @@
     EXTERNAL_RESPONSE: '외부 API 응답', DB_CONNECT: 'DB 연결', DB_QUERY: 'SQL 요청', DB_RESPONSE: 'SQL 결과', DATA_TRANSFER: '데이터 전달·반환',
     CALLBACK: '콜백', CONDITIONAL: '조건부 분기', ERROR: '오류 반환', STATE_UPDATE: '상태 변경', RENDER: '렌더링' };
   var LOC_KO = { BROWSER: 'A. 사용자 브라우저', BACKEND: 'B. FastAPI 백엔드', EXTERNAL: 'C. 외부 서비스', OFFLINE_SCRIPT: '별도 Python 스크립트 (서버 경로 아님)' };
-  var SRC_KO = { PUBLIC_VERIFIED: '공개 소스 검증됨', NOT_PUBLIC: '소스 미공개 (NOT_PUBLIC)', LIBRARY: '외부 라이브러리', EXTERNAL: '외부 서비스' };
+  /** A lane is described by the chapter's own lane title (what the flow panel shows), falling back to LOC_KO. */
+  function laneLabel(l) {
+    var lane = D.flow && D.flow.lanes.filter(function (a) { return a.lane_id === l; })[0];
+    return lane ? lane.label : LOC_KO[l];
+  }
+  var SRC_KO = { PUBLIC_VERIFIED: '공개 소스 검증됨', PUBLIC_PENDING: '공개 예정 위치 (Commit 고정 전)', NOT_PUBLIC: '소스 미공개 (NOT_PUBLIC)', LIBRARY: '외부 라이브러리', EXTERNAL: '외부 서비스' };
+  /* optional per-scenario step results (scenario.step_details): verdict and evidence wording */
+  var VERDICT_KO = { PASS: 'PASS', HOLD: '보류', INFO: '정보', SKIP: '생략' };
+  var VERDICT_CLS = { PASS: 'ok', HOLD: 'warn', INFO: '', SKIP: '' };
+  var EVID_KO = { LAB_OUTPUT: '합성 실습 코드의 실제 출력 (사전 계산)', SYNTHETIC_DISPLAY: '합성 표시 (설명용 · 실행 결과 아님)' };
   var LEARN_KO = { PREVIOUS: '이전 학습 / 준비', CURRENT: '오늘 학습', FUTURE: '후속 학습' };
   var IMPL_KO = { IMPLEMENTED: '구현됨', PARTIAL: '부분 구현', NOT_IMPLEMENTED: '미구현' };
   var EXEC_KO = { ACTIVE: '실행', CONDITIONAL: '조건부', INACTIVE: '미실행' };
@@ -715,7 +724,7 @@
         'data-node-id': n.id, 'data-occ-id': n.occurrence_id || null, 'data-group-id': n.group_id || null,
         'data-kind': kindAttr, 'data-lane': n.lane, 'data-role': s ? s.chapter_role : null,
         'data-members': String(n.members.length), tabindex: '0', role: 'button', 'aria-label': n.label });
-      g._detail = n.label + ' (' + LOC_KO[n.lane] + ')' + (isGrp ? ' · 내부 함수 ' + n.members.length + '개' : '');
+      g._detail = n.label + ' (' + laneLabel(n.lane) + ')' + (isGrp ? ' · 내부 함수 ' + n.members.length + '개' : '');
       g.appendChild(sv('rect', { 'class': 'ax-node-box', x: b.x, y: b.y, width: b.w, height: b.h, rx: kindAttr === 'DECISION' ? 14 : 7 }));
       var lines = wrap2(n.label, NAME_SIZE, b.w - 20);
       lines.forEach(function (t, i) { g.appendChild(sv('text', { 'class': 'ax-node-text', x: b.x + 9, y: b.y + 17 + i * 15 }, t)); });
@@ -948,6 +957,7 @@
       : sc.kind === 'HANDOFF_EXPLANATION' ? '이 Chapter에서 실행하지 않는 설명용 경로입니다 (이전 Chapter 인계).'
       : S.mode === 'LIVE' ? 'LIVE 경로는 코드·단위 테스트에 근거한 설명이며 실제 운영 검증(원격 CI·클라우드)은 NOT_VERIFIED입니다.' : null;
     if (note) s.appendChild(el('span', { 'class': 'ax-disclaimer' }, note));
+    if (sc.step_details && sc.step_details.length) s.appendChild(el('span', { 'class': 'ax-disclaimer', id: 'ax-precomputed' }, '단계 결과는 합성 데이터로 미리 계산한 값입니다 (사전 계산 · 합성).'));
     s.appendChild(el('span', { 'class': 'ax-disclaimer' }, '정적 시각화 — 이 페이지는 모델·Embedding·DB·LangSmith에 어떤 요청도 보내지 않습니다.'));
     if (S.level !== AB.DETAIL) s.appendChild(el('span', { 'class': 'ax-levelbadge', id: 'ax-level-badge' }, AB.levelMeta(D.abs, S.level).label + ' — 원본 실행 흐름을 묶어서 보여 줍니다 (Level 3 상세에서 전체 확인)'));
     if (S.step >= 0) s.appendChild(el('span', { 'class': 'ax-demo' }, '시연 중: 사전 검증된 실행 경로 재생 (실제 런타임·API 호출 아님)'));
@@ -1185,11 +1195,58 @@
   function chip(label, type, id, cls) { var b = el('button', { type: 'button', 'class': 'ax-chip' + (cls ? ' ' + cls : ''), 'data-goto-type': type, 'data-goto-id': id }, label); b.addEventListener('click', function () { select(type, id, { anchor: ui.popAnchor }); }); return b; }
   function frag(nodes) { var f = el('span'); nodes.forEach(function (n) { f.appendChild(n); }); if (!nodes.length) f.textContent = '—'; return f; }
   function statusSpan(text, cls) { return el('span', { 'class': 'ax-status ' + (cls || '') }, text); }
+  /** step result of an occurrence in the current scenario (optional scenario.step_details), or null. */
+  function stepDetail(occId, sc) {
+    sc = sc || currentScenario();
+    var list = sc && sc.step_details ? sc.step_details : [];
+    for (var i = 0; i < list.length; i++) if (list[i].occurrence_id === occId) return list[i];
+    return null;
+  }
+  function verdictSpan(sd) { return statusSpan(VERDICT_KO[sd.verdict] || sd.verdict, VERDICT_CLS[sd.verdict]); }
+  /** small data tables (rankings, RRF sums, before/after rerank ...) rendered with textContent only. */
+  function stepTables(sd) {
+    var box = el('div', { 'class': 'ax-steptables' });
+    (sd.tables || []).forEach(function (t) {
+      var tb = el('table', { 'class': 'ax-steptable' });
+      tb.appendChild(el('caption', null, t.title));
+      var hr = el('tr'); t.columns.forEach(function (c) { hr.appendChild(el('th', { scope: 'col' }, c)); });
+      var th = el('thead'); th.appendChild(hr); tb.appendChild(th);
+      var bd = el('tbody');
+      t.rows.forEach(function (r, i) {
+        var tr = el('tr', { 'class': (t.highlight || []).indexOf(i) >= 0 ? 'ax-row-hl' : null });
+        r.forEach(function (c) { tr.appendChild(el('td', null, c)); });
+        bd.appendChild(tr);
+      });
+      tb.appendChild(bd); box.appendChild(tb);
+      if (t.note) box.appendChild(el('div', { 'class': 'ax-note' }, t.note));
+    });
+    return box;
+  }
+  /** the per-scenario block shown for one occurrence: input, output, verdict, next step, lecture STEP. */
+  function stepBlock(sd, primary) {
+    var box = el('div', { 'class': 'ax-step', id: primary ? 'ax-step-detail' : null, 'data-verdict': sd.verdict });
+    var dl = el('dl');
+    row(dl, '시나리오 입력', sd.input);
+    row(dl, '시나리오 출력', sd.output);
+    var vd = el('span'); vd.appendChild(verdictSpan(sd)); vd.appendChild(document.createTextNode(' ' + sd.reason)); row(dl, '판정', vd);
+    row(dl, '다음 단계', sd.next);
+    row(dl, '강의 STEP', (sd.lesson_ref || []).join(' · '));
+    row(dl, '값의 근거', EVID_KO[sd.evidence] || sd.evidence);
+    box.appendChild(dl);
+    if (sd.tables && sd.tables.length) box.appendChild(stepTables(sd));
+    return box;
+  }
   function sourceNode(s, idAttr) {
     var src = s.source, f = el('span');
     if (src.status === 'PUBLIC_VERIFIED' && safeUrl(src.url)) {
       var a = el('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer', id: idAttr || null }, 'GitHub 소스 보기 (' + src.path.split('/').pop() + ' L' + src.start_line + '–' + src.end_line + ')');
       f.appendChild(a); f.appendChild(el('div', { 'class': 'ax-note' }, '고정 Commit 링크 · 인터넷 연결 필요'));
+    } else if (src.status === 'PUBLIC_PENDING') {
+      f.appendChild(statusSpan(SRC_KO[src.status], 'warn'));
+      f.appendChild(el('div', { 'class': 'ax-srcpath', id: idAttr ? idAttr + '-pending' : null },
+        src.path + (src.start_line ? ' L' + src.start_line + '–' + src.end_line : ' (행 번호 확정 전)')));
+      f.appendChild(el('div', { 'class': 'ax-note' }, '공개 저장소의 고정 Commit이 정해지면 GitHub 링크로 바뀝니다. 지금은 위치만 표시합니다.'));
+      if (safeUrl(src.doc_url)) { var dp = el('a', { href: src.doc_url, target: '_blank', rel: 'noopener noreferrer' }, '공식 문서 (인터넷 필요)'); f.appendChild(el('div')).appendChild(dp); }
     } else {
       f.appendChild(statusSpan(SRC_KO[src.status], src.status === 'NOT_PUBLIC' ? 'warn' : ''));
       if (src.status === 'NOT_PUBLIC') f.appendChild(el('div', null, '공개 승인된 완료 코드가 아직 없어 소스 링크를 제공하지 않습니다.'));
@@ -1255,6 +1312,8 @@
       row(dl, '소스', sourceNode(s, primary ? 'ax-src-link' : null));
       var vf = el('span'); vf.appendChild(statusSpan(s.verification.status, s.verification.status === 'LOCAL_VERIFIED' ? 'ok' : 'warn')); vf.appendChild(el('div', null, s.verification.note)); row(dl, '검증 상태', vf);
       if (o.note) row(dl, '메모', o.note);
+      var sdo = stepDetail(id);
+      if (sdo) { b.appendChild(dl); b.appendChild(el('h3', null, '이 시나리오에서의 단계 결과')); b.appendChild(stepBlock(sdo, primary)); return { title: title, body: b }; }
     } else if (type === 'group' && groupDef(id)) {
       var g = groupDef(id), n = v.node[id], mem = g.member_occurrence_ids;
       var ran = [], never = [], blocks = {}, inSet = {};
@@ -1276,7 +1335,7 @@
       row(dl, repRole(g.representative_occurrence_id), g.representative_occurrence_id
         ? chip(IX.occ[g.representative_occurrence_id].label, 'occ', g.representative_occurrence_id)
         : '없음 — 실제 함수가 아닌 개념 묶음입니다.');
-      row(dl, '실행 위치', LOC_KO[g.lane]);
+      row(dl, '실행 위치', laneLabel(g.lane));
       var ranMembers = mem.filter(function (m) { return act.occ[m]; }).length;
       row(dl, '실행 상태', ranMembers
         ? '현재 시나리오에서 내부 함수 ' + mem.length + '개 중 ' + ranMembers + '개 실행'
@@ -1340,6 +1399,17 @@
       if (!srcs.childNodes.length) srcs.textContent = '공개 소스 링크가 있는 내부 함수가 없습니다.';
       row(dl, '내부 함수 공개 소스', srcs);
       row(dl, 'Chapter', D.release.chapter_id.replace('ch', 'Chapter '));
+      var gsd = mem.map(function (m) { return stepDetail(m); }).filter(function (x) { return x; });
+      if (gsd.length) {
+        b.appendChild(dl);
+        b.appendChild(el('h3', null, '이 시나리오에서의 단계 결과 (내부 함수 ' + gsd.length + '개)'));
+        gsd.forEach(function (sd, i) {
+          var hd = el('div', { 'class': 'ax-step-head' });
+          hd.appendChild(chip(IX.occ[sd.occurrence_id].label, 'occ', sd.occurrence_id)); hd.appendChild(document.createTextNode(' ')); hd.appendChild(verdictSpan(sd));
+          b.appendChild(hd); b.appendChild(stepBlock(sd, primary && i === 0));
+        });
+        return { title: title, body: b };
+      }
     } else if (type === 'edge') {
       var did = v.edge[id] ? id : v.edgeOf[id], d = did ? v.edge[did] : null;
       if (!d) {
@@ -1411,6 +1481,19 @@
     b.appendChild(el('p', null, meta.description));
     b.appendChild(el('p', null, p.description));
     if (sc) b.appendChild(el('p', null, '현재 시나리오: ' + sc.label + ' — ' + sc.description));
+    if (sc && sc.lesson_ref && sc.lesson_ref.length) b.appendChild(el('p', null, '관련 강의: ' + sc.lesson_ref.join(' · ')));
+    if (sc && sc.reproduce) { var rp = el('p', null, '재현 명령: '); rp.appendChild(el('code', { 'class': 'ax-code' }, sc.reproduce)); b.appendChild(rp); }
+    if (sc && sc.step_details && sc.step_details.length) {
+      b.appendChild(el('h3', null, '이 시나리오의 단계 결과 (' + sc.step_details.length + '단계 · 사전 계산된 합성 값)'));
+      var ol = el('ol', { 'class': 'ax-panel-list ax-steplist', id: 'ax-step-summary' });
+      sc.step_details.forEach(function (sd) {
+        var li = el('li', { 'data-occ': sd.occurrence_id });
+        li.appendChild(chip(IX.occ[sd.occurrence_id].label, 'occ', sd.occurrence_id)); li.appendChild(document.createTextNode(' '));
+        li.appendChild(verdictSpan(sd)); li.appendChild(el('div', { 'class': 'ax-note' }, sd.output));
+        ol.appendChild(li);
+      });
+      b.appendChild(ol);
+    }
     var ul = el('ul', { 'class': 'ax-panel-list' });
     stageList().forEach(function (s) { ul.appendChild(el('li', null, s.label + ' — ' + s.description)); });
     if (ul.childNodes.length) { b.appendChild(el('h3', null, '이 경로의 학습 단계')); b.appendChild(ul); }
@@ -1546,7 +1629,7 @@
       var ul = el('ul', { 'class': 'ax-panel-list' });
       ['학습 상세도: Level 1 요약(핵심 묶음) → Level 2 기본(주요 함수) → Level 3 상세(원본 전체). 전체 구조를 먼저 보고 점점 자세히 봅니다.',
         '그룹 상자의 + 버튼(키보드 +, 더블클릭)으로 내부 함수 목록을 펼치고, 각 함수를 눌러 상세 정보와 공개 소스를 볼 수 있습니다.',
-        '왼쪽: 실제 완료 코드의 실행 흐름 (A 브라우저 · B FastAPI · C 외부 서비스). 상자·연결선을 클릭하면 오른쪽 아래에 상세 정보가 열립니다.',
+        '왼쪽: 실제 완료 코드의 실행 흐름 (' + D.flow.lanes.map(function (a) { return a.label; }).join(' · ') + '). 상자·연결선을 클릭하면 오른쪽 아래에 상세 정보가 열립니다.',
         '⇢ 표시가 붙은 연결선은 그룹 내부를 거치는 축약 연결선입니다. 클릭하면 원본 연결선 목록을 볼 수 있습니다.',
         '오른쪽 위: 강의안 Building Block (클릭하면 관련 함수가 왼쪽에서 강조). 오른쪽 아래: 상세 정보 (팝업으로 보기 · 접기 · 선택 해제).',
         '표시: [실행 경로만]은 현재 시나리오에서 실행되는 것만, [전체 경로]는 미실행 함수도 회색·점선으로 보여 줍니다.',
