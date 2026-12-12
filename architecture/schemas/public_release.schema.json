@@ -62,7 +62,8 @@
        "pattern": "^[0-9a-f]{40}$"
       },
       "base_path": {
-       "const": "completed-examples/advanced-rag/chapter02"
+       "type": "string",
+       "pattern": "^(completed-examples|book/lessons)/advanced-rag/chapter\\d{2}$"
       },
       "approved": {
        "type": "boolean"

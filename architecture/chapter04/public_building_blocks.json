@@ -1,0 +1,540 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch04",
+ "release_id": "ch04-r1",
+ "svg_source": {
+  "path": "images/advanced-rag/chapter04/advanced_rag_ch04_00_progress.svg",
+  "sha256": "bfa128664a02222df32b854179a519d3e69329219c1e30eb2f95dbfa40562518"
+ },
+ "generated_svg": {
+  "path": "architecture/chapter04/figures/building_blocks.svg",
+  "sha256": "63c7f873a081202f247e0c33da76c8c73da3ce170af59a7ec90f35da8138988a"
+ },
+ "blocks": [
+  {
+   "block_id": "bb.service.react-vercel",
+   "label": "React / Vercel",
+   "sublabel": "개인 UI",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "이전 Chapter 화면을 그대로 쓴다. Chapter 04 공개 합성 실습(비교 실습 파일·Deep Agents)은 화면 없이 터미널에서 실행한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.fastapi",
+   "label": "FastAPI",
+   "sublabel": "API 계약",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "API 계약은 이전 Chapter와 같다. 공개 합성 실습은 API를 거치지 않는다(교수자 Reference만 retrieval_profile을 받는다).",
+   "svg_anchor": {
+    "x": 460,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.llm-api",
+   "label": "LLM API",
+   "sublabel": "모델 호출",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 합성 실습은 모델을 호출하지 않는다(FIXTURE 대본 모델). Deep Agents LIVE는 기본 OFF이며 운영 검증은 NOT_VERIFIED.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.agentops",
+   "label": "AgentOps",
+   "sublabel": "통합 운영",
+   "tier": "SERVICE",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.langchain",
+   "label": "LangChain",
+   "sublabel": "Model · LCEL",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "Deep Agents 경로의 답변 생성은 Chapter 02 방식 LCEL(ChatPromptTemplate | Chat Model | PydanticOutputParser)이다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.retriever",
+   "label": "Retriever",
+   "sublabel": "문서 검색 체인",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "Chapter 03 Retriever를 대신해 합성 corpus 위의 bm25()·vector() 함수로 검색한다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.advanced-rag",
+   "label": "Advanced RAG",
+   "sublabel": "Hybrid · Rerank",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "오늘의 핵심: 검색 전 필터 → BM25·Vector → RRF → Rewriting·Reranking → Top-K → 근거 충분성 → 답변 또는 보류.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.langgraph",
+   "label": "LangGraph",
+   "sublabel": "Node · Edge",
+   "tier": "ENGINE",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "Chapter 05 범위. deepagents가 내부적으로 그래프를 만들지만 Chapter 04 Advanced RAG 런타임은 LangGraph로 실행을 제어하지 않는다.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.checkpoint",
+   "label": "Checkpoint",
+   "sublabel": "State · HITL",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.agent",
+   "label": "Agent",
+   "sublabel": "Tool Calling",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "Chapter 04 확장(Deep Agents, PART 05)으로 미리 본다. 원본 그림은 확장 이전에 만들어 회색(후속 학습)이다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.harness",
+   "label": "Harness",
+   "sublabel": "Retry · Gate",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위. 실행 한도·Guard는 Deep Agents 확장에서 일부 다룬다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.multi-agent-mcp",
+   "label": "Multi-Agent / MCP",
+   "sublabel": "협업 · 외부 도구",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.pdf-embedding",
+   "label": "PDF · Embedding",
+   "sublabel": "문서 적재",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "실제 PDF 인덱싱은 Chapter 03 경로(교수자)다. 공개 합성 실습의 '벡터'는 낱말→개념 합성 벡터이며 Embedding이 아니다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.supabase-pgvector",
+   "label": "Supabase · pgvector",
+   "sublabel": "저장 · 검색",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "Chapter 03에서 적재한 v2 저장소. 공개 합성 실습은 DB를 쓰지 않는다(DB 읽기·쓰기 0).",
+   "svg_anchor": {
+    "x": 460,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.langsmith",
+   "label": "LangSmith",
+   "sublabel": "추적 · 평가",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "공개 합성 실습은 Trace를 보내지 않는다(LANGSMITH_TRACING=false). 강의안 B6만 승인 시 별도 실행.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.github-ci",
+   "label": "GitHub · CI",
+   "sublabel": "개발 · 검증",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "비교 실습 파일·Deep Agents 예제의 로컬 회귀 테스트가 있다. 원격 CI 실행은 NOT_VERIFIED. 실행 흐름 단계가 아니다.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.retrieval.bm25",
+   "label": "BM25",
+   "sublabel": "키워드 점수 · tokens()",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "tokens()로 조사 일부를 떼고 BM25(k1=1.5, b=0.75) 점수를 계산한다. 정확한 코드·숫자에 강하다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.retrieval.vector",
+   "label": "Vector Search",
+   "sublabel": "합성 개념 코사인",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "낱말→개념 0/1 합성 벡터의 코사인. 실제 의미 Embedding이 아니며 코드·숫자를 구분하지 못한다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.retrieval.hybrid",
+   "label": "Hybrid Search",
+   "sublabel": "Vector + BM25",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "두 검색기의 순위 목록을 함께 쓴다. 한쪽의 오답도 함께 섞일 수 있다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.retrieval.rrf",
+   "label": "RRF",
+   "sublabel": "순위 결합 1/(60+r)",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "점수가 아니라 순위를 합친다(c=60). 같은 목록 안의 중복은 한 번만 센다. RRF 점수는 확률이 아니다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.retrieval.metadata-filter",
+   "label": "Metadata Filtering",
+   "sublabel": "검색 전 · 활성 판 · 역할",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "allowed(): 활성 판이고 역할이 worker인 문서만 검색 후보가 된다. ch03_like 프로필만 필터를 건너뛴다.",
+   "svg_anchor": {
+    "x": 1048,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.retrieval.rewrite",
+   "label": "Query Rewriting",
+   "sublabel": "등록 검색어 덧붙이기",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "원 질문을 보존하고 등록된 검색어만 덧붙인다. 부정·숫자가 있으면 바꾸지 않는다. LLM 재작성이 아니다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.retrieval.rerank",
+   "label": "Reranking",
+   "sublabel": "개념 · 코드 일치 재정렬",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "이미 확보한 후보의 순서만 바꾼다(안정 정렬). Cross-Encoder가 아니다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.evidence.sufficiency",
+   "label": "Evidence Sufficiency",
+   "sublabel": "근거 충분성 7상태",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "verify(): facet 분해 → 주입 문서 제외 → 값·상충 확인 → SUFFICIENT 등 7가지 상태. 실패하면 모델 호출 전에 보류한다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.evidence.answer-validation",
+   "label": "Answer Validation",
+   "sublabel": "출처 · 값 검토",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "Deep Agents 경로는 실행기 재검증과 review_answer(인용·값 검토)를 거친다. 비교 실습 파일은 근거 문장을 그대로 답한다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.evaluation.metrics",
+   "label": "Evaluation",
+   "sublabel": "Hit · MRR · nDCG",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "metrics()·compare(): 정답 근거가 있는 7문항으로 검색 지표, 11문항으로 상태·보류 정확도를 계산한다(합성 값).",
+   "svg_anchor": {
+    "x": 1048,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.agent.deep-agents",
+   "label": "Deep Agents",
+   "sublabel": "create_deep_agent",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "공식 deepagents 0.7.49 그래프를 FIXTURE 대본 모델로 실행한다(LLM 아님, 외부 호출 0). LIVE는 기본 OFF.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.agent.planning",
+   "label": "Planning",
+   "sublabel": "write_todos 1회",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "계획은 한 번만 허용한다. 다시 부르면 ONCE_ONLY로 거부한다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.agent.tool-calling",
+   "label": "Tool Calling",
+   "sublabel": "search · verify · submit",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "search_evidence · verify_evidence · submit_evidence(return_direct=True, 제출하면 실행 종료).",
+   "svg_anchor": {
+    "x": 624,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.agent.subagent",
+   "label": "Subagent",
+   "sublabel": "retrieval · verifier",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "task로 retrieval-specialist(검색만)와 evidence-verifier(검증만)에 위임한다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.agent.guard",
+   "label": "Agent Guard",
+   "sublabel": "허용 Tool · 실행 한도",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "GuardMiddleware(허용 Tool·subagent, ONCE_ONLY) + Budget/BudgetCallback(모델 12 · Tool 12 · 검색 4 · 위임 4 · 재검색 2 · 토큰 60,000 · 180초).",
+   "svg_anchor": {
+    "x": 1048,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.lcel",
+   "label": "LCEL · 구조화 출력",
+   "sublabel": "Ch02 답변 체인",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "Chapter 02 방식 LCEL(Prompt | Chat Model | PydanticOutputParser). 근거가 충분할 때만 실행한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.citation",
+   "label": "출처 계약",
+   "sublabel": "Ch02 인용 검증",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "인용 id가 근거 안에 있어야 한다. 비교 실습 파일은 [출처: id] 형식으로 근거 문장을 그대로 인용한다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.indexing",
+   "label": "Document · Splitter",
+   "sublabel": "Ch03 인덱싱",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "실제 PDF 인덱싱(Loader → 품질 Gate → Splitter → Embedding)은 Chapter 03 경로이며 이 Explorer에서는 설명만 한다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.vector-store",
+   "label": "Embedding · Vector Store",
+   "sublabel": "Ch03 Supabase v2",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "Chapter 03에서 적재한 저장소. 공개 합성 실습은 DB·Embedding을 쓰지 않는다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  }
+ ]
+}

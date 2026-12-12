@@ -252,6 +252,19 @@ body.ax-pseudo-full .ax-top { display: none; }
 .ax-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; background: #7a3d00; color: #fff; padding: 7px 14px; border-radius: 6px; font-size: 13px; }
 .ax-toast[hidden] { display: none; }
 .ax-panel-list { margin: 4px 0; padding-left: 18px; }
+/* optional per-scenario step results (scenario.step_details) */
+.ax-step { border-left: 3px solid #94a3b8; padding: 3px 0 4px 8px; margin: 4px 0 8px; }
+.ax-step[data-verdict="PASS"] { border-left-color: #16a34a; } .ax-step[data-verdict="HOLD"] { border-left-color: #b45309; }
+.ax-step-head { margin-top: 6px; }
+.ax-steplist li { margin: 3px 0; }
+.ax-srcpath { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; word-break: break-all; }
+.ax-code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; background: #f1f5f9; padding: 0 4px; border-radius: 3px; word-break: break-all; }
+.ax-steptables { margin-top: 4px; overflow-x: auto; }
+.ax-steptable { border-collapse: collapse; margin: 4px 0; font-size: 12px; min-width: 60%; }
+.ax-steptable caption { text-align: left; font-weight: 700; color: #33475b; padding-bottom: 2px; }
+.ax-steptable th, .ax-steptable td { border: 1px solid #d5dbe3; padding: 1px 6px; text-align: left; vertical-align: top; }
+.ax-steptable th { background: #eef2f7; }
+.ax-steptable tr.ax-row-hl td { background: #fff1d6; font-weight: 600; }
 
 @media (max-width: 900px) {
   body { overflow: auto; }

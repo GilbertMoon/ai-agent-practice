@@ -140,6 +140,7 @@
        "status": {
         "enum": [
          "PUBLIC_VERIFIED",
+         "PUBLIC_PENDING",
          "NOT_PUBLIC",
          "LIBRARY",
          "EXTERNAL"
@@ -147,7 +148,7 @@
        },
        "path": {
         "type": "string",
-        "pattern": "^completed-examples/advanced-rag/chapter\\d{2}/"
+        "pattern": "^(completed-examples|book/lessons)/advanced-rag/chapter\\d{2}/"
        },
        "start_line": {
         "type": "integer",
@@ -159,7 +160,7 @@
        },
        "url": {
         "type": "string",
-        "pattern": "^https://github\\.com/GilbertMoon/ai-agent-practice/blob/[0-9a-f]{40}/completed-examples/advanced-rag/chapter\\d{2}/.+#L\\d+-L\\d+$"
+        "pattern": "^https://github\\.com/GilbertMoon/ai-agent-practice/blob/[0-9a-f]{40}/(completed-examples|book/lessons)/advanced-rag/chapter\\d{2}/.+#L\\d+-L\\d+$"
        },
        "doc_url": {
         "type": [
@@ -169,42 +170,86 @@
         "pattern": "^https://"
        }
       },
-      "if": {
-       "properties": {
-        "status": {
-         "const": "PUBLIC_VERIFIED"
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "status": {
+           "const": "PUBLIC_VERIFIED"
+          }
+         }
+        },
+        "then": {
+         "required": [
+          "path",
+          "start_line",
+          "end_line",
+          "url"
+         ]
         }
-       }
-      },
-      "then": {
-       "required": [
-        "path",
-        "start_line",
-        "end_line",
-        "url"
-       ]
-      },
-      "else": {
-       "not": {
-        "anyOf": [
-         {
+       },
+       {
+        "if": {
+         "properties": {
+          "status": {
+           "const": "PUBLIC_PENDING"
+          }
+         }
+        },
+        "then": {
+         "required": [
+          "path"
+         ],
+         "not": {
           "required": [
            "url"
           ]
          },
-         {
-          "required": [
-           "path"
-          ]
-         },
-         {
-          "required": [
+         "dependentRequired": {
+          "start_line": [
+           "end_line"
+          ],
+          "end_line": [
            "start_line"
           ]
          }
-        ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "status": {
+           "enum": [
+            "NOT_PUBLIC",
+            "LIBRARY",
+            "EXTERNAL"
+           ]
+          }
+         }
+        },
+        "then": {
+         "not": {
+          "anyOf": [
+           {
+            "required": [
+             "url"
+            ]
+           },
+           {
+            "required": [
+             "path"
+            ]
+           },
+           {
+            "required": [
+             "start_line"
+            ]
+           }
+          ]
+         }
+        }
        }
-      }
+      ]
      },
      "verification": {
       "type": "object",

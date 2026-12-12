@@ -1,0 +1,54 @@
+"""Chapter 04 public scope: deployable, no private paths or secrets, NOT_PUBLIC Reference never located or linked,
+and the page states it is synthetic and pre-computed."""
+import json
+import re
+import subprocess
+import sys
+
+from axpaths import ARCH, ROOT, load
+
+CH = ARCH / "chapter04"
+PUBLIC = [CH / "index.html", CH / "standalone.html", CH / "figures" / "building_blocks.svg", *sorted(CH.glob("public_*.json"))]
+
+
+def test_chapter04_files_are_deployable_and_scanned():
+    r = subprocess.run([sys.executable, "architecture/scripts/check_public_scope.py"], cwd=ROOT,
+                       capture_output=True, text=True, encoding="utf-8")
+    out = json.loads(r.stdout)
+    assert out["status"] == "PASS", out["findings"]
+    rel = {p.relative_to(ARCH).as_posix() for p in PUBLIC}
+    assert rel <= set(out["deploy_files"])
+
+
+def test_no_private_paths_secrets_or_private_markers():
+    for p in PUBLIC:
+        t = p.read_text(encoding="utf-8")
+        assert not re.search(r"practice/advanced-rag|reference-implementations|/reports/|\.env\b|C:\\\\|/Users/", t), p.name
+        assert not re.search(r"sk-[A-Za-z0-9]{16,}|postgres(ql)?://|\.supabase\.co\b|pooler\.", t), p.name
+        assert "오늘 서울 날씨" not in t, p.name
+
+
+def test_reference_is_not_public_and_public_code_is_pending_only():
+    fm = load(CH / "public_function_map.json")
+    for s in fm["symbols"]:
+        src = s["source"]
+        assert "url" not in src                                   # nothing is pinned to a public commit yet
+        if src["status"] == "PUBLIC_PENDING":
+            assert src["path"].startswith(("book/lessons/advanced-rag/chapter04/",
+                                           "completed-examples/advanced-rag/chapter04/ch04_deep_agents/"))
+            assert (ROOT / src["path"]).is_file()
+        else:
+            assert "path" not in src
+    np = [s for s in fm["symbols"] if s["source"]["status"] == "NOT_PUBLIC"]
+    assert np and all(s["chapter_role"] == "PREVIOUS_HANDOFF" for s in np)
+
+
+def test_csp_and_static_notice():
+    html = (CH / "index.html").read_text(encoding="utf-8")
+    assert "default-src 'none'" in html and "connect-src 'self'" in html and "<script src=\"../shared/explorer.js\">" in html
+    flow = load(CH / "public_execution_flow.json")
+    assert flow["modes"] == ["FIXTURE"]
+    assert all(sum(s["external_calls"].values()) == 0 for s in flow["scenarios"])
+    assert not any(e["kind"] in ("EXTERNAL_REQUEST", "DB_CONNECT", "DB_QUERY", "HTTP_REQUEST") for e in flow["edges"])
+    notes = load(CH / "public_release.json")["notes"]
+    assert "어떤 요청도 보내지 않는다" in notes and "미리 실행" in notes

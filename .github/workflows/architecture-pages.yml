@@ -45,7 +45,7 @@ jobs:
           cd architecture
           cp index.html chapters.json ../_site/architecture/
           cp shared/explorer.css shared/abstraction.js shared/explorer.js ../_site/architecture/shared/
-          for ch in chapter02 chapter03; do
+          for ch in chapter02 chapter03 chapter04; do
             mkdir -p "../_site/architecture/$ch/figures"
             cp "$ch/index.html" "$ch/standalone.html" "$ch"/public_*.json "../_site/architecture/$ch/"
             cp "$ch/figures/building_blocks.svg" "../_site/architecture/$ch/figures/"
