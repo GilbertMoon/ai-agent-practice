@@ -1,0 +1,288 @@
+{
+ "chapter": "advanced-rag/chapter04",
+ "source_of_truth": "book/lessons/advanced-rag/chapter04/chapter04.md (v0.7) · ch04_strategy_lab.py 재실행 결과",
+ "render": "headless Chromium(Chrome) via playwright-core, Malgun Gothic · SVG 2x (ch04_01은 1280x720 → 1.5x = 1920x1080)",
+ "notes": "합성 수치는 ch04_strategy_lab.py(합성 11문항)로 재현 가능. 교수자 실측 수치는 강의 본문 T1~T3 표를 그대로 인용.",
+ "files": [
+  {
+   "file": "ch04_01_architecture.svg",
+   "sha256": "f9381cb7d6ebea7517b16ec8917e611d91e30c758e23fcd833653032cd81e215",
+   "bytes": 30695,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 00 · 전체 아키텍처",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~04 누적 빌딩블록",
+   "caption": "Chapter 01~05+ 누적 빌딩블록과 Indexing · Advanced RAG Query · Deep Agents(로컬 전용) 세 경로"
+  },
+  {
+   "file": "ch04_01_architecture.png",
+   "sha256": "bed4e670fb5607927ab4be1682ee5853baa4af5b1e26b7b888619b1e07ab4619",
+   "bytes": 294487,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 00 · 전체 아키텍처",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~04 누적 빌딩블록",
+   "caption": "Chapter 01~05+ 누적 빌딩블록과 Indexing · Advanced RAG Query · Deep Agents(로컬 전용) 세 경로"
+  },
+  {
+   "file": "ch04_02_indexing_pipeline.svg",
+   "sha256": "0bdfebd729cd8c5a4825cf2f3dc46e86a00cdec251efb09203f6630056abcf6f",
+   "bytes": 15906,
+   "width": 960,
+   "height": 908,
+   "lecture": "PART 00 세 가지 파이프라인 A · PART 04 19.4 · T1",
+   "insert_after_heading": "PART 04 > 19.4 이론 (또는 PART 00 > 세 가지 파이프라인 A)",
+   "caption": "Chapter 03 Indexing 경로 재사용과 T1 청킹 설정 비교(교수자 실측, 쪽 단위 10문항, k=3)"
+  },
+  {
+   "file": "ch04_02_indexing_pipeline.png",
+   "sha256": "6bdc98abdf0f1273c17b7d38a9f03a6ff3f5001a6bdf354697f2652053ee8f1f",
+   "bytes": 293507,
+   "width": 1920,
+   "height": 1816,
+   "lecture": "PART 00 세 가지 파이프라인 A · PART 04 19.4 · T1",
+   "insert_after_heading": "PART 04 > 19.4 이론 (또는 PART 00 > 세 가지 파이프라인 A)",
+   "caption": "Chapter 03 Indexing 경로 재사용과 T1 청킹 설정 비교(교수자 실측, 쪽 단위 10문항, k=3)"
+  },
+  {
+   "file": "ch04_03_query_pipeline.svg",
+   "sha256": "a88c46ff002c294b6d550f17d082ec988d94547da27ba732134baabe3d5dd495",
+   "bytes": 30402,
+   "width": 960,
+   "height": 1286,
+   "lecture": "PART 00 세 가지 파이프라인 B · Reference 프로필 표",
+   "insert_after_heading": "PART 00 > 세 가지 파이프라인 B",
+   "caption": "질문마다 실행하는 Advanced RAG Query 경로, 원 질문 보존, 모델 호출 전 보류와 프로필별 단계"
+  },
+  {
+   "file": "ch04_03_query_pipeline.png",
+   "sha256": "47b2664b5d9d1636754b211247cea25d71a3f6cadb6fd6b9a3197bc5e21266a8",
+   "bytes": 333532,
+   "width": 1920,
+   "height": 2572,
+   "lecture": "PART 00 세 가지 파이프라인 B · Reference 프로필 표",
+   "insert_after_heading": "PART 00 > 세 가지 파이프라인 B",
+   "caption": "질문마다 실행하는 Advanced RAG Query 경로, 원 질문 보존, 모델 호출 전 보류와 프로필별 단계"
+  },
+  {
+   "file": "ch04_04_bm25_vs_vector.svg",
+   "sha256": "72c7cf8e659334e07bacbf5749890795ead59ea2711e85b72d5493e728151490",
+   "bytes": 10311,
+   "width": 960,
+   "height": 956,
+   "lecture": "PART 01 19.1 · STEP 08-B · T1",
+   "insert_after_heading": "PART 01 > 19.1 이론",
+   "caption": "BM25와 합성 Vector의 순위 차이(합성 Q01·Q02)와 교수자 실측 Hit@3 비교"
+  },
+  {
+   "file": "ch04_04_bm25_vs_vector.png",
+   "sha256": "5d6a5c8b3a2cad055c8e35a57ad2d59d5baedc37670b8bf862f45768a38b86e5",
+   "bytes": 302242,
+   "width": 1920,
+   "height": 1912,
+   "lecture": "PART 01 19.1 · STEP 08-B · T1",
+   "insert_after_heading": "PART 01 > 19.1 이론",
+   "caption": "BM25와 합성 Vector의 순위 차이(합성 Q01·Q02)와 교수자 실측 Hit@3 비교"
+  },
+  {
+   "file": "ch04_05_rrf.svg",
+   "sha256": "0a1d108f4034f6fe124c4d0dab3116b8247d4238c28ba347024b52388d01590c",
+   "bytes": 14754,
+   "width": 960,
+   "height": 812,
+   "lecture": "PART 01 19.1 · STEP 03 · STEP 08-B · T1",
+   "insert_after_heading": "PART 01 > 19.1 이론 (RRF 문단 뒤) 또는 STEP 08-B",
+   "caption": "RRF 공식과 합성 Q01 동점 사례, 재정렬로 바로잡기, 합성·실측 지표"
+  },
+  {
+   "file": "ch04_05_rrf.png",
+   "sha256": "91e8574ce69b23ffb52eaf8fc6818f9ce30ab0501459e689fbb522e8fa8d4039",
+   "bytes": 240875,
+   "width": 1920,
+   "height": 1624,
+   "lecture": "PART 01 19.1 · STEP 03 · STEP 08-B · T1",
+   "insert_after_heading": "PART 01 > 19.1 이론 (RRF 문단 뒤) 또는 STEP 08-B",
+   "caption": "RRF 공식과 합성 Q01 동점 사례, 재정렬로 바로잡기, 합성·실측 지표"
+  },
+  {
+   "file": "ch04_06_query_rewriting.svg",
+   "sha256": "a5b37023b1189965cd8b53bc8e03df1368243cdb7ad28e80052219f70037baf5",
+   "bytes": 11678,
+   "width": 960,
+   "height": 940,
+   "lecture": "PART 02 19.2 · STEP 05·06·08 · STEP 08-B",
+   "insert_after_heading": "PART 02 > 19.2 이론",
+   "caption": "검색용 질문과 원 질문의 분리, 바꾸지 않는 조건(부정·숫자)과 합성 실습 결과"
+  },
+  {
+   "file": "ch04_06_query_rewriting.png",
+   "sha256": "d604fb76e34a612cd59f2d4d04d983e4ebbea79abf839f6a89da6513d8923d24",
+   "bytes": 257620,
+   "width": 1920,
+   "height": 1880,
+   "lecture": "PART 02 19.2 · STEP 05·06·08 · STEP 08-B",
+   "insert_after_heading": "PART 02 > 19.2 이론",
+   "caption": "검색용 질문과 원 질문의 분리, 바꾸지 않는 조건(부정·숫자)과 합성 실습 결과"
+  },
+  {
+   "file": "ch04_07_reranking.svg",
+   "sha256": "5ff2fb345bf6a67be058b4d55ca4fa3ca9ed37b7829f300def61cef85a2d033f",
+   "bytes": 12625,
+   "width": 960,
+   "height": 864,
+   "lecture": "PART 02 19.2 · STEP 07 · STEP 08-B · T1",
+   "insert_after_heading": "PART 02 > STEP 07 — 후보 재정렬",
+   "caption": "Reranking은 후보 순서만 바꾼다 — 합성 Q01 사례, 검색 실패의 세 모양, 합성·실측 효과"
+  },
+  {
+   "file": "ch04_07_reranking.png",
+   "sha256": "193914658242dd885a76de210db6e8a950cff2998ed2adb539008d06665d74ca",
+   "bytes": 231391,
+   "width": 1920,
+   "height": 1728,
+   "lecture": "PART 02 19.2 · STEP 07 · STEP 08-B · T1",
+   "insert_after_heading": "PART 02 > STEP 07 — 후보 재정렬",
+   "caption": "Reranking은 후보 순서만 바꾼다 — 합성 Q01 사례, 검색 실패의 세 모양, 합성·실측 효과"
+  },
+  {
+   "file": "ch04_08_evidence_sufficiency.svg",
+   "sha256": "24ecb93d939f6f48b7bc1225360a24165fe746fc7c57ec65eeeeffad2f4126fd",
+   "bytes": 16301,
+   "width": 960,
+   "height": 1096,
+   "lecture": "PART 03 19.3 · STEP 12-A",
+   "insert_after_heading": "PART 03 > 19.3 이론 (상태 표 앞) 또는 STEP 12-A",
+   "caption": "근거 검증 상태 7가지와 판정 순서, k=1에서 달라지는 Q05·Q07(합성 11문항)"
+  },
+  {
+   "file": "ch04_08_evidence_sufficiency.png",
+   "sha256": "ec7f64b3cdd7e908e97bd238dc29e6335069c7eeaabb981eb647dc5d9017c117",
+   "bytes": 330869,
+   "width": 1920,
+   "height": 2192,
+   "lecture": "PART 03 19.3 · STEP 12-A",
+   "insert_after_heading": "PART 03 > 19.3 이론 (상태 표 앞) 또는 STEP 12-A",
+   "caption": "근거 검증 상태 7가지와 판정 순서, k=1에서 달라지는 Q05·Q07(합성 11문항)"
+  },
+  {
+   "file": "ch04_09_candidates_vs_citations.svg",
+   "sha256": "1f69ff5d2c9c0bfba595f708027efa7a173efacb152a3ce9347c303362b05bc9",
+   "bytes": 8303,
+   "width": 960,
+   "height": 808,
+   "lecture": "PART 03 · STEP 09 · STEP 12-A · 과제 3",
+   "insert_after_heading": "PART 03 > STEP 12-A 읽는 법",
+   "caption": "검색 후보와 인용 근거의 차이 — 합성 Q05·Q03과 답변 반환 전 두 관문"
+  },
+  {
+   "file": "ch04_09_candidates_vs_citations.png",
+   "sha256": "a572e61e73edddbdcaac97e29e3cd5c9d65f1e3b4208dea45a657e03cd058631",
+   "bytes": 206889,
+   "width": 1920,
+   "height": 1616,
+   "lecture": "PART 03 · STEP 09 · STEP 12-A · 과제 3",
+   "insert_after_heading": "PART 03 > STEP 12-A 읽는 법",
+   "caption": "검색 후보와 인용 근거의 차이 — 합성 Q05·Q03과 답변 반환 전 두 관문"
+  },
+  {
+   "file": "ch04_10_metrics.svg",
+   "sha256": "a31b178f3b66e63f366dee62000122894de5b265a238c3ba5e5cb7cf78d62bb1",
+   "bytes": 11953,
+   "width": 960,
+   "height": 990,
+   "lecture": "PART 06 19.6 · STEP 14-B",
+   "insert_after_heading": "PART 06 > STEP 14-B — 지표 손계산과 전략 비교",
+   "caption": "Hit·Recall·Precision·MRR·nDCG 정의와 분모, 손계산 두 개와 평균 예"
+  },
+  {
+   "file": "ch04_10_metrics.png",
+   "sha256": "4942b4ded81de7dd3a7820b6ed5c1376449dbed3b22c48dabb2b921e80ab5faa",
+   "bytes": 253875,
+   "width": 1920,
+   "height": 1980,
+   "lecture": "PART 06 19.6 · STEP 14-B",
+   "insert_after_heading": "PART 06 > STEP 14-B — 지표 손계산과 전략 비교",
+   "caption": "Hit·Recall·Precision·MRR·nDCG 정의와 분모, 손계산 두 개와 평균 예"
+  },
+  {
+   "file": "ch04_11_deep_agents_architecture.svg",
+   "sha256": "5f211dc691ff00b5fe954bfbd0418ee39b5ffdea1d19d555e8f933646e193351",
+   "bytes": 8310,
+   "width": 960,
+   "height": 914,
+   "lecture": "PART 05 19.5 실제 구현 구조",
+   "insert_after_heading": "PART 05 > 19.5 > 실제 구현 구조",
+   "caption": "Deep Agents 구조 — planner, 두 subagent, Guard, 제출 근거 재검증(교수자 로컬 전용)"
+  },
+  {
+   "file": "ch04_11_deep_agents_architecture.png",
+   "sha256": "0a041b73a2e65f4a1f7daddb88fee09e76b211562be1d78226fe39e6d015bcfc",
+   "bytes": 253403,
+   "width": 1920,
+   "height": 1828,
+   "lecture": "PART 05 19.5 실제 구현 구조",
+   "insert_after_heading": "PART 05 > 19.5 > 실제 구현 구조",
+   "caption": "Deep Agents 구조 — planner, 두 subagent, Guard, 제출 근거 재검증(교수자 로컬 전용)"
+  },
+  {
+   "file": "ch04_12_planning_subagents.svg",
+   "sha256": "39acccdae3a00bda3edb9532d8953fe995cde652201ba53df43ef74c39d97b3c",
+   "bytes": 14513,
+   "width": 960,
+   "height": 858,
+   "lecture": "PART 05 · D1",
+   "insert_after_heading": "PART 05 > D1 — 실행 기록 따라가기",
+   "caption": "완료 실행 한 번의 Planning·Subagent 위임 흐름과 한도 사용량(Tool 7, 검색 2, subagent 2, 모델 9 관찰값)"
+  },
+  {
+   "file": "ch04_12_planning_subagents.png",
+   "sha256": "951dde597ffe8607408653b267ffbcd84b48bad9973a5d50b4b3c5f33b9070ff",
+   "bytes": 205652,
+   "width": 1920,
+   "height": 1716,
+   "lecture": "PART 05 · D1",
+   "insert_after_heading": "PART 05 > D1 — 실행 기록 따라가기",
+   "caption": "완료 실행 한 번의 Planning·Subagent 위임 흐름과 한도 사용량(Tool 7, 검색 2, subagent 2, 모델 9 관찰값)"
+  },
+  {
+   "file": "ch04_13_agent_limits.svg",
+   "sha256": "c158638235fb4b1049949366ada13e3e2a8b725aca4c6b0d5a7c2c5bdba08095",
+   "bytes": 19862,
+   "width": 960,
+   "height": 1130,
+   "lecture": "PART 05 19.5 실행 한도와 종료 조건 · T3 사례 B",
+   "insert_after_heading": "PART 05 > 19.5 > 실행 한도와 종료 조건",
+   "caption": "교수자 Reference 실행 한도와 종료 조건, 한도 초과 사례 B(교수자 실측)"
+  },
+  {
+   "file": "ch04_13_agent_limits.png",
+   "sha256": "0653a4d0fd885cf60bb3cc0f2cf2870ad8d5e9cb3451a8d41813f005e71efffe",
+   "bytes": 302815,
+   "width": 1920,
+   "height": 2260,
+   "lecture": "PART 05 19.5 실행 한도와 종료 조건 · T3 사례 B",
+   "insert_after_heading": "PART 05 > 19.5 > 실행 한도와 종료 조건",
+   "caption": "교수자 Reference 실행 한도와 종료 조건, 한도 초과 사례 B(교수자 실측)"
+  },
+  {
+   "file": "ch04_14_failures_improvements.svg",
+   "sha256": "c9919dbd987c7ec962a4fa4b44ff1983478e8e04ed05ea93b5af275b4f52e2d8",
+   "bytes": 15220,
+   "width": 960,
+   "height": 1038,
+   "lecture": "PART 03 T2 · PART 05 T3",
+   "insert_after_heading": "PART 03 > T2 끝 또는 PART 05 > T3 끝",
+   "caption": "T2 근거 검증기 개선(오염된 사후 측정, R08 미해결)과 T3 Deep Agents 실패·개선 기록"
+  },
+  {
+   "file": "ch04_14_failures_improvements.png",
+   "sha256": "130aa00c3abc05f966ddfef1d07858be4aacaa1f492f72800729357ab46bea45",
+   "bytes": 318257,
+   "width": 1920,
+   "height": 2076,
+   "lecture": "PART 03 T2 · PART 05 T3",
+   "insert_after_heading": "PART 03 > T2 끝 또는 PART 05 > T3 끝",
+   "caption": "T2 근거 검증기 개선(오염된 사후 측정, R08 미해결)과 T3 Deep Agents 실패·개선 기록"
+  }
+ ]
+}
