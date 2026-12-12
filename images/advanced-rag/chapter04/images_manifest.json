@@ -6,8 +6,8 @@
  "files": [
   {
    "file": "ch04_01_architecture.svg",
-   "sha256": "f9381cb7d6ebea7517b16ec8917e611d91e30c758e23fcd833653032cd81e215",
-   "bytes": 30695,
+   "sha256": "cb799998fb7c1894bddbd66809c0aaeaf13b9454525cdc891d7038f635f5b5cd",
+   "bytes": 30703,
    "width": 1280,
    "height": 720,
    "lecture": "PART 00 · 전체 아키텍처",
@@ -206,23 +206,23 @@
   },
   {
    "file": "ch04_11_deep_agents_architecture.svg",
-   "sha256": "5f211dc691ff00b5fe954bfbd0418ee39b5ffdea1d19d555e8f933646e193351",
+   "sha256": "95e8621ac20eab127c5a3369774cc6c45932d013817a265abcc2ff0aafcb977a",
    "bytes": 8310,
    "width": 960,
    "height": 914,
    "lecture": "PART 05 19.5 실제 구현 구조",
    "insert_after_heading": "PART 05 > 19.5 > 실제 구현 구조",
-   "caption": "Deep Agents 구조 — planner, 두 subagent, Guard, 제출 근거 재검증(교수자 로컬 전용)"
+   "caption": "Deep Agents 구조 — planner, 두 subagent, Guard, 제출 근거 재검증(로컬 전용)"
   },
   {
    "file": "ch04_11_deep_agents_architecture.png",
-   "sha256": "0a041b73a2e65f4a1f7daddb88fee09e76b211562be1d78226fe39e6d015bcfc",
-   "bytes": 253403,
+   "sha256": "7cba9bbb1e4ec9a8262dc4c281816dc9310cd4d057da3901dc04f14b2a23e848",
+   "bytes": 251984,
    "width": 1920,
    "height": 1828,
    "lecture": "PART 05 19.5 실제 구현 구조",
    "insert_after_heading": "PART 05 > 19.5 > 실제 구현 구조",
-   "caption": "Deep Agents 구조 — planner, 두 subagent, Guard, 제출 근거 재검증(교수자 로컬 전용)"
+   "caption": "Deep Agents 구조 — planner, 두 subagent, Guard, 제출 근거 재검증(로컬 전용)"
   },
   {
    "file": "ch04_12_planning_subagents.svg",

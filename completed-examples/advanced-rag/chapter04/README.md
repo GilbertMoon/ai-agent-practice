@@ -30,7 +30,7 @@
 ```powershell
 Set-Location '<Fork 경로>\completed-examples\advanced-rag\chapter04'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)   # BOM 없는 UTF-8(강의안 규칙)
 $env:PYTHONIOENCODING = 'utf-8'
 deactivate 2>$null                       # Starter Kit .venv가 켜져 있으면 끈다
 py -3.12 -m venv .venv-deep
@@ -231,7 +231,18 @@ Human-in-the-loop(`interrupt_on`)는 쓰기·외부 부작용 Tool이 없어 적
 
 ## 확장 과제 E5·E6
 
-시작 전에 패키지 폴더를 백업한다: `Copy-Item -Recurse ch04_deep_agents ch04_deep_agents_orig`. 망가지면 백업을 다시 복사한다.
+E5·E6은 **Fork 밖 사본**에서 한다. Fork 안의 파일을 고치거나 백업 폴더를 만들면 실수로 커밋될 수 있다(강의안의 다른 과제도 `$HOME\ch04-work`에서 한다). `.venv-deep`이 활성화된 터미널 C에서:
+
+```powershell
+$fork = (Resolve-Path ..\..\..).Path                      # 이 폴더에서 세 단계 위 = Fork 루트
+$e56 = Join-Path $HOME 'ch04-work\deep-lab'
+if (Test-Path -LiteralPath $e56) { Write-Warning "기존 사본을 보존했습니다(덮어쓰지 않음): $e56" } else { New-Item -ItemType Directory -Path $e56 | Out-Null; Copy-Item -Recurse ch04_deep_agents, tests, pytest.ini -Destination $e56 }
+$env:CH04_STRATEGY_LAB_PATH = Join-Path $fork 'book\lessons\advanced-rag\chapter04\ch04_strategy_lab.py'
+Set-Location $e56
+python -m pytest tests -q                                  # 고치기 전: 47 passed
+```
+
+아래 "바꿀 곳"은 모두 `$e56` 사본의 파일이다. 망가지면 사본 폴더 이름을 바꾸고 위 블록을 다시 실행한다. 새 터미널에서는 `$env:CH04_STRATEGY_LAB_PATH`를 다시 지정한다.
 아래 PASS 기준은 교수자가 별도 사본에서 풀이를 실제로 적용해 확인한 값이다(풀이는 공개하지 않는다).
 
 ### E5 — Tool 하나 추가(읽기 전용 조회, Guard·한도 안에서)
@@ -270,6 +281,7 @@ python -m pytest tests -q
 | `run --max-total-tokens 500` | LIMIT_EXCEEDED:MAX_TOTAL_TOKENS | 4 | 3 |
 | `run --max-steps 3` | LIMIT_EXCEEDED:MAX_STEPS | 1 | 0 |
 | `run --max-wall-seconds 0` | LIMIT_EXCEEDED:MAX_WALL_TIME | 0 | 0 |
+| `run --max-subagent-calls 1` | LIMIT_EXCEEDED:MAX_SUBAGENT_CALLS | 5 | 3 |
 
 모든 행에서 `abstained: true`, `cited_ids: []`, `chain: "not_invoked"`, 답변 모델 호출 0.
 

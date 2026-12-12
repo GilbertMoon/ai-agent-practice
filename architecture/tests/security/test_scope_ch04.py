@@ -1,11 +1,24 @@
 """Chapter 04 public scope: deployable, no private paths or secrets, NOT_PUBLIC Reference never located or linked,
 and the page states it is synthetic and pre-computed."""
+import hashlib
 import json
 import re
 import subprocess
 import sys
 
 from axpaths import ARCH, ROOT, load
+
+
+# 비공개 평가 질문은 문구 대신 SHA-256과 길이로만 대조한다(테스트 파일에 문구를 남기지 않는다).
+BLOCKED_QUESTION_SHA256 = "a69557e9c139f50246f6909ead209e09e8d3a2209d2b72530b8258a2c0098b57"
+BLOCKED_QUESTION_LEN = 15
+
+
+def contains_blocked_question(text):
+    n = BLOCKED_QUESTION_LEN
+    return any(hashlib.sha256(text[i:i + n].encode("utf-8")).hexdigest() == BLOCKED_QUESTION_SHA256
+               for i in range(len(text) - n + 1))
+
 
 CH = ARCH / "chapter04"
 PUBLIC = [CH / "index.html", CH / "standalone.html", CH / "figures" / "building_blocks.svg", *sorted(CH.glob("public_*.json"))]
@@ -25,7 +38,7 @@ def test_no_private_paths_secrets_or_private_markers():
         t = p.read_text(encoding="utf-8")
         assert not re.search(r"practice/advanced-rag|reference-implementations|/reports/|\.env\b|C:\\\\|/Users/", t), p.name
         assert not re.search(r"sk-[A-Za-z0-9]{16,}|postgres(ql)?://|\.supabase\.co\b|pooler\.", t), p.name
-        assert "오늘 서울 날씨" not in t, p.name
+        assert not contains_blocked_question(t), p.name
 
 
 def test_reference_is_not_public_and_public_code_is_pending_only():
