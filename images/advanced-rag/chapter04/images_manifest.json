@@ -6,8 +6,8 @@
  "files": [
   {
    "file": "ch04_01_architecture.svg",
-   "sha256": "cb799998fb7c1894bddbd66809c0aaeaf13b9454525cdc891d7038f635f5b5cd",
-   "bytes": 30703,
+   "sha256": "1548b05b3bc10ee1da36c8266adc964ebaa0328309f717f9e2ddd5714b33c4a0",
+   "bytes": 30696,
    "width": 1280,
    "height": 720,
    "lecture": "PART 00 · 전체 아키텍처",
@@ -16,8 +16,8 @@
   },
   {
    "file": "ch04_01_architecture.png",
-   "sha256": "bed4e670fb5607927ab4be1682ee5853baa4af5b1e26b7b888619b1e07ab4619",
-   "bytes": 294487,
+   "sha256": "94a44f2bab70aa77ac5d6fda3d4b3e921e6bca4eb39cbab9e472de89ad40cb88",
+   "bytes": 294155,
    "width": 1920,
    "height": 1080,
    "lecture": "PART 00 · 전체 아키텍처",
