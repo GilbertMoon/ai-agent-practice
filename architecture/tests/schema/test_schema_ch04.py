@@ -18,7 +18,7 @@ def test_real_chapter04_data_passes():
     errs, _warns, stats = integrity(d)
     assert errs == []
     assert stats["public_source_links"] >= 50                # pinned to a public commit
-    assert stats["public_source_pending"] == 0
+    assert stats.get("public_source_pending", 0) == 0
     assert stats["scenarios"] == 35 and stats["blocks"] == 35
 
 
