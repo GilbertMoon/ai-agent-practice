@@ -17,14 +17,19 @@ def test_real_chapter04_data_passes():
         assert schema_errors(d[f], sch) == [], f
     errs, _warns, stats = integrity(d)
     assert errs == []
-    assert stats["public_source_links"] == 0                 # no public commit yet: locations only
-    assert stats["public_source_pending"] >= 50
+    assert stats["public_source_links"] >= 50                # pinned to a public commit
+    assert stats["public_source_pending"] == 0
     assert stats["scenarios"] == 35 and stats["blocks"] == 35
 
 
 def test_pending_source_has_path_but_never_a_url():
     fm = load(CH4 / "public_function_map.json")
-    src = next(s for s in fm["symbols"] if s["source"]["status"] == "PUBLIC_PENDING")
+    src = next(s for s in fm["symbols"] if s["source"]["status"] == "PUBLIC_VERIFIED")
+    fm = copy.deepcopy(fm)                                    # simulate the pre-pin state of one symbol
+    s0 = next(s for s in fm["symbols"] if s["symbol_id"] == src["symbol_id"])
+    s0["source"] = {k: v for k, v in s0["source"].items() if k != "url"}
+    s0["source"]["status"] = "PUBLIC_PENDING"
+    assert schema_errors(fm, "public_function_map.schema.json") == []
     bad = copy.deepcopy(fm)
     s0 = next(s for s in bad["symbols"] if s["symbol_id"] == src["symbol_id"])
     s0["source"]["url"] = ("https://github.com/GilbertMoon/ai-agent-practice/blob/" + "0" * 40 + "/"
@@ -81,7 +86,7 @@ def test_mutations_fail_integrity():
 
 def test_release_base_path_still_closed():
     rel = load(CH4 / "public_release.json")
-    assert rel["public_source"] is None and rel["release_status"] == "DRAFT"
+    assert rel["public_source"]["base_path"] == "book/lessons/advanced-rag/chapter04" and rel["release_status"] == "DRAFT"
     bad = copy.deepcopy(rel)
     bad["public_source"] = {"repo": "GilbertMoon/ai-agent-practice", "commit": "0" * 40,
                             "base_path": "practice/advanced-rag/chapter04", "approved": False}

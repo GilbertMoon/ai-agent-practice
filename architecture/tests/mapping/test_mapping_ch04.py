@@ -52,8 +52,8 @@ def test_pending_locations_resolve_in_working_tree():
     r = run("architecture/scripts/check_source_links.py", "--chapter-dir", str(CH))
     out = json.loads(r.stdout)
     assert r.returncode == 0 and out["status"] == "PASS", out
-    assert out["public_links_checked"] == 0 and out["pending_locations_checked"] >= 50
-    assert out.get("pending", []) == []                        # every file and symbol exists, ranges verified
+    assert out["public_links_checked"] >= 50                   # pinned to a public commit, ranges verified
+    assert out.get("pending", []) == []
     r = run("architecture/scripts/pin_source_links.py", "--chapter-dir", str(CH), "--relocate", "--dry-run")
     assert json.loads(r.stdout)["relocate"]["moved"] == []    # recorded ranges are current
 
@@ -189,8 +189,8 @@ def test_deep_agent_values_reproduce_without_network():
 def test_stated_facts_only():
     text = json.dumps([load(CH / n) for n in ("public_function_map.json", "public_execution_flow.json",
                                                "public_release.json", "public_abstraction.json")], ensure_ascii=False)
-    for fact in ("합성", "FIXTURE", "deepagents 0.7.49", "모델 호출 0", "PUBLIC_PENDING", "T3", "D1"):
+    for fact in ("합성", "FIXTURE", "deepagents 0.7.49", "모델 호출 0", "PUBLIC_VERIFIED", "T3", "D1"):
         assert fact in text, fact
     rel = load(CH / "public_release.json")
-    assert rel["public_source"] is None and rel["release_status"] == "DRAFT"
+    assert rel["public_source"]["base_path"] == "book/lessons/advanced-rag/chapter04" and rel["release_status"] == "DRAFT"
     assert {v["status"] for v in rel["verification"] if v["item"].startswith("LIVE")} == {"NOT_VERIFIED"}

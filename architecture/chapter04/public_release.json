@@ -28,7 +28,7 @@
    "axis": "EXPLORER_BASELINE",
    "item": "소스 위치 고정",
    "status": "HOLD",
-   "note": "공개 실습 코드가 아직 공개 저장소의 고정 Commit에 없어 GitHub 링크 대신 파일 위치(PUBLIC_PENDING)만 표시한다. Commit이 정해지면 pin_source_links.py --commit으로 고정 링크로 바꾼다."
+   "note": "공개 실습 코드는 공개 저장소 Commit 75ed46c에 고정한 GitHub 링크(PUBLIC_VERIFIED)로 연결한다. 코드 줄 범위가 바뀌면 pin_source_links.py --relocate와 --commit으로 다시 고정한다."
   },
   {
    "axis": "EXPLORER_BASELINE",

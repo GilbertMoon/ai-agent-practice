@@ -81,10 +81,8 @@ def test_each_step_shows_its_result(make_page, server):
             for t in sd.get("tables", []):
                 assert t["title"] in text
             src = FM[OCC[sd["occurrence_id"]]["symbol_id"]]["source"]
-            if src["status"] == "PUBLIC_PENDING":
-                path = pg.locator("#ax-detail-body .ax-srcpath").first.inner_text()
-                assert src["path"] in path and f"L{src['start_line']}" in path
-    assert pg.locator("#ax-detail-body a[href*='github.com']").count() == 0
+            if src["status"] == "PUBLIC_VERIFIED":            # pinned public commit link to the exact line range
+                assert pg.locator(f"#ax-detail-body a[href='{src['url']}']").count() >= 1, src["url"]
     clean(w)
 
 

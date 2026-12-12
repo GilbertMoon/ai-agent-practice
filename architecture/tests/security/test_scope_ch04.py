@@ -30,15 +30,16 @@ def test_no_private_paths_secrets_or_private_markers():
 
 def test_reference_is_not_public_and_public_code_is_pending_only():
     fm = load(CH / "public_function_map.json")
+    prefix = "https://github.com/GilbertMoon/ai-agent-practice/blob/"
     for s in fm["symbols"]:
         src = s["source"]
-        assert "url" not in src                                   # nothing is pinned to a public commit yet
-        if src["status"] == "PUBLIC_PENDING":
+        if src["status"] == "PUBLIC_VERIFIED":                    # only public lab code, pinned to a commit SHA
             assert src["path"].startswith(("book/lessons/advanced-rag/chapter04/",
                                            "completed-examples/advanced-rag/chapter04/ch04_deep_agents/"))
             assert (ROOT / src["path"]).is_file()
+            assert re.fullmatch(re.escape(prefix) + r"[0-9a-f]{40}/" + re.escape(src["path"]) + r"#L\d+-L\d+", src["url"])
         else:
-            assert "path" not in src
+            assert "path" not in src and "url" not in src
     np = [s for s in fm["symbols"] if s["source"]["status"] == "NOT_PUBLIC"]
     assert np and all(s["chapter_role"] == "PREVIOUS_HANDOFF" for s in np)
 
