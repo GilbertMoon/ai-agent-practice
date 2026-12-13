@@ -1,0 +1,18 @@
+{
+  "event_id": "EVT-FORK-001",
+  "version": 1,
+  "event_type": "incident_case",
+  "synthetic": true,
+  "source": "교육용 합성 이벤트 (실제 사고사례 아님)",
+  "published_at": "2026-12-10T08:40:00+09:00",
+  "title": "지게차 후진 중 보행 작업자 충돌",
+  "industry": "logistics_warehouse",
+  "work_type": "지게차 하역",
+  "hazard_types": ["충돌", "깔림"],
+  "equipment": ["지게차"],
+  "summary": "적재물로 전방 시야가 가려진 지게차가 후진하던 중 통로를 지나던 작업자와 충돌하였다.",
+  "details": "후진 경보음 장치가 고장 난 상태였고 유도자가 배치되지 않았다. 보행 통로와 지게차 운행 구역이 구분되어 있지 않았다.",
+  "status": "OPEN",
+  "related_issue_id": "forklift-collision",
+  "reporter_note": "업계 공유 사례"
+}

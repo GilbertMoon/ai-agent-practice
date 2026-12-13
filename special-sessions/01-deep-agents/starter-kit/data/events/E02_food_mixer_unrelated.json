@@ -1,0 +1,18 @@
+{
+  "event_id": "EVT-FOOD-001",
+  "version": 1,
+  "event_type": "incident_case",
+  "synthetic": true,
+  "source": "교육용 합성 이벤트 (실제 사고사례 아님)",
+  "published_at": "2026-12-02T10:00:00+09:00",
+  "title": "식품 제조공장 반죽 배합기 청소 중 손 끼임",
+  "industry": "food_manufacturing",
+  "work_type": "설비 청소",
+  "hazard_types": ["끼임"],
+  "equipment": ["반죽 배합기"],
+  "summary": "제빵 공장에서 반죽 배합기 내부를 청소하던 작업자의 손이 회전 날개에 끼였다.",
+  "details": "전원 차단과 잠금·표지(LOTO) 없이 청소를 시작했고, 인터록 스위치가 테이프로 무력화되어 있었다.",
+  "status": "OPEN",
+  "related_issue_id": null,
+  "reporter_note": "지역 협의회 공유 사례"
+}

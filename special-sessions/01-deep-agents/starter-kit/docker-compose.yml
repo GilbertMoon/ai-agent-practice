@@ -1,0 +1,24 @@
+# 옵션 B: Docker로 PostgreSQL 17 + pgvector 실행(127.0.0.1:5433). 비밀번호는 같은 폴더 .env의 SS01_PG_PASSWORD를 쓴다.
+#   .\scripts\start-db-docker.ps1        (또는: docker compose up -d)
+# 데이터는 Docker 볼륨 ss01_student_pgdata에 남는다. 완전히 지우려면: docker compose down -v
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: ss01-student-pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ss01
+      POSTGRES_PASSWORD: ${SS01_PG_PASSWORD:?SS01_PG_PASSWORD를 .env에 설정하세요(scripts/setup.ps1)}
+      POSTGRES_DB: ss01_student
+    ports:
+      - "127.0.0.1:${SS01_PG_PORT:-5433}:5432"
+    volumes:
+      - ss01_student_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ss01 -d ss01_student"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  ss01_student_pgdata:

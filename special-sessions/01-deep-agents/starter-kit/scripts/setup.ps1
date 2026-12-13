@@ -1,0 +1,58 @@
+﻿<#
+.SYNOPSIS  [S0-1] 최초 설치: Python 3.12 가상환경 + 고정 버전 패키지 + pip check + npm ci + .env 생성.
+.NOTES     기존 .env는 덮어쓰지 않는다. 새 .env는 .env.example을 복사하고 DB 비밀번호만 무작위로 채운다(화면에 표시 안 함).
+           DB는 만들지 않는다. 다음 단계: (옵션 B) .\scripts\start-db-docker.ps1 → .\scripts\init-db.ps1
+.EXAMPLE   .\scripts\setup.ps1
+.EXAMPLE   .\scripts\setup.ps1 -SkipFrontend      # 백엔드만 다시 설치
+#>
+param([switch]$SkipFrontend)
+. "$PSScriptRoot\_common.ps1"
+$sw = [Diagnostics.Stopwatch]::StartNew()
+
+Write-Step "Python 3.12 가상환경 ($Venv)"
+if (-not (Test-Path $Py)) {
+    $launcher = Get-Command py -ErrorAction SilentlyContinue
+    if ($launcher) { py -3.12 -m venv $Venv } else { python -m venv $Venv }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Py)) { throw "Python 3.12가 필요합니다. 설치 후 'py -3.12 --version'으로 확인하세요." }
+}
+$ver = & $Py -c "import sys; print('%d.%d' % sys.version_info[:2])"
+if ($ver -ne '3.12') { throw "가상환경 Python이 $ver 입니다. .venv 폴더를 지우고 Python 3.12로 다시 실행하세요." }
+Write-Ok "Python $(& $Py --version)"
+
+Write-Step "백엔드 패키지 설치(requirements.txt + constraints.txt, 버전 고정) — 처음에는 2~4분"
+& $Py -m pip install --disable-pip-version-check -q -r (Join-Path $Backend 'requirements.txt') -c (Join-Path $Backend 'constraints.txt')
+if ($LASTEXITCODE -ne 0) { throw "pip install 실패. 네트워크(프록시)를 확인하고 다시 실행하세요." }
+Write-Ok "백엔드 패키지 설치"
+& $Py -m pip check
+if ($LASTEXITCODE -ne 0) { throw "pip check 실패(의존성 충돌). 강사에게 알려 주세요." }
+Write-Ok "pip check"
+
+if (-not $SkipFrontend) {
+    Write-Step "프런트엔드 의존성(npm ci, package-lock.json 고정)"
+    if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "Node.js(npm)가 없습니다. Node.js 20 LTS 이상을 설치하세요." }
+    Push-Location $Frontend
+    try {
+        npm ci --no-audit --no-fund --loglevel=error
+        if ($LASTEXITCODE -ne 0) { throw "npm ci 실패" }
+    } finally { Pop-Location }
+    Write-Ok "npm 패키지 설치"
+}
+
+Write-Step "로컬 설정 파일(.env)"
+if (Test-Path $EnvFile) {
+    Write-Ok ".env가 이미 있습니다(덮어쓰지 않음)."
+} else {
+    $bytes = New-Object byte[] 24
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $pw = ([Convert]::ToBase64String($bytes) -replace '[^A-Za-z0-9]', '')
+    $text = [IO.File]::ReadAllText((Join-Path $Kit '.env.example'), [Text.Encoding]::UTF8)
+    $text = $text.Replace('<임의의-긴-비밀번호>', $pw).Replace('<SS01_PG_PASSWORD와-같은-값>', $pw)
+    [IO.File]::WriteAllText($EnvFile, $text, (New-Object Text.UTF8Encoding $false))
+    Write-Ok ".env 생성(DB 비밀번호는 무작위, 화면에 표시하지 않음). Live 실습을 하려면 .env의 OPENAI_API_KEY·CHAT_MODEL을 채우세요."
+}
+
+Write-Host ""
+Write-Host "다음 단계:" -ForegroundColor Cyan
+Write-Host "  옵션 B(Docker): .\scripts\start-db-docker.ps1 ; .\scripts\init-db.ps1"
+Write-Host "  옵션 A(기존 PostgreSQL+pgvector): .env의 SS01_DATABASE_URL 수정 후 .\scripts\init-db.ps1"
+Write-Result 'SETUP' $true ("({0:N0}초)" -f $sw.Elapsed.TotalSeconds)

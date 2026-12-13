@@ -1,0 +1,18 @@
+{
+  "event_id": "EVT-RACK-001",
+  "version": 1,
+  "event_type": "incident_case",
+  "synthetic": true,
+  "source": "교육용 합성 이벤트 (실제 사고사례 아님)",
+  "published_at": "2026-12-05T11:00:00+09:00",
+  "title": "물류센터 선반 랙 기둥 충돌 후 랙 부분 붕괴",
+  "industry": "logistics_warehouse",
+  "work_type": "지게차 입고 작업",
+  "hazard_types": ["붕괴", "낙하"],
+  "equipment": ["선반 랙", "지게차"],
+  "summary": "지게차가 선반 랙 하단 기둥에 충돌한 뒤 약 30분 후 상단 적재물과 함께 랙 일부가 무너졌다.",
+  "details": "충돌 직후 랙 손상 점검과 출입 통제 절차가 없었다. 랙 제조사 허용하중과 기둥 보호대 설치 여부는 아직 확인되지 않았다.",
+  "status": "OPEN",
+  "related_issue_id": null,
+  "reporter_note": "업계 공유 사례"
+}

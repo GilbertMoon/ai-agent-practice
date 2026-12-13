@@ -1,0 +1,18 @@
+{
+  "event_id": "EVT-UNK-001",
+  "version": 1,
+  "event_type": "incident_case",
+  "synthetic": true,
+  "source": "교육용 합성 이벤트 (실제 사고사례 아님)",
+  "published_at": "2026-12-06T16:20:00+09:00",
+  "title": "현장 근로자 부상 발생 (상세 확인 중)",
+  "industry": "unknown",
+  "work_type": "",
+  "hazard_types": [],
+  "equipment": [],
+  "summary": "근로자 1명이 작업 중 부상을 입었다는 1보가 접수되었다.",
+  "details": "업종, 작업 종류, 사고 형태, 관련 설비는 아직 확인되지 않았다.",
+  "status": "OPEN",
+  "related_issue_id": null,
+  "reporter_note": "1보"
+}

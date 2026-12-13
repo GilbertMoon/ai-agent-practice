@@ -1,0 +1,56 @@
+{
+  "notice": "교육용 합성 사용자 프로필입니다. 실존 인물·사업장이 아닙니다.",
+  "profiles": [
+    {
+      "user_id": "u-construction",
+      "display_name": "건설현장 안전관리자 (합성)",
+      "workplace": "공동주택 신축 공사현장 (지상 25층, 합성)",
+      "industry": "construction",
+      "job_role": "현장 안전관리자",
+      "equipment": ["시스템 비계", "강관 비계", "거푸집·동바리", "데크플레이트", "타워크레인", "굴착기"],
+      "interests": ["추락", "붕괴", "장마철 대비", "중량물 인양"],
+      "notification_preferences": {"channel": "mock_email", "min_decision": "ACTION", "auto_process": true},
+      "synthetic": true
+    },
+    {
+      "user_id": "u-logistics",
+      "display_name": "물류창고 안전관리자 (합성)",
+      "workplace": "수도권 상온 물류센터 (연면적 3만㎡, 합성)",
+      "industry": "logistics_warehouse",
+      "job_role": "센터 안전보건 담당",
+      "equipment": ["지게차", "전동 파레트 트럭", "선반 랙", "컨베이어", "이동식 사다리", "도크 레벨러"],
+      "interests": ["지게차 충돌", "랙 붕괴", "사다리 추락", "폭염"],
+      "notification_preferences": {"channel": "mock_slack", "min_decision": "ACTION", "auto_process": true},
+      "synthetic": true
+    },
+    {
+      "user_id": "u-manufacturing",
+      "display_name": "제조공장 안전관리자 (합성)",
+      "workplace": "금속 가공·도금 공장 (근로자 120명, 합성)",
+      "industry": "manufacturing",
+      "job_role": "공장 안전관리자",
+      "equipment": ["프레스", "천장크레인", "산업용 로봇", "지게차", "도금 세척조"],
+      "interests": ["끼임", "인양물 낙하", "화학물질 누출", "감전"],
+      "notification_preferences": {"channel": "mock_email", "min_decision": "ACTION", "auto_process": false},
+      "synthetic": true
+    }
+  ],
+  "assessments": [
+    {"assessment_id": "A-CON-01", "user_id": "u-construction", "issue_key": "scaffold-fall", "title": "비계 작업 위험성평가 (2026-03 개정)", "status": "CURRENT",
+     "body": {"hazards": ["작업발판 단부 추락", "자재 낙하"], "controls": ["상부·중간 난간대 설치", "작업발판 폭 40cm 이상 유지", "안전대 착용"],
+              "gaps_known": [], "last_reviewed": "2026-03-15"}},
+    {"assessment_id": "A-CON-02", "user_id": "u-construction", "issue_key": "deckplate-collapse", "title": "데크플레이트 처짐·붕괴 점검 계획", "status": "RESOLVED",
+     "body": {"hazards": ["데크플레이트 처짐", "타설 중 붕괴"], "controls": ["걸침길이 확인", "타설 순서 관리", "보강 동바리 설치"],
+              "resolution": "2026-10 처짐 사례에 대한 보강 조치 완료, 후속 점검 종결", "last_reviewed": "2026-11-02"}},
+    {"assessment_id": "A-CON-03", "user_id": "u-construction", "issue_key": "rainy-season", "title": "장마철 현장 안전점검 계획", "status": "CURRENT",
+     "body": {"hazards": ["토사 붕괴", "감전", "강풍 시 양중 작업"], "controls": ["배수로 점검", "누전차단기 점검"], "last_reviewed": "2026-06-01"}},
+    {"assessment_id": "A-LOG-01", "user_id": "u-logistics", "issue_key": "forklift-collision", "title": "지게차 운행 위험성평가", "status": "CURRENT",
+     "body": {"hazards": ["보행자 충돌", "적재물 낙하"], "controls": ["보행 통로 분리", "제한속도 10km/h"], "gaps_known": ["후진 경보 점검 주기 미정"], "last_reviewed": "2026-05-10"}},
+    {"assessment_id": "A-LOG-02", "user_id": "u-logistics", "issue_key": "ladder-fall", "title": "이동식 사다리 사용 기준", "status": "RESOLVED",
+     "body": {"hazards": ["사다리 전도·추락"], "controls": ["2인 1조", "아웃트리거 부착 사다리로 교체"], "resolution": "2026-09 전 사다리 교체 완료", "last_reviewed": "2026-09-20"}},
+    {"assessment_id": "A-MFG-01", "user_id": "u-manufacturing", "issue_key": "overhead-crane", "title": "천장크레인 인양 작업 표준", "status": "CURRENT",
+     "body": {"hazards": ["인양물 낙하", "와이어로프 파단"], "controls": ["줄걸이 용구 일일 점검", "신호수 지정"], "last_reviewed": "2026-04-22"}},
+    {"assessment_id": "A-MFG-02", "user_id": "u-manufacturing", "issue_key": "press-caught", "title": "프레스 방호장치 점검 기준", "status": "CURRENT",
+     "body": {"hazards": ["금형 사이 끼임"], "controls": ["광전자식 방호장치", "양수조작식 스위치"], "last_reviewed": "2026-02-11"}}
+  ]
+}

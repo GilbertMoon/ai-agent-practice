@@ -1,0 +1,18 @@
+{
+  "event_id": "EVT-SCF-001",
+  "version": 2,
+  "event_type": "incident_case",
+  "synthetic": true,
+  "source": "교육용 합성 이벤트 (실제 사고사례 아님) — 원인 정정",
+  "published_at": "2026-12-08T09:00:00+09:00",
+  "title": "공동주택 신축현장 시스템 비계 작업발판 단부 추락",
+  "industry": "construction",
+  "work_type": "비계 위 자재 운반",
+  "hazard_types": ["추락"],
+  "equipment": ["시스템 비계"],
+  "summary": "외부 시스템 비계 7단 작업발판에서 자재를 운반하던 작업자가 작업발판과 함께 추락하였다.",
+  "details": "정정: 안전난간 해체가 원인이 아니라, 작업발판 고정 클램프가 탈락해 작업발판이 이탈한 것이 원인으로 확인되었다. 해당 비계의 벽이음 일부가 설계 간격보다 넓게 설치되어 있었다. 작업자는 안전대를 착용했으나 부착설비에 걸지 않았다.",
+  "status": "OPEN",
+  "related_issue_id": "scaffold-fall",
+  "reporter_note": "원인 정정 보고"
+}

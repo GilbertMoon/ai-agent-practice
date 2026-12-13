@@ -1,0 +1,22 @@
+{
+  "notice": "강의 시연용 재생 순서(건설현장 사용자 기준). 모든 이벤트는 교육용 합성 데이터.",
+  "user": "u-construction",
+  "order": [
+    "E01_scaffold_fall_v1.json",
+    "E03_scaffold_fall_duplicate_post.json",
+    "E04_deckplate_resolved.json",
+    "E08_scaffold_fall_v2_material_correction.json",
+    "E09_scaffold_fall_v3_nonmaterial.json",
+    "E02_food_mixer_unrelated.json",
+    "E06_unknown_injury_missing_info.json"
+  ],
+  "expected_paths": {
+    "E01_scaffold_fall_v1.json": "agent (ACTION 기대 → 승인 대기)",
+    "E03_scaffold_fall_duplicate_post.json": "deterministic SILENT/DUPLICATE_EVENT",
+    "E04_deckplate_resolved.json": "deterministic SILENT/ALREADY_RESOLVED",
+    "E08_scaffold_fall_v2_material_correction.json": "agent (ACTION 기대, 이전 v1 승인 요청은 SUPERSEDED)",
+    "E09_scaffold_fall_v3_nonmaterial.json": "deterministic SILENT/NON_MATERIAL_CHANGE",
+    "E02_food_mixer_unrelated.json": "agent (SILENT/NOT_RELEVANT 기대)",
+    "E06_unknown_injury_missing_info.json": "agent (HOLD/INSUFFICIENT_INFORMATION 기대)"
+  }
+}

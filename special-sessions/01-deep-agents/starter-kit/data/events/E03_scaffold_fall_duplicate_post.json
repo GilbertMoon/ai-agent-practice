@@ -1,0 +1,18 @@
+{
+  "event_id": "EVT-SCF-001-REPOST",
+  "version": 1,
+  "event_type": "incident_case",
+  "synthetic": true,
+  "source": "교육용 합성 이벤트 (실제 사고사례 아님) — 다른 게시판에 동일 내용 재게시",
+  "published_at": "2026-12-03T08:30:00+09:00",
+  "title": "공동주택 신축현장 시스템 비계 작업발판 단부 추락",
+  "industry": "construction",
+  "work_type": "비계 위 자재 운반",
+  "hazard_types": ["추락"],
+  "equipment": ["시스템 비계"],
+  "summary": "외부 시스템 비계 7단 작업발판에서 자재를 운반하던 작업자가 안전난간이 일시 해체된 구간으로 추락하였다.",
+  "details": "자재 반입을 위해 상부 난간대와 중간 난간대를 해체한 뒤 복구하지 않은 상태였고, 작업자는 안전대를 착용했으나 부착설비에 걸지 않았다. 작업발판 폭은 기준을 충족하였다.",
+  "status": "OPEN",
+  "related_issue_id": "scaffold-fall",
+  "reporter_note": "타 게시판 재게시본"
+}

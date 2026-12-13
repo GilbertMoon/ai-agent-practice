@@ -1,0 +1,25 @@
+{
+  "notice": "오프라인 모드·자동 검사 전용 합성 교육용 텍스트다. 실제 공공문서를 요약·인용한 것이 아니며 실무 기준으로 쓰지 않는다. 실제 문서 검색은 1교시 Live 색인(ss01_student DB)에서 한다.",
+  "documents": [
+    {"document_id": "F01", "title": "[합성] 비계 작업발판·안전난간 교육 메모", "publisher": "SS01 교육용 합성", "category": "safety_rule",
+     "source_url": "synthetic://ss01/F01"},
+    {"document_id": "F02", "title": "[합성] 추락 사고 사례 교육 메모", "publisher": "SS01 교육용 합성", "category": "accident_case",
+     "source_url": "synthetic://ss01/F02"},
+    {"document_id": "F03", "title": "[합성] 물류창고 지게차·랙 교육 메모", "publisher": "SS01 교육용 합성", "category": "checklist",
+     "source_url": "synthetic://ss01/F03"}
+  ],
+  "chunks": [
+    {"chunk_id": "F01-p001-c00", "document_id": "F01", "page": 1, "ordinal": 0,
+     "content": "[합성 교육용] 비계 작업발판의 단부와 개구부에는 안전난간을 설치하고, 자재 반입 등으로 안전난간을 잠시 해체했다면 작업이 끝난 즉시 복구했는지 작업 책임자가 확인한다."},
+    {"chunk_id": "F01-p001-c01", "document_id": "F01", "page": 1, "ordinal": 1,
+     "content": "[합성 교육용] 시스템 비계는 작업 전에 작업발판 고정 상태, 안전난간 상부·중간 난간대, 발끝막이판 유무를 점검표로 확인하고, 이상이 있으면 사용을 중지한다."},
+    {"chunk_id": "F01-p002-c00", "document_id": "F01", "page": 2, "ordinal": 0,
+     "content": "[합성 교육용] 비계 위 작업자는 안전대를 착용하고 부착설비에 걸어야 한다. 안전난간 해체 구간에서는 출입을 통제하고 해체·복구 승인 절차를 문서로 남긴다."},
+    {"chunk_id": "F02-p001-c00", "document_id": "F02", "page": 1, "ordinal": 0,
+     "content": "[합성 교육용] 사례: 공동주택 현장에서 비계 작업발판 단부의 안전난간이 해체된 상태로 방치되어 작업자가 떨어졌다. 원인은 해체 후 복구 확인 절차 부재였다."},
+    {"chunk_id": "F02-p001-c01", "document_id": "F02", "page": 1, "ordinal": 1,
+     "content": "[합성 교육용] 추락 재해는 작업발판·안전난간·개구부 덮개 같은 기본 설비가 빠졌을 때 주로 발생한다. 높이 2미터 이상 작업은 작업 전 점검을 기록한다."},
+    {"chunk_id": "F03-p001-c00", "document_id": "F03", "page": 1, "ordinal": 0,
+     "content": "[합성 교육용] 지게차 운행 구역과 보행 통로를 분리하고, 후진 시 경보장치와 유도자를 배치한다. 랙 기둥은 충돌 보호대를 설치하고 손상 시 즉시 하역을 중지한다."}
+  ]
+}
