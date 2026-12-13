@@ -1,0 +1,100 @@
+"""1교시 확인 도구: PDF 한 개를 로딩·청킹해 보거나(inspect), pgvector 검색 결과를 본다(search, live-check).
+
+    python -m app.cli.knowledge inspect --doc D05                      # 키 불필요(TODO 1-1, 1-2 사용)
+    python -m app.cli.knowledge search --query "비계 작업발판 안전난간"   # Live: 질의 임베딩 1회(TODO 1-3, 1-5 사용)
+    python -m app.cli.knowledge live-check                             # 1교시 Live 결과 확인(STEP 1 LIVE)
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+from app import db
+from app.config import get_settings
+from app.indexing.corpus import load_manifest
+
+CHECK_QUERY = "비계 작업발판 안전난간 설치 기준"
+CHECK_DOCS = {"D05", "D06", "D12", "D13", "D15"}   # 위 질의에 대해 상위 결과로 기대하는 샘플 문서(추락·비계·안전난간)
+
+
+def inspect(doc_id: str) -> int:
+    from app.indexing.chunker import chunk_page
+    from app.indexing.loader import load_pdf
+    d = next((x for x in load_manifest()["documents"] if x["document_id"] == doc_id), None)
+    if not d:
+        print(f"INSPECT: FAIL — manifest에 없는 문서 ID: {doc_id}")
+        return 1
+    path = get_settings().corpus_dir / d["filename"]
+    if not path.exists():
+        print(f"INSPECT: FAIL — 원문이 없습니다: {d['filename']} → .\\scripts\\fetch-corpus.ps1 -Sample")
+        return 1
+    loaded = load_pdf(doc_id, path)                                    # TODO 1-1
+    print(f"== {doc_id} {d['title']}  전체 {loaded.pages_total}쪽, 텍스트 있는 쪽 {len(loaded.pages)}, "
+          f"빈 쪽 {loaded.empty_pages}, 개인정보 가림 {loaded.pii_hits or '없음'}")
+    total = 0
+    for p in loaded.pages:
+        chunks = chunk_page(p)                                         # TODO 1-2
+        total += len(chunks)
+        print(f"  p.{p.page:<3} {len(p.text):>5}자 → 청크 {len(chunks)}개")
+        for c in chunks[:2]:
+            print(f"     {c.chunk_id}  hash {c.content_hash[:10]}…  \"{' '.join(c.text.split())[:60]}…\"")
+    print(f"INSPECT: PASS — 청크 {total}개")
+    return 0
+
+
+def search(query: str, k: int) -> list:
+    from app.retrieval import Retriever
+    hits = Retriever().search(query, k=k)                              # TODO 1-3, 1-5
+    print(f"== 질의: {query}  (상위 {k}개, 관련도 하한 이상만)")
+    for i, h in enumerate(hits, 1):
+        print(f"  {i}. {h.score:.3f}  {h.chunk_id}  {h.title} p.{h.page}")
+        print(f"       \"{' '.join(h.text.split())[:90]}…\"")
+    if not hits:
+        print("  (결과 없음: 색인이 비었거나 하한 미만)")
+    return hits
+
+
+def live_check() -> int:
+    s = get_settings()
+    if not s.live_ready:
+        print("STEP 1 LIVE: FAIL — OPENAI_API_KEY·임베딩 모델 설정이 없습니다.")
+        return 1
+    row = db.fetch_one("""SELECT count(*) FILTER (WHERE retired_at IS NULL) AS active,
+                                 count(embedding) AS with_embedding,
+                                 count(*) FILTER (WHERE embedding IS NULL AND retired_at IS NULL) AS missing,
+                                 count(DISTINCT document_id) AS docs FROM chunks""")
+    print(f"  색인: 활성 청크 {row['active']}개, 임베딩 {row['with_embedding']}개, 누락 {row['missing']}개, 문서 {row['docs']}개")
+    hits = search(CHECK_QUERY, 5)
+    good = [h for h in hits if h.document_id in CHECK_DOCS]
+    ok = row["active"] > 0 and row["missing"] == 0 and bool(good)
+    print(f"STEP 1 LIVE: {'PASS' if ok else 'FAIL'} — 기대 문서({', '.join(sorted(CHECK_DOCS))}) 결과 {len(good)}개")
+    return 0 if ok else 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("inspect")
+    p.add_argument("--doc", required=True)
+    q = sub.add_parser("search")
+    q.add_argument("--query", required=True)
+    q.add_argument("--k", type=int, default=5)
+    sub.add_parser("live-check")
+    a = ap.parse_args()
+    try:
+        if a.cmd == "inspect":
+            return inspect(a.doc)
+        if a.cmd == "search":
+            if not get_settings().live_ready:
+                print("SEARCH: FAIL — 질의 임베딩에 OPENAI_API_KEY가 필요합니다.")
+                return 1
+            hits = search(a.query, a.k)
+            print(f"SEARCH: {'PASS' if hits else 'FAIL'} — {len(hits)}개")
+            return 0 if hits else 1
+        return live_check()
+    finally:
+        db.close_pool()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
