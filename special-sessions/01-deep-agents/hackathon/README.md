@@ -49,5 +49,5 @@ SS01 특별 세션(SafetyMate, LangChain Deep Agents 기반 산업안전 Persona
 
 ## 연결 자료
 
-- 학생용 Starter Kit: [../starter-kit/](../starter-kit/) — **준비 중**(별도 작업으로 만들어지고 있다. 링크가 열리지 않으면 강의 공지를 확인한다).
-- 이 자료에서 말하는 파일 이름(`backend/app/events.py` 등)은 강의 참고 구현(SafetyMate reference-app) 기준이다.
+- 학생용 Starter Kit: [../starter-kit/](../starter-kit/) — 강의 실습 코드(TODO 18개, 체크포인트 cp00~cp04). 설치·실행은 Kit의 `README.md`와 `STEPS.md`를 따른다.
+- 이 자료에서 말하는 파일 이름(`backend/app/events.py` 등)은 Starter Kit(`special-sessions/01-deep-agents/starter-kit/`) 기준이다. 실측 수치(정확도·토큰·시간)는 강의 참고 구현으로 잰 값이다.

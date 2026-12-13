@@ -19,11 +19,11 @@
 
 ```powershell
 # 1) GitHub에서 빈 저장소 생성(README·.gitignore 없이). 처음엔 Private 권장
-# 2) 작업 폴더 준비: 강의 저장소의 Starter Kit(또는 참고 구현) 폴더만 복사
+# 2) 작업 폴더 준비: 강의 저장소의 Starter Kit 폴더만 복사
 mkdir my-agent; cd my-agent
 Copy-Item -Recurse <강의 저장소 경로>\special-sessions\01-deep-agents\starter-kit\* .
-# 3) 복사해 온 비밀·산출물 제거
-Remove-Item -Recurse -Force .env, outputs, .venv, node_modules -ErrorAction SilentlyContinue
+# 3) 복사해 온 비밀·산출물 제거(backups는 restore-checkpoint.ps1이 만든 백업)
+Remove-Item -Recurse -Force .env, outputs, backups, .venv, frontend\node_modules -ErrorAction SilentlyContinue
 # 4) .gitignore 확인(.env, outputs/, .venv/, node_modules/, *.log 포함)
 # 5) 첫 커밋 전에 스테이징 목록 확인
 git init; git add .; git status
@@ -38,14 +38,14 @@ git branch -M main; git remote add origin https://github.com/<내 계정>/<저�
 
 ## 2. 무엇을 바꾸나 — 모듈 지도
 
-참고 구현 파일 이름 기준이다. Starter Kit은 같은 경계를 따른다(준비 중, [../starter-kit/](../starter-kit/)).
+Starter Kit([../starter-kit/](../starter-kit/)) 파일 이름 기준이다.
 
-| 층 | 참고 구현 파일 | 바꾸는 정도 |
+| 층 | Starter Kit 파일 | 바꾸는 정도 |
 |---|---|---|
 | Data(근거 자료) | `backend/app/indexing/*`(corpus·loader·chunker·embedder·indexer), `data/corpus/manifest.json` | 자료 출처를 바꾼다. loader의 정규화·PII 마스킹 규칙 점검. chunker·embedder·indexer는 대개 그대로 |
 | Retrieval | `backend/app/retrieval.py` | 그대로 쓰되 `MIN_SCORE`(0.45)는 내 자료로 다시 정한다(무관 질의가 걸러지는지 확인). 검색이 필요 없는 도메인이면 API 조회 도구로 대체 |
 | Event | `backend/app/events.py`(`EventIn`, `MATERIAL_FIELDS`, `IDENTITY_FIELDS`, `pre_gate`), `data/events/*` | 필드를 내 도메인으로. **식별 필드 vs 내용 필드 구분**과 pre_gate 4규칙(중복·비실질 변경·이전 버전·해결)은 유지 |
-| Profile | `data/profiles/profiles.json`, `indexing/profile_data.py` | 대상·목표·선호, 기존 문서(assessments → 내 "기존 상태 문서") |
+| Profile | `data/profiles/profiles.json`(`profiles`·`assessments`), `backend/app/seed.py`(이 파일을 DB에 적재, `init-db.ps1`이 실행) | 대상·목표·선호, 기존 문서(assessments → 내 "기존 상태 문서") |
 | Tools | `backend/app/agents/tools.py` | `get_case_context`(원문·이전 상태 조회)는 유지, `search_safety_documents`·`get_existing_assessment`를 도메인 도구로 교체. `submit_decision`·`send_review_request`는 유지하고 채널·메시지만 바꿈 |
 | Prompts | `backend/app/agents/prompts.py`(`DECISION_RULES`, `OUTPUT_RULES`, `MAIN_PROMPT`, `RESEARCH_PROMPT`, `ANALYSIS_PROMPT`) | 전부 새로 쓴다. **판단 규칙을 모든 서브에이전트에 같이 준다**(참고 구현의 실제 오판 원인, [10](10-when-to-use-deep-agents.md)) |
 | Agent 구성 | `backend/app/agents/builder.py`(서브에이전트 이름·도구, `MAIN_TOOLS`, `interrupt_on`), `limits.py` | 서브에이전트 역할 이름·허용 도구 변경. 필요 없으면 줄인다(서브에이전트 수에 가점 없음 [공식]) |
@@ -135,7 +135,7 @@ git branch -M main; git remote add origin https://github.com/<내 계정>/<저�
 | 층 | 변경 |
 |---|---|
 | Data | 내 업무 매뉴얼·체크리스트(합성) |
-| Event | 문서 새 버전 도착(폴더 감시: 참고 구현 `main.watch_inbox`와 같은 방식) |
+| Event | 문서 새 버전 도착(폴더 감시: Starter Kit `main.watch_inbox`와 같은 방식) |
 | Profile | 담당 업무·관련 문서 목록 |
 | Tools | `get_case_context`(이전 버전과의 차이), `search_my_procedures` |
 | Prompts | "바뀐 조항이 내 절차의 어느 단계에 영향을 주는지만 쓴다" |

@@ -5,11 +5,11 @@
 
 ## 1. 공통 제공 코드(기존 자산)
 
-강의 참고 구현 SafetyMate에서 온 것이다. 그대로 쓰거나 조금 고쳤다면 "기존 자산"으로 적는다.
+강의 Starter Kit(SafetyMate)에서 온 것이다. 그대로 쓰거나 조금 고쳤다면 "기존 자산"으로 적는다. 파일 이름은 Starter Kit([../starter-kit/](../starter-kit/)) 기준이다.
 
-| 영역 | 참고 구현 파일 | 내용 |
+| 영역 | Starter Kit 파일 | 내용 |
 |---|---|---|
-| 문서 수집·색인 | `backend/app/indexing/*`(corpus·loader·chunker·embedder·indexer·profile_data) | PDF 정규화·청크·임베딩·pgvector 색인 |
+| 문서 수집·색인 | `backend/app/indexing/*`(corpus·loader·chunker·embedder·indexer) | PDF 정규화·청크·임베딩·pgvector 색인 |
 | 검색 | `backend/app/retrieval.py` | Top-K 검색, 하한 점수(MIN_SCORE 0.45) |
 | 에이전트 골격 | `backend/app/agents/builder.py`, `limits.py` | `create_deep_agent`, 서브에이전트 2개, `interrupt_on`, GuardMiddleware(허용 도구·순서·예산) |
 | 도구 | `backend/app/agents/tools.py` | get_case_context, search_safety_documents, get_existing_assessment, submit_decision, send_review_request |
@@ -18,10 +18,10 @@
 | 판단 확정 | `backend/app/decisions.py`, `law_refs.py` | REASON_CODES, finalize(근거·인용 검증), 법령 조항 대조 |
 | 보고서·승인 | `backend/app/reports.py`, `approvals.py` | 보고서 조립, payload hash, 1회 실행, Mock Outbox |
 | 실행·API·화면 | `runs.py`, `api.py`, `main.py`, `frontend/` | 실행 조정·재개, REST·SSE, React 대시보드 |
-| 오프라인 모드·평가 | `agents/fixture_model.py`, `baseline.py`, `cli/eval_*` | 대본 모델, 단일 호출 비교군, 평가 CLI |
-| 데이터 | `data/events`, `data/profiles`, `data/fixtures`, `data/corpus/manifest.json` | 합성 이벤트·프로필, 오프라인 교육용 텍스트, 공공 자료 목록 |
+| 오프라인 모드·비교 | `agents/fixture_model.py`, `agents/offline.py`, `baseline.py`, `cli/compare.py` | 대본 모델, 단일 호출 비교군, 비교 CLI |
+| 데이터 | `data/events`, `data/profiles`(`backend/app/seed.py`가 DB에 적재), `data/fixtures`, `data/corpus/manifest.json` | 합성 이벤트·프로필·기존 문서, 오프라인 교육용 텍스트, 공공 자료 목록 |
 
-학생용 Starter Kit([../starter-kit/](../starter-kit/), 준비 중)이 위 중 일부를 빈칸(TODO)으로 바꿔 제공할 수 있다. Starter Kit의 TODO를 채운 부분은 "직접 구현"으로 적되, "Starter Kit TODO를 채움"이라고 함께 쓴다.
+Starter Kit은 위 중 일부를 빈칸(TODO 18개)으로 바꿔 제공한다. Starter Kit의 TODO를 채운 부분은 "직접 구현"으로 적되, "Starter Kit TODO를 채움"이라고 함께 쓴다. 강의 정답(체크포인트 cp01~cp04)을 복구해 쓴 부분은 "기존 자산"이다.
 
 ## 2. 구분표 양식
 
