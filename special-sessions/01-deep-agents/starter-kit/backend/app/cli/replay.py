@@ -94,7 +94,7 @@ def main() -> int:
             return EXIT_INDEX
     files = [a.event] if a.event else json.loads((EVENTS / "replay_order.json").read_text(encoding="utf-8"))["order"]
     out, problems, notes = [], [], []
-    created = busy = 0
+    created = busy = decided_n = 0
     for name in files:
         t0 = time.perf_counter()
         try:
@@ -106,11 +106,25 @@ def main() -> int:
             return EXIT_INDEX
         run_id = res["run_id"]
         appr = db.fetch_one("SELECT approval_id, status FROM approvals WHERE run_id=%s", (run_id,))
+        decided = False
         if appr and appr["status"] == "PENDING_APPROVAL" and (a.approve or a.reject):
             runs.decide_and_resume(str(appr["approval_id"]), a.user, approve=a.approve, run_async=False)
+            decided = True
         s = summarize(run_id)
         s["file"], s["wall_s"], s["submit"] = name, round(time.perf_counter() - t0, 2), res
         s["outcome"] = res.get("outcome") or ("NEW_" + (s["status"] or "UNKNOWN"))
+        if decided and not res.get("created"):
+            # 기존 승인 대기 건을 이번 명령으로 승인·거절했다 → 재개 뒤 실제 상태로 판정한다
+            s["outcome"] = "DECIDED_" + (s["status"] or "UNKNOWN")
+            res = {**res, "outcome": s["outcome"], "message": f"기존 승인 대기 건을 {'승인' if a.approve else '거절'}하고 재개했습니다."}
+            if s["status"] == "COMPLETED":
+                decided_n += 1
+                notes.append(f"{name}: {res['message']}")
+                out.append(s)
+                continue
+            problems.append(f"{name}: 재개 후 상태 {s['status']} {((s.get('error') or {}).get('message') or '')[:160]}")
+            out.append(s)
+            continue
         out.append(s)
         if res.get("created"):
             created += 1
@@ -140,17 +154,18 @@ def main() -> int:
     for p in problems:
         print("  문제:", p)
     mode = "오프라인 대본(실제 판단 아님)" if a.offline else "Live LLM"
-    tail = f"{len(out)}건(새 실행 {created}건), 모드 {mode}, 사용자 {a.user}"
+    extra = f", 기존 승인 대기 결정 {decided_n}건" if decided_n else ""
+    tail = f"{len(out)}건(새 실행 {created}건{extra}), 모드 {mode}, 사용자 {a.user}"
     runs.shutdown()
     if problems:
         print(f"REPLAY: FAIL — {tail}")
-        if any("FAILED" in p or "INTERRUPTED" in p for p in problems):
+        if any(("FAILED" in p or "INTERRUPTED" in p) and "AFTER_SEND" not in p for p in problems):
             print("  복구: 원인을 고친 뒤 같은 명령에 -RetryFailed 를 붙이세요(초기화 불필요, 기존 승인·발송 기록 유지).")
         return EXIT_FAIL
     if busy:
         print(f"REPLAY: IN_PROGRESS — {tail}. 다른 프로세스가 처리 중입니다. 끝난 뒤 같은 명령으로 확인하세요.")
         return EXIT_IN_PROGRESS
-    if created == 0:
+    if created == 0 and decided_n == 0:
         print(f"REPLAY: EXISTING — {tail}. 새 실행 없이 이전 정상 결과를 보여 주었습니다(멱등)."
               + (" 처음부터 다시 보려면 -Reset" if a.offline else ""))
         return EXIT_OK

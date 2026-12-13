@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import logging
 import re
 import threading
@@ -112,48 +113,73 @@ def safe_error(exc: BaseException) -> dict:
 # '다른 프로세스에서 지금 실행 중'인지 '중단되어 아무도 처리하지 않는지'를 다른 프로세스가 구분할 수 있다.
 # (두 정수 키 공간을 써서 다른 advisory lock과 겹치지 않는다.)
 _LEASE_CLASS = 53001
+_QUEUED_ORPHAN_MINUTES = 2      # 재시작 복구: 이보다 오래된 표지 없는 QUEUED만 정리(막 제출된 실행 보호)
+
+
+class LeaseUnavailable(RuntimeError):
+    """실행 표지 연결을 만들 수 없음. 표지 없이 실행하면 다른 프로세스가 중단으로 오인할 수 있어 실행하지 않는다."""
+
+
+def _lease_conn():
+    return psycopg.connect(get_settings().database_url, autocommit=True, connect_timeout=10,
+                           keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3)
 
 
 @contextmanager
 def run_lease(run_id: str):
-    conn = None
+    """이 프로세스가 run_id를 처리하는 동안 쥐는 표지. 다른 프로세스가 쥐고 있으면 풀릴 때까지 기다린다."""
     try:
-        conn = psycopg.connect(get_settings().database_url, autocommit=True)
+        conn = _lease_conn()
         conn.execute("SELECT pg_advisory_lock(%s, hashtext(%s))", (_LEASE_CLASS, run_id))
-    except Exception as exc:  # noqa: BLE001 — 표지를 못 남겨도 실행 자체는 계속한다
-        log.warning("run %s lease not acquired (%s)", run_id, type(exc).__name__)
-        if conn is not None:
-            conn.close()
-        conn = None
+    except Exception as exc:  # noqa: BLE001
+        raise LeaseUnavailable(f"LEASE_UNAVAILABLE: {type(exc).__name__}") from exc
     try:
         yield
     finally:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:  # noqa: BLE001
-                pass
+        try:
+            conn.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+@contextmanager
+def claim_if_idle(run_id: str):
+    """아무 프로세스도 처리하지 않으면 표지를 잡아 True(잡은 동안 다른 프로세스가 처리를 시작하지 못함), 아니면 False."""
+    conn = _lease_conn()
+    try:
+        yield bool(conn.execute("SELECT pg_try_advisory_lock(%s, hashtext(%s))",
+                                (_LEASE_CLASS, run_id)).fetchone()[0])
+    finally:
+        conn.close()            # 연결을 닫으면 잡았던 표지도 풀린다(풀 연결에 남지 않음)
 
 
 def run_is_live(run_id: str) -> bool:
     """어떤 프로세스가 지금 이 실행을 처리하고 있으면 True."""
-    with db.connection() as c:
-        got = c.execute("SELECT pg_try_advisory_lock(%s, hashtext(%s)) AS ok", (_LEASE_CLASS, run_id)).fetchone()["ok"]
-        if got:
-            c.execute("SELECT pg_advisory_unlock(%s, hashtext(%s))", (_LEASE_CLASS, run_id))
-        return not got
+    with claim_if_idle(run_id) as idle:
+        return not idle
+
+
+def _sent(run_id: str) -> bool:
+    """이 실행의 검토 요청이 이미 Mock Outbox에 기록됐는가(재시도로 중복 발송 금지 판단)."""
+    return db.fetch_one("SELECT 1 AS x FROM outbox WHERE run_id=%s", (run_id,)) is not None
 
 
 def _reconcile_existing(user_id: str, event: EventIn) -> None:
     """같은 사용자·이벤트 버전의 실행이 RUNNING인데 처리 중인 프로세스가 없으면(Ctrl+C 등으로 중단)
-    FAILED(INTERRUPTED)로 닫는다. 승인·거절이 결정된 뒤 재개를 기다리는 실행과 QUEUED는 건드리지 않는다."""
-    for r in db.fetch_all("""SELECT r.run_id FROM runs r LEFT JOIN approvals a USING (run_id)
-                             WHERE r.user_id=%s AND r.event_id=%s AND r.event_version=%s AND r.status='RUNNING'
-                               AND r.path='agent' AND (a.status IS NULL OR a.status NOT IN ('APPROVED','REJECTED'))""",
-                          (user_id, event.event_id, event.version)):
+    FAILED(INTERRUPTED)로 닫는다. 표지를 잡은 상태에서 상태를 다시 확인하고 RUNNING일 때만 바꾸므로,
+    그 사이 승인 대기·완료로 바뀐 실행은 건드리지 않는다. 승인·거절 후 재개 대기 실행과 QUEUED는 대상이 아니다."""
+    for r in db.fetch_all("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
+                             AND status='RUNNING' AND path='agent'""", (user_id, event.event_id, event.version)):
         rid = str(r["run_id"])
-        if not run_is_live(rid):
-            _fail(rid, RuntimeError("INTERRUPTED: 처리하던 프로세스가 끝났습니다(Ctrl+C·창 닫기 등)"))
+        with claim_if_idle(rid) as idle:
+            if not idle:
+                continue
+            a = db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (rid,))
+            if a and a["status"] in ("APPROVED", "REJECTED"):
+                continue
+            msg = ("INTERRUPTED_AFTER_SEND: 검토 요청 기록 뒤 처리가 끊겼습니다" if _sent(rid)
+                   else "INTERRUPTED: 처리하던 프로세스가 끝났습니다(Ctrl+C·창 닫기 등)")
+            _fail(rid, RuntimeError(msg), expected_status="RUNNING")
 
 
 def _existing_outcome(status: str | None, approval: str | None, live: bool) -> tuple[str, str]:
@@ -165,10 +191,13 @@ def _existing_outcome(status: str | None, approval: str | None, live: bool) -> t
     if status == "RUNNING" and approval in ("APPROVED", "REJECTED"):
         return "EXISTING_RESUMING", ("승인·거절이 결정되어 재개를 기다리는 실행입니다. 새 실행 없음 — 백엔드가 켜져 있으면 "
                                      "곧 끝나고, 꺼져 있으면 백엔드를 시작할 때 같은 결정으로 이어서 실행합니다.")
-    if status in ("RUNNING", "QUEUED"):
+    if status == "QUEUED":
+        return "EXISTING_IN_PROGRESS", ("실행 대기열(QUEUED)에 있습니다. 새 실행 없음 — 백엔드·다른 창이 처리할 때까지 기다리세요. "
+                                        "그 프로세스가 이미 꺼졌다면 백엔드를 한 번 시작하면 FAILED로 정리되고, "
+                                        "그 뒤 -RetryFailed 로 다시 실행할 수 있습니다.")
+    if status == "RUNNING":
         return "EXISTING_IN_PROGRESS", ("다른 프로세스(백엔드·다른 창)에서 지금 실행 중입니다. 새 실행 없음 — 끝날 때까지 "
-                                        "기다린 뒤 화면 처리 이력이나 같은 명령으로 결과를 확인하세요."
-                                        if live or status == "QUEUED" else "실행 중으로 기록돼 있습니다.")
+                                        "기다린 뒤 화면 처리 이력이나 같은 명령으로 결과를 확인하세요.")
     if status == "FAILED":
         return "EXISTING_FAILED", ("이전 실행이 실패(FAILED)한 이벤트 버전입니다. 같은 버전은 자동으로 다시 실행하지 않습니다. "
                                    "다시 실행하려면 터미널에서 같은 replay-event.ps1 명령에 -RetryFailed 를 붙이세요"
@@ -206,7 +235,12 @@ def submit_event(user_id: str, event: EventIn, source_file: str | None = None, r
             live = status == "RUNNING" and run_is_live(gate.existing_run_id)
             outcome, msg = _existing_outcome(status, prev.get("approval"), live)
             err = prev.get("error") or {}
-            if outcome == "EXISTING_FAILED" and str(err.get("message", "")).startswith("INTERRUPTED"):
+            if outcome == "EXISTING_FAILED" and _sent(gate.existing_run_id):
+                outcome = "EXISTING_FAILED_AFTER_SEND"
+                msg = ("검토 요청은 이미 Mock Outbox에 기록됐지만 그 뒤 처리가 끊겼습니다. 같은 알림이 두 번 나가지 않도록 "
+                       "다시 실행하지 않습니다(-RetryFailed도 적용되지 않음). 화면 처리 이력·Mock Outbox에서 기록을 확인하고 "
+                       "강사에게 알리세요.")
+            elif outcome == "EXISTING_FAILED" and str(err.get("message", "")).startswith("INTERRUPTED"):
                 outcome = "EXISTING_INTERRUPTED"
                 msg = "이전 실행이 중간에 끊겼습니다(Ctrl+C·창 닫기·재시작). " + msg
             return {"run_id": gate.existing_run_id, "created": False, "path": "existing", "status": status,
@@ -221,7 +255,7 @@ def submit_event(user_id: str, event: EventIn, source_file: str | None = None, r
         run_id = str(uuid.uuid4())
         gate_info = {"path": gate.path, "reason_code": gate.reason_code, "duplicate_of": gate.duplicate_of,
                      "previous_version": (gate.previous or {}).get("last_version")}
-        if gate_info["previous_version"] is not None and gate_info["previous_version"] >= event.version:
+        if gate.path == "agent" and gate_info["previous_version"] == event.version:
             gate_info["previous_version"] = None     # 실패 재시도: 자기 버전을 '이전 처리'로 안내하지 않는다
         if retry_failed:
             failed = c.execute("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
@@ -335,18 +369,39 @@ def _record_usage(run_id: str, phase: str, budget: Budget, root_id: str, model) 
 
 
 def _safe_execute(run_id: str, reg: Registration | None = None) -> None:
-    with run_lease(run_id):           # 실행하는 동안 '살아 있음' 표지를 쥔다(프로세스가 끊기면 자동 해제)
-        try:
-            _execute(run_id, reg)
-        except Exception as exc:  # noqa: BLE001 — 실행 실패는 기록하고 스레드는 계속 산다
-            log.exception("run %s failed", run_id)
-            _fail(run_id, exc)
+    try:
+        lease = run_lease(run_id)
+        lease.__enter__()             # 실행하는 동안 '살아 있음' 표지를 쥔다(프로세스가 끊기면 자동 해제)
+    except LeaseUnavailable as exc:
+        # 표지 없이 돌리면 다른 프로세스가 중단으로 오인할 수 있다 → 모델을 부르기 전에 실패로 닫는다(-RetryFailed 가능)
+        log.warning("run %s not started: %s", run_id, exc)
+        _fail(run_id, exc, expected_status="QUEUED")
+        return
+    try:
+        _execute(run_id, reg)
+    except Exception as exc:  # noqa: BLE001 — 실행 실패는 기록하고 스레드는 계속 산다
+        log.exception("run %s failed", run_id)
+        _fail(run_id, exc)
+    finally:
+        lease.__exit__(None, None, None)
 
 
-def _fail(run_id: str, exc: BaseException) -> None:
+def _fail(run_id: str, exc: BaseException, expected_status: str | None = None) -> None:
+    """expected_status를 주면 실행이 그 상태일 때만 FAILED로 바꾼다(중단 정리·재시작 복구용: 그 사이 승인 대기·완료로
+    바뀐 실행과 그 승인 요청은 건드리지 않는다)."""
     err = safe_error(exc)
     if isinstance(exc, BudgetExceeded):
         err["limit"] = exc.code
+    if expected_status is not None:
+        row = db.fetch_one("UPDATE runs SET status='FAILED', error=%s, finished_at=now() "
+                           "WHERE run_id=%s AND status=%s RETURNING run_id", (db.json_param(err), run_id, expected_status))
+        if row is None:
+            log.info("run %s is no longer %s; not failed", run_id, expected_status)
+            return
+        db.execute("UPDATE approvals SET status='FAILED', comment='실행 실패로 승인 요청 무효' "
+                   "WHERE run_id=%s AND status='PENDING_APPROVAL'", (run_id,))
+        emit(run_id, "run_failed", {"error": err})
+        return
     with db.transaction() as c:
         # 잠금 순서는 decide·supersede_older와 같게 approvals → runs(교착 방지).
         # 실패한 실행의 승인 대기 건은 결정할 수 없게 닫는다(FAILED 실행에서 발송 방지).
@@ -376,7 +431,8 @@ def _execute(run_id: str, reg: Registration | None) -> None:
     # 판단 입력 스냅샷: Single-call 비교(compare)가 '이 실행 시작 시점'의 이전 처리 상태로 같은 조건을 재현한다.
     from app.baseline import decision_input_snapshot
     try:
-        snap = decision_input_snapshot(run["user_id"], run["event_id"], run["event_version"])
+        snap = decision_input_snapshot(run["user_id"], run["event_id"], run["event_version"], run_id)
+        snap = json.loads(json.dumps(snap, ensure_ascii=False, default=str))      # 날짜 등도 안전하게 저장
     except Exception as exc:  # noqa: BLE001 — 스냅샷이 없어도 실행은 한다(비교는 '제한'으로 표시된다)
         snap = {"error": type(exc).__name__}
     db.execute("UPDATE runs SET gate = coalesce(gate,'{}'::jsonb) || %s WHERE run_id=%s",
@@ -594,7 +650,21 @@ def decide_and_resume(approval_id: str, user_id: str, approve: bool, comment: st
 
 
 def _safe_resume(run_id: str, approve: bool, comment: str | None) -> None:
-    with run_lease(run_id):
+    try:
+        lease = run_lease(run_id)
+        lease.__enter__()             # 다른 프로세스가 같은 실행을 재개 중이면 끝날 때까지 기다린다
+    except LeaseUnavailable as exc:
+        # 실행은 RUNNING + 결정(APPROVED/REJECTED)으로 남는다 → 백엔드를 다시 시작하면 같은 결정으로 재개된다.
+        log.warning("resume %s not started: %s", run_id, exc)
+        return
+    try:
+        # 표지를 잡은 뒤 다시 확인: 그 사이 다른 프로세스가 재개를 끝냈거나 실패 처리했으면 다시 실행하지 않는다
+        # (모델 중복 호출·보고서 덮어쓰기 방지).
+        cur = db.fetch_one("""SELECT r.status, a.status AS approval FROM runs r LEFT JOIN approvals a USING (run_id)
+                              WHERE r.run_id=%s""", (run_id,))
+        if not cur or cur["status"] != "RUNNING" or cur["approval"] not in ("APPROVED", "REJECTED"):
+            log.info("resume %s skipped: %s", run_id, cur)
+            return
         try:
             _resume(run_id, approve, comment)
         except Exception as exc:  # noqa: BLE001
@@ -602,6 +672,8 @@ def _safe_resume(run_id: str, approve: bool, comment: str | None) -> None:
             db.execute("UPDATE approvals SET status='FAILED', comment=%s WHERE run_id=%s AND status='APPROVED'",
                        (f"재개 실패: {type(exc).__name__}", run_id))
             _fail(run_id, exc)
+    finally:
+        lease.__exit__(None, None, None)
 
 
 def build_resume_payload(approve: bool, comment: str | None, n_requests: int = 1) -> dict:
@@ -664,20 +736,34 @@ def recover_on_startup() -> dict:
     - 승인·거절이 결정된 뒤 재개 중이던 실행(run RUNNING + approval APPROVED/REJECTED) → 같은 결정으로 다시 재개
     - 그 밖에 실행 중이던 실행(QUEUED·RUNNING) → FAILED(INTERRUPTED_BY_RESTART)
     - 승인 대기(WAITING_APPROVAL)는 그대로 둔다(checkpoint로 재개 가능)
-    같은 DB를 쓰는 다른 프로세스(CLI 등)가 지금 처리 중인 실행(실행 표지가 살아 있음)은 건드리지 않는다."""
-    rows = db.fetch_all("SELECT run_id, status FROM runs WHERE status IN ('QUEUED','RUNNING')")
+    같은 DB를 쓰는 다른 프로세스(CLI 등)가 지금 처리 중인 실행(실행 표지가 살아 있음)은 건드리지 않는다.
+    표지를 잡은 상태에서 상태를 다시 읽고 조건부로만 바꾼다. 막 제출된 QUEUED(아직 표지 전)는 잠시 보호한다."""
+    rows = db.fetch_all("SELECT run_id FROM runs WHERE status IN ('QUEUED','RUNNING')")
     resumed = failed = live = 0
     for r in rows:
-        if run_is_live(str(r["run_id"])):
-            live += 1
-            continue
-        approval = db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (r["run_id"],))
-        if r["status"] == "RUNNING" and approval and approval["status"] in ("APPROVED", "REJECTED"):
-            _executor.submit(_safe_resume, str(r["run_id"]), approval["status"] == "APPROVED", None)
-            resumed += 1
-            continue
-        _fail(str(r["run_id"]), RuntimeError("INTERRUPTED_BY_RESTART"))
-        failed += 1
+        rid = str(r["run_id"])
+        with claim_if_idle(rid) as idle:
+            if not idle:
+                live += 1
+                continue
+            cur = db.fetch_one("""SELECT r.status, a.status AS approval,
+                                         r.created_at < now() - make_interval(mins => %s) AS old
+                                  FROM runs r LEFT JOIN approvals a USING (run_id) WHERE r.run_id=%s""",
+                               (_QUEUED_ORPHAN_MINUTES, rid))
+            if not cur or cur["status"] not in ("QUEUED", "RUNNING"):
+                continue
+            if cur["status"] == "RUNNING" and cur["approval"] in ("APPROVED", "REJECTED"):
+                resume = cur["approval"] == "APPROVED"
+            elif cur["status"] == "QUEUED" and not cur["old"]:
+                live += 1                       # 다른 프로세스가 방금 제출: 곧 표지를 잡는다
+                continue
+            else:
+                _fail(rid, RuntimeError("INTERRUPTED_BY_RESTART"), expected_status=cur["status"])
+                failed += 1
+                continue
+        # 표지를 놓은 뒤 재개를 맡긴다(_safe_resume이 표지를 다시 잡고 상태를 재확인한다)
+        _executor.submit(_safe_resume, rid, resume, None)
+        resumed += 1
     waiting = db.fetch_one("SELECT count(*) AS n FROM runs WHERE status='WAITING_APPROVAL'")["n"]
     return {"failed_interrupted": failed, "resumed_after_decision": resumed, "waiting_approval": waiting,
             "running_elsewhere": live}

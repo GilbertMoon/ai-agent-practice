@@ -49,7 +49,16 @@ def equivalence(snapshot: dict | None, now: dict, agent_model: str | None) -> li
          f"{now_corpus.get('chunks')}개/{now_corpus.get('hash')}", snap_corpus.get("hash") == now_corpus.get("hash")),
         ("Chat 모델", agent_model or snapshot.get("chat_model"), now.get("chat_model"),
          (agent_model or snapshot.get("chat_model")) == now.get("chat_model")),
+        ("추론 강도·임베딩 모델·검색 하한",
+         f"{snapshot.get('reasoning_effort')}/{snapshot.get('embedding_model')}/{snapshot.get('min_score')}",
+         f"{now.get('reasoning_effort')}/{now.get('embedding_model')}/{now.get('min_score')}",
+         all(snapshot.get(k) == now.get(k) for k in ("reasoning_effort", "embedding_model", "min_score"))),
         ("이전 처리 상태(비교에 쓰는 값)", _fmt_state(snapshot.get("state")), _fmt_state(snapshot.get("state")), True),
+        ("처리 이력·승인 결과(비교에 쓰는 값)",
+         f"이력 {len(snapshot.get('history') or [])}건·승인 {len(snapshot.get('approvals') or [])}건"
+         if "history" in snapshot else "기록 없음",
+         f"이력 {len(snapshot.get('history') or [])}건·승인 {len(snapshot.get('approvals') or [])}건"
+         if "history" in snapshot else "-", "history" in snapshot and "approvals" in snapshot),
         ("참고: 지금 DB의 이전 처리 상태", "-", _fmt_state(now.get("state")), None),
     ]
     return rows
@@ -87,7 +96,7 @@ def main() -> int:
         return EXIT_FAIL
     snapshot = (run["gate"] or {}).get("input_snapshot")
     u = run["usage"] or {}
-    now = baseline.current_inputs(a.user, ev.event_id, ev.version)
+    now = baseline.current_inputs(a.user, ev.event_id, ev.version, exclude_run_id=str(run["run_id"]))
     eq = equivalence(snapshot, now, u.get("model"))
     usable = bool(snapshot) and not snapshot.get("error")
     from app.runs import default_model
@@ -113,7 +122,7 @@ def main() -> int:
         mark = "정보" if same is None else ("같음" if same else "다름")
         print(f"  {name:<30} {str(x):>24} {str(y):>24}  {mark}")
     print("  설계상 차이(불공정 아님): Deep Agent는 계획·여러 번 검색·하위 Agent·승인 대기를 쓰고, "
-          "Single-call은 검색 1회 + 모델 1회다.")
+          "Single-call은 검색 1회 + 모델 1회다(검색어와 근거 수가 달라질 수 있다).")
     agent_cited = set((run["decision_json"] or {}).get("evidence_ids") or [])
     base_cited = set(b.get("evidence_ids") or [])
     print("[2] 결과")

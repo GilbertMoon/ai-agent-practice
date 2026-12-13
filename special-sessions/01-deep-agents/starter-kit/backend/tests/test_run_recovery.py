@@ -258,3 +258,86 @@ def test_compare_equivalence_flags_changed_inputs(fixture_agent):
     rows = equivalence(snap, baseline.current_inputs(U, e.event_id, e.version), None)
     assert [n for n, _, _, same in rows if same is False] == ["담당자 프로필"]
     assert equivalence(None, now, None)[0][3] is False, "기록이 없는 이전 실행은 같은 조건을 보장할 수 없다"
+
+
+# ---------------------------------------------------------------- 검토 반영: 경합·중복 재개·표지 실패·발송 후 중단
+def test_conditional_fail_keeps_waiting_run_and_its_approval(fixture_agent):
+    fixture_agent("action")
+    rid = _submit()["run_id"]                                       # WAITING_APPROVAL + PENDING
+    runs._fail(rid, RuntimeError("INTERRUPTED: race"), expected_status="RUNNING")
+    assert db.fetch_one("SELECT status FROM runs WHERE run_id=%s", (rid,))["status"] == "WAITING_APPROVAL"
+    assert db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (rid,))["status"] == "PENDING_APPROVAL"
+
+
+def test_resume_is_not_repeated_for_finished_run(fixture_agent):
+    fixture_agent("action")
+    rid = _submit()["run_id"]
+    appr = db.fetch_one("SELECT approval_id FROM approvals WHERE run_id=%s", (rid,))
+    runs.decide_and_resume(str(appr["approval_id"]), U, approve=False, run_async=False)
+    assert db.fetch_one("SELECT status FROM runs WHERE run_id=%s", (rid,))["status"] == "COMPLETED"
+    calls = []
+    runs.set_factories(lambda: calls.append(1), None)
+    runs._safe_resume(rid, False, None)                              # 늦게 도착한 복구 재개
+    assert calls == [], "이미 끝난 실행은 다시 재개하지 않는다(모델 중복 호출 없음)"
+
+
+def test_lease_unavailable_fails_before_model_and_is_retryable(fixture_agent, monkeypatch):
+    fixture_agent("action")
+    def no_conn():
+        raise psycopg.OperationalError("too many connections")
+    monkeypatch.setattr(runs, "_lease_conn", no_conn)
+    res = _submit()
+    row = db.fetch_one("SELECT status, error FROM runs WHERE run_id=%s", (res["run_id"],))
+    assert row["status"] == "FAILED" and row["error"]["message"].startswith("LEASE_UNAVAILABLE")
+    assert db.fetch_one("SELECT count(*) AS n FROM run_events WHERE run_id=%s AND type='run_started'",
+                        (res["run_id"],))["n"] == 0
+    monkeypatch.undo()
+    fixture_agent("action")
+    again = _submit(retry_failed=True)
+    assert again["created"] is True
+
+
+def test_interrupted_after_send_is_not_retried(clean):
+    e = event(E01)
+    rid = running_run(U, e)
+    aid = db.fetch_one("""INSERT INTO approvals (approval_id, run_id, user_id, event_id, event_version, action_name,
+                                                 action_args, payload_hash, status)
+                          VALUES (gen_random_uuid(), %s, %s, %s, %s, 'send_review_request', '{}'::jsonb, 't', 'EXECUTED')
+                          RETURNING approval_id""", (rid, U, e.event_id, e.version))["approval_id"]
+    db.execute("""INSERT INTO outbox (outbox_id, approval_id, run_id, user_id, channel, payload)
+                  VALUES (gen_random_uuid(), %s, %s, %s, 'email', '{}'::jsonb)""", (aid, rid, U))
+    res = _submit()
+    assert res["created"] is False and res["outcome"] == "EXISTING_FAILED_AFTER_SEND"
+    again = _submit(retry_failed=True)
+    assert again["created"] is False and again["run_id"] == rid and _count_runs(e) == 1 and _outbox() == 1
+
+
+def test_recover_protects_fresh_queued_and_cleans_old_queued(clean):
+    e = event(E01)
+    rid = running_run(U, e)
+    db.execute("UPDATE runs SET status='QUEUED' WHERE run_id=%s", (rid,))
+    runs.recover_on_startup()
+    assert db.fetch_one("SELECT status FROM runs WHERE run_id=%s", (rid,))["status"] == "QUEUED"
+    db.execute("UPDATE runs SET created_at = now() - interval '10 minutes' WHERE run_id=%s", (rid,))
+    runs.recover_on_startup()
+    assert db.fetch_one("SELECT status FROM runs WHERE run_id=%s", (rid,))["status"] == "FAILED"
+
+
+def test_snapshot_includes_history_and_approvals_for_new_version(fixture_agent):
+    from app import baseline
+    from app.agents.offline import KeywordRetriever
+    fixture_agent("action")
+    first = _submit()["run_id"]
+    appr = db.fetch_one("SELECT approval_id FROM approvals WHERE run_id=%s", (first,))
+    runs.decide_and_resume(str(appr["approval_id"]), U, approve=True, run_async=False)
+    v2 = event("E08_scaffold_fall_v2_material_correction.json")
+    rid = runs.submit_event(U, v2, run_async=False)["run_id"]
+    snap = db.fetch_one("SELECT gate FROM runs WHERE run_id=%s", (rid,))["gate"]["input_snapshot"]
+    assert snap["state"]["last_version"] == 1
+    assert [h["event_version"] for h in snap["history"]] == [1], "자기 실행은 이력에서 빠진다"
+    assert [a["status"] for a in snap["approvals"]] == ["EXECUTED"]
+    m = _CaptureModel()
+    baseline.run(U, v2.event_id, v2.version, m, retriever=KeywordRetriever(), snapshot=snap)
+    block = _previous_block(m.prompts[0])
+    assert '"approvals": [{' in block and '"status": "EXECUTED"' in block.split('"approvals"')[1]
+    assert "user_id" not in m.prompts[0].split("[담당자 프로필]")[1].split("[기존 안전관리 문서]")[0]

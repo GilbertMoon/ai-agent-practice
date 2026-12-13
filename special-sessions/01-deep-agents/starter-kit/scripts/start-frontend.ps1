@@ -24,7 +24,7 @@ if (-not $BypassViteLock) {
 }
 $owner = Get-PortOwner $Port
 if ($owner -or -not (Test-PortFree $Port)) {
-    $who = if ($owner) { "$($owner.Name) (PID $($owner.Pid))" } else { '알 수 없는 프로그램' }
+    $who = Get-PortOwnerText $owner
     $free = Find-FreePort ($Port + 1)
     Write-Host "FRONTEND: PORT_IN_USE — 포트 $Port 을(를) $who 이(가) 쓰고 있습니다. 그 프로그램은 끄지 않습니다." -ForegroundColor Yellow
     if ($free) { Write-Host "  빈 포트로 시작:  .\scripts\start-frontend.ps1 -Port $free -BackendPort $BackendPort" }
@@ -48,6 +48,7 @@ Invoke-WithEnv @{ SS01_BACKEND_URL = "http://127.0.0.1:$BackendPort" } {
         $script:code = $LASTEXITCODE
     } finally { Pop-Location }
 }
+if ($null -ne $code -and (Test-StoppedByUser $code)) { Write-Host "중지했습니다(Ctrl+C)."; exit 0 }
 if ($code -ne 0 -and $null -ne $code) {
     Write-Host "FRONTEND: FAIL — Vite가 종료 코드 $code 로 끝났습니다. 위 오류 메시지를 확인하세요." -ForegroundColor Red
     exit $code

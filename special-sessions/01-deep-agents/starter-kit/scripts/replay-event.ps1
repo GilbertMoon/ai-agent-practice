@@ -22,10 +22,14 @@ if ($Approve -and $Reject) { throw "-Approve와 -Reject는 함께 쓸 수 없습
 $vars = Get-LiveEnv
 if ($Offline) { $vars = Get-OfflineEnv }
 Invoke-WithEnv $vars {
-    if ($Offline) { Invoke-Py -m app.cli.prepare_db --fixture-corpus | Out-Null }
+    if ($Offline) {
+        Invoke-Py -m app.cli.prepare_db --fixture-corpus | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "오프라인 DB 준비 실패. .\scripts\init-db.ps1 결과를 확인하세요." }
+    }
     if ($Reset) {
         Write-Step "실행 데이터 초기화(색인·프로필 유지)"
         Invoke-Py -m app.cli.reset_runtime --yes | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "실행 데이터 초기화 실패. 이벤트를 재생하지 않았습니다." }
     }
     $a = @('-m', 'app.cli.replay', '--user', $User)
     if ($Offline) { $a += '--offline' }
