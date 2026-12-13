@@ -93,10 +93,12 @@ def search_sql() -> str:
 def to_evidence(rows: list[dict], min_score: float) -> list[Evidence]:
     """SQL 결과 행을 Evidence 목록으로 바꾸고, 관련도 하한(min_score) 미만은 버린다."""
     # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 1-5b] 검색 결과 정리: 아래 raise 줄을 지우고 다음 return 문을 쓴다(들여쓰기 4칸).
+    # [TODO 1-5b] 검색 결과 정리(직접 작성): 아래 raise 줄을 지우고 return 문 하나를 직접 쓴다(들여쓰기 4칸).
     #
-    #     return [Evidence(**{**r, "score": round(float(r["score"]), 4)})
-    #             for r in rows if float(r["score"]) >= min_score]
+    # 힌트(검사가 확인하는 것)
+    # - rows의 각 행 r(dict)를 Evidence(**r) 형태로 Evidence 하나로 바꾼다(키 이름이 Evidence 필드와 같다).
+    # - 이때 score는 float로 바꿔 소수 4자리로 반올림한 값을 넣는다(round(…, 4)).
+    # - score가 min_score보다 작은 행은 버린다(같으면 남긴다). 순서는 rows 순서 그대로.
     #
     # 왜 하한? 관련 없는 문서도 '가장 가까운 k개'에는 들어온다. 하한(MIN_SCORE=0.45) 미만은 근거로 쓰지 않고,
     # 근거가 없으면 Agent는 HOLD(근거 없음)로 판단한다.

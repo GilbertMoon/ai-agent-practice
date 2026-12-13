@@ -92,6 +92,26 @@ def check_langsmith(s) -> dict:
         return {"status": "FAIL", "error": type(exc).__name__, "detail": _detail(exc)}
 
 
+NODE_MIN = (20, 19)          # vite 8·rolldown·@vitejs/plugin-react: ^20.19.0 || >=22.12.0 (frontend/package-lock.json)
+NODE_RECOMMENDED = "22.13 이상(22.x) 또는 24 LTS"   # vitest 5: ^22.12 || ^24, jsdom 29: ^22.13 || >=24
+
+
+def node_version_row(ver: str) -> tuple[str, str, str]:
+    """`node --version` 출력(v22.13.0 등)을 판정한다. 20.19 미만이면 화면(vite)이 돌지 않으므로 FAIL."""
+    m = re.match(r"v(\d+)\.(\d+)", ver or "")
+    if not m:
+        return ("Node.js", "FAIL", ver or "버전 확인 실패")
+    major, minor = int(m.group(1)), int(m.group(2))
+    vite_ok = (major == 20 and minor >= 19) or (major, minor) >= (22, 12)
+    if (major, minor) < NODE_MIN:
+        return ("Node.js", "FAIL", f"{ver} → 너무 낮음. 최소 20.19, 권장 {NODE_RECOMMENDED}로 올리세요(vite 8 요구 사항)")
+    if not vite_ok:
+        return ("Node.js", "FAIL", f"{ver} → vite 8 지원 범위(20.19+ 또는 22.12+) 밖. 권장 {NODE_RECOMMENDED}로 바꾸세요")
+    if not ((major == 22 and minor >= 13) or major == 24 or major >= 26):
+        return ("Node.js", "PASS", f"{ver} (화면 실행 가능. 권장 {NODE_RECOMMENDED}: 프런트엔드 단위 시험(vitest·jsdom)은 이 버전을 공식 지원하지 않음)")
+    return ("Node.js", "PASS", ver)
+
+
 def frontend_rows(app_root) -> list[tuple[str, str, str]]:
     """4교시 화면 실행에 필요한 Node.js와 프런트엔드 패키지(npm ci 결과)."""
     node = shutil.which("node")
@@ -100,9 +120,9 @@ def frontend_rows(app_root) -> list[tuple[str, str, str]]:
             ver = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=10).stdout.strip()
         except Exception as exc:  # noqa: BLE001
             ver = f"실행 실패 {type(exc).__name__}"
-        node_row = ("Node.js", "PASS" if ver.startswith("v") else "FAIL", ver)
+        node_row = node_version_row(ver)
     else:
-        node_row = ("Node.js", "FAIL", "없음 → Node.js 20 LTS 이상 설치(4교시 화면 실행에 필요)")
+        node_row = ("Node.js", "FAIL", "없음 → Node.js 22.13 이상(22.x) 또는 24 LTS 설치(최소 20.19, 4교시 화면 실행에 필요)")
     nm = app_root / "frontend" / "node_modules"
     npm_row = ("npm 패키지", "PASS" if nm.is_dir() else "FAIL",
                "frontend\\node_modules" if nm.is_dir() else "없음 → .\\scripts\\setup.ps1")

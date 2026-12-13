@@ -16,7 +16,9 @@
 - Live 검사(실제 임베딩·LLM, 비용 발생): `.\scripts\check-step.ps1 -Step 1 -Live` 처럼 `-Live`를 붙인 경우만.
 - 체크포인트 복구: `.\scripts\restore-checkpoint.ps1 -Checkpoint cp0N` 은 **무엇이 바뀌는지만 보여 준다**(변경 없음).
   실제 복구는 `-Apply`를 붙인다. 복구 전 현재 파일을 `<kit>\backups\<시각>-before-cp0N\`에 백업하고 바꾼 파일 목록을 출력한다.
-- TODO 표기: 학생 파일 안에 `[TODO 1-1]` 같은 ID가 있다. 각 TODO 블록 주석에 "무엇을, 어떤 코드로" 쓸지 적혀 있고,
+- TODO 표기: 학생 파일 안에 `[TODO 1-1]` 같은 ID가 있다. 각 TODO 블록 주석에 "무엇을, 어떤 코드로" 쓸지 적혀 있다.
+  단, **직접 작성 블록 6개**(1-5b `to_evidence`, 2-1 `make_rag_tool`, 2-2 `build_basic_agent`, 3-2 `get_user_profile`,
+  4-3a `approve`, 4-3b `reject`)의 주석에는 정답 코드 없이 **힌트(검사가 확인하는 것)만** 있다.
   아직 구현하지 않은 상태에서는 `NotImplementedError("[TODO 1-1] ...")`가 발생한다(단, TODO 4-4는 보고서에 자리표시 문구를 낸다).
 - 오프라인(키 없음) 모드와 Live 모드는 DB가 분리된다: Live = `ss01_student`(실제 임베딩), 오프라인 = `ss01_student_offline`(합성 교육용 텍스트 + 키워드 검색 + 대본 모델, **실제 판단 아님**).
 
@@ -69,7 +71,7 @@ TODO ID는 **18개**다(1교시 5, 2교시 4, 3교시 4, 4교시 5). 1-5(1-5a `s
 | 3-3 | `backend\app\agents\builder.py` | `make_subagents` | research-analyst, safety-analyst Subagent 정의 |
 | 3-4 | `backend\app\decisions.py` | `apply_action_rules` | ACTION 제안을 근거·인용·보고서 규칙으로 검증해 필요하면 HOLD로 강등 |
 | 4-1 | `backend\app\runs.py` | `build_resume_payload` | 승인/거절을 `Command(resume=...)`용 결정 목록으로 변환 |
-| 4-2 | `backend\app\api.py` | `stream` 안의 `for r in rows` | `run_events` 행을 `ServerSentEvent`로 내보내기 |
+| 4-2 | `backend\app\api.py` | `to_sse`(`stream`의 `for r in rows`에서 호출) | `run_events` 행을 `ServerSentEvent`로 내보내기 |
 | 4-3 | `backend\app\api.py` | `approve`, `reject` | 승인·거절 라우트 본문 |
 | 4-4 | `backend\app\reports.py` | `sources_section` | 이번 실행 근거로 "9. 출처" 절 줄 목록 만들기 |
 | 4-5 | `backend\app\baseline.py` | `call_single_model` | 구조화 출력 단일 호출 `with_structured_output(BaselineOutput, include_raw=True)` |
@@ -88,4 +90,4 @@ TODO ID는 **18개**다(1교시 5, 2교시 4, 3교시 4, 4교시 5). 1-5(1-5a `s
 
 ## 측정 시간
 
-검증 환경에서 잰 값은 [README.md](README.md)의 "측정 시간" 절에 있다.
+검증 환경에서 잰 값은 [README.md의 "4. 비용과 시간" 절](README.md#4-비용과-시간검증-환경-측정값)에 있다.

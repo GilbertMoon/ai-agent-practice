@@ -19,11 +19,14 @@
 
 ```powershell
 # 1) GitHub에서 빈 저장소 생성(README·.gitignore 없이). 처음엔 Private 권장
-# 2) 작업 폴더 준비: 강의 저장소의 Starter Kit 폴더만 복사
-mkdir my-agent; cd my-agent
-Copy-Item -Recurse <강의 저장소 경로>\special-sessions\01-deep-agents\starter-kit\* .
-# 3) 복사해 온 비밀·산출물 제거(backups는 restore-checkpoint.ps1이 만든 백업)
-Remove-Item -Recurse -Force .env, outputs, backups, .venv, frontend\node_modules -ErrorAction SilentlyContinue
+# 2) 작업 폴더 준비: 강의 저장소의 Starter Kit 폴더만 복사한다.
+#    비밀(.env)·가상환경·패키지·산출물·백업은 복사하기 "전에" 제외한다(복사한 뒤 지우는 방식은 실수로 남기 쉽다).
+#    /XD는 폴더 이름(.venv, node_modules, outputs, backups — backups는 restore-checkpoint.ps1이 만든 백업),
+#    /XF는 파일 이름(.env)을 어느 깊이에 있든 제외한다. robocopy는 종료 코드 0~7이 성공이다.
+robocopy <강의 저장소 경로>\special-sessions\01-deep-agents\starter-kit my-agent /E /XD .venv node_modules outputs backups /XF .env
+cd my-agent
+# 3) 제외됐는지 확인: 아래 명령이 아무것도 출력하지 않아야 한다
+Get-ChildItem -Recurse -Force -Filter .env | Select-Object FullName
 # 4) .gitignore 확인(.env, outputs/, .venv/, node_modules/, *.log 포함)
 # 5) 첫 커밋 전에 스테이징 목록 확인
 git init; git add .; git status

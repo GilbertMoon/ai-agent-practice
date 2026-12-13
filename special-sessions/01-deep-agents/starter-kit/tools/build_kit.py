@@ -10,7 +10,8 @@ TODO 번호의 앞자리(교시)가 체크포인트 번호 이하이면 완성 �
 cp00 = 학생 시작 상태, cp01~cp04 = 각 교시 완료 상태(누적).
 
     python tools/build_kit.py                 # checkpoints/cp00~cp04 갱신(학생 작업 파일은 건드리지 않음)
-    python tools/build_kit.py --check         # 템플릿과 체크포인트가 일치하는지만 검사(불일치 시 exit 1)
+    python tools/build_kit.py --check         # 템플릿과 체크포인트 cp00~cp04, 학생 작업 파일(backend/app, = cp00)이
+                                              # 일치하는지만 검사(불일치 시 exit 1, 아무것도 쓰지 않음)
     python tools/build_kit.py --write-starter # (Kit 배포 전 유지보수자만) 학생 작업 파일도 cp00으로 덮어쓴다
 
 학생은 이 도구를 쓸 필요가 없다. 체크포인트 복구는 scripts/restore-checkpoint.ps1을 쓴다.
@@ -94,7 +95,12 @@ def main() -> int:
                 else:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text(text, encoding="utf-8", newline="\n")
-        if a.write_starter or a.write_student_level is not None:
+        if a.check:
+            # 학생 작업 파일(backend/app/...)도 시작 상태(cp00)와 같아야 배포할 수 있다.
+            student = KIT / rel
+            if (student.read_text(encoding="utf-8") if student.exists() else None) != levels[0]:
+                problems.append(f"{rel} (학생 파일 ≠ cp00)")
+        elif a.write_starter or a.write_student_level is not None:
             lv = 0 if a.write_starter else a.write_student_level
             (KIT / rel).write_text(levels[lv], encoding="utf-8", newline="\n")
     if a.check:

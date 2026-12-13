@@ -348,9 +348,10 @@ def approve(approval_id: str, body: DecisionIn | None = None, x_user_id: Annotat
     """React 승인 패널의 [승인] 버튼이 POST /api/approvals/{id}/approve 로 호출한다(frontend/src/api.ts)."""
 #@@TODO 4-3
     # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 4-3a] 승인 라우트: 아래 raise 줄을 지우고 다음 한 줄을 쓴다(들여쓰기 4칸).
+    # [TODO 4-3a] 승인 라우트(직접 작성): 아래 raise 줄을 지우고 return 문 한 줄을 직접 쓴다(들여쓰기 4칸).
     #
-    #     return _decide(_uuid(approval_id), current_user(x_user_id), True, body)
+    # 힌트(검사가 확인하는 것): 위의 _decide 함수를 불러 그 결과를 return한다. 인자는 차례로
+    # 1) approval_id를 _uuid로 검사한 값, 2) x_user_id를 current_user로 확인한 사용자, 3) 승인이므로 True, 4) body.
     #
     # _uuid: 잘못된 ID는 404 / current_user: X-User-Id 헤더 확인(다른 사용자의 승인은 404)
     # _decide: 승인 상태 저장 → 백그라운드에서 Agent 재개(runs.decide_and_resume → TODO 4-1)
@@ -367,9 +368,9 @@ def reject(approval_id: str, body: DecisionIn | None = None, x_user_id: Annotate
     """React 승인 패널의 [거절] 버튼이 POST /api/approvals/{id}/reject 로 호출한다."""
 #@@TODO 4-3
     # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 4-3b] 거절 라우트: 아래 raise 줄을 지우고 다음 한 줄을 쓴다(들여쓰기 4칸). 승인과 다른 곳은 False 하나다.
+    # [TODO 4-3b] 거절 라우트(직접 작성): 아래 raise 줄을 지우고 return 문 한 줄을 직접 쓴다(들여쓰기 4칸).
     #
-    #     return _decide(_uuid(approval_id), current_user(x_user_id), False, body)
+    # 힌트(검사가 확인하는 것): 4-3a와 같은 _decide 호출이다. 다른 곳은 세 번째 인자 하나(거절이므로 False)다.
     #
     # 확인: .\scripts\check-step.ps1 -Step 4 -Todo 4-3
     # ─────────────────────────────────────────────────────────────────────────────

@@ -7,7 +7,7 @@ import pytest
 
 from app import db
 from tests.conftest import event
-from tests.helpers import processed, running_run
+from tests.helpers import processed, raise_if_todo, running_run
 
 pytestmark = pytest.mark.step3
 U = "u-construction"
@@ -95,6 +95,7 @@ def test_todo_3_3_delegation_and_files_in_full_run(fixture_agent):
     from app.config import get_settings
     fixture_agent("hold")
     res = runs.submit_event("u-logistics", event("E05_rack_collapse_weak_evidence.json"), run_async=False)
+    raise_if_todo(res["run_id"])                      # 앞 TODO 미구현으로 멈췄으면 FAIL이 아니라 TODO로
     run = db.fetch_one("SELECT * FROM runs WHERE run_id=%s", (res["run_id"],))
     assert run["status"] == "COMPLETED", f"실행 실패: {(run.get('error') or {}).get('message')}"
     assert run["decision"] == "HOLD"
@@ -142,6 +143,7 @@ def test_step3_event_flow_offline(fixture_agent):
     ids = {f: runs.submit_event(U, event(f), run_async=False)["run_id"] for f in order}
     got = {}
     for f, rid in ids.items():                       # 모두 재생한 뒤의 최종 상태
+        raise_if_todo(rid)                           # 앞 TODO 미구현으로 멈췄으면 FAIL이 아니라 TODO로
         r = db.fetch_one("SELECT path, decision, reason_code, status FROM runs WHERE run_id=%s", (rid,))
         got[f] = (r["path"], r["decision"], r["status"])
     assert got["E01_scaffold_fall_v1.json"] == ("agent", "ACTION", "COMPLETED"), \

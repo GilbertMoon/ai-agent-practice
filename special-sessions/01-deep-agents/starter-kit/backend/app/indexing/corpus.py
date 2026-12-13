@@ -57,7 +57,10 @@ def verify(ids: list[str] | None = None) -> list[dict]:
         p = s.corpus_dir / d["filename"]
         row = {"document_id": d["document_id"], "title": d["title"]}
         if not p.exists():
-            out.append({**row, "status": "MISSING", "check": ""})
+            if d["fetch"] != "script":          # 수동(선택) 문서(D18)는 없어도 실패가 아니다
+                out.append({**row, "status": "MANUAL", "check": f"직접 링크 없음(선택 문서) → {d['source_url']}"})
+            else:
+                out.append({**row, "status": "MISSING", "check": ""})
             continue
         out.append({**row, "status": "EXISTS", "check": _check(d, p)})
     return out
@@ -109,8 +112,10 @@ def main() -> int:
         print(f"  {r['document_id']}  {r['status']:<16} {r['check']}  {r['title']}")
     ok_status = ("DOWNLOADED", "EXISTS", "MANUAL")
     bad = [r for r in res if r["status"] not in ok_status or r["check"] == "SHA256_MISMATCH"]
+    manual = [r for r in res if r["status"] == "MANUAL"]   # 수동 받기 문서는 '확인'에 세지 않고 따로 표시
     print(f"원문 폴더: {get_settings().corpus_dir}")
-    print(f"FETCH: {'PASS' if not bad else 'FAIL'} — {len(res) - len(bad)}/{len(res)}개 확인"
+    print(f"FETCH: {'PASS' if not bad else 'FAIL'} — {len(res) - len(bad) - len(manual)}/{len(res)}개 확인"
+          + (f", 수동 {len(manual)}" if manual else "")
           + ("" if not bad else f", 문제 문서: {', '.join(r['document_id'] for r in bad)}"))
     return 0 if not bad else 1
 

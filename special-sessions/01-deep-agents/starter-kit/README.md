@@ -16,10 +16,17 @@
 |---|---|---|
 | 운영체제 · 셸 | Windows 10/11, **Windows PowerShell 5.1**(Windows 기본 셸) | `$PSVersionTable.PSVersion` |
 | Python | **3.12** | `py -3.12 --version` |
-| Node.js | 20 LTS 이상(npm 포함) | `node --version` |
+| Node.js | **22.13 이상(22.x) 또는 24 LTS**(npm 포함). 최소 20.19(화면 실행만 가능, 프런트엔드 단위 시험은 22.13+/24 필요). 20.19 미만이면 `check-env.ps1`이 FAIL | `node --version` |
 | PostgreSQL + pgvector | 옵션 A(기본): 내 PC의 PostgreSQL 16/17에 pgvector **0.8 이상**(검색이 `hnsw.iterative_scan`을 씀) · 옵션 B(로컬 PostgreSQL이 없을 때): Docker Desktop | 아래 1-2 참고 |
 | OpenAI API 키 | Live 실습용. **각자 본인 키**(비용 본인 부담). 없으면 오프라인 데모로 진행 | — |
 | LangSmith API 키 | 선택(Trace 보기). 각자 본인 LangSmith 계정의 키 | — |
+
+저장소는 **짧은 경로**(예: `C:\ss01` 또는 `D:\ss01`)에 clone한다. 경로가 길면 `npm ci`·`pip install`이 Windows 경로 길이 제한(260자)에 걸려
+실패할 수 있다(`setup.ps1`은 Kit 경로가 90자를 넘고 Windows 긴 경로 설정이 꺼져 있으면 경고만 낸다. 설정은 바꾸지 않는다).
+
+```powershell
+git clone -b ss01-deep-agents https://github.com/GilbertMoon/ai-agent-practice.git C:\ss01   # main 병합 후에는 -b 없이 받아도 된다
+```
 
 PowerShell 창을 열고 Kit 폴더로 이동한 뒤, 창마다 한 번 실행 정책을 풀어 준다.
 
@@ -47,8 +54,10 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 **옵션 A(기본): 내 PC에 설치한 PostgreSQL + pgvector(Docker 불필요)**
 1. pgvector 확장(**0.8 이상**)을 설치한다. Windows에서는 PostgreSQL 설치 관리자(Stack Builder)나 pgvector 릴리스를 쓴다.
-   확장을 만들 권한이 있는 계정이어야 한다. 0.8 미만이면 `init-db.ps1`과 `check-env.ps1`이 FAIL로 알려 준다.
-2. `.env`의 `SS01_DATABASE_URL`을 내 서버에 맞게 고친다. 예: `postgresql://postgres:<비밀번호>@127.0.0.1:5432/ss01_student`
+   확장을 만들 권한(CREATE EXTENSION)이 있는 계정이거나, 관리자가 DB에 `vector` 확장을 미리 만들어 두어야 한다.
+   0.8 미만이면 `init-db.ps1`과 `check-env.ps1`이 FAIL로 알려 준다. `vector`가 없거나 0.8 미만인데 올리기 어렵다면 옵션 B(Docker)를 쓴다.
+2. `.env`의 `SS01_DATABASE_URL`을 내 서버에 맞게 고친다. `setup.ps1`이 만든 `.env`의 기본값은 옵션 B(Docker, 포트 **5433**)를 가리키므로
+   옵션 A에서는 반드시 바꾼다. 예: `postgresql://postgres:<비밀번호>@127.0.0.1:5432/ss01_student`
    - DB 이름은 `ss01_` 로 시작하고, 소문자·숫자·밑줄만 쓴다.
    - DB가 없으면 `init-db.ps1`이 만든다(계정에 CREATEDB 권한 필요).
 3. `.\scripts\init-db.ps1`
@@ -59,18 +68,19 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\init-db.ps1
 ```
 
-`init-db.ps1`은 DB 3개를 준비한다. 모두 `INIT-DB: PASS`가 나와야 한다.
+`init-db.ps1`은 DB **2개**(`<이름>`, `<이름>_offline`)를 만들고 준비한다. 둘 다 `INIT-DB: PASS`가 나와야 한다.
+세 번째 DB `<이름>_test`는 `init-db.ps1`이 아니라 자동 검사(`check-step.ps1`)가 처음 실행될 때 만든다.
 
-| DB | 용도 | 내용 |
-|---|---|---|
-| `<이름>` | Live용 | 실제 임베딩을 넣을 곳 |
-| `<이름>_offline` | 오프라인 데모용 | 합성 교육용 문서 |
-| `<이름>_test` | 자동 검사용 | 검사 때 자동으로 생성 |
+| DB | 용도 | 내용 | 만드는 명령 |
+|---|---|---|---|
+| `<이름>` | Live용 | 실제 임베딩을 넣을 곳 | `init-db.ps1` |
+| `<이름>_offline` | 오프라인 데모용 | 합성 교육용 문서 | `init-db.ps1` |
+| `<이름>_test` | 자동 검사용 | 합성 시험 코퍼스 | `check-step.ps1`(검사 때 자동 생성) |
 
 ### 1-3. 환경 점검
 
 ```powershell
-.\scripts\check-env.ps1          # 키 없이: Python·Node·DB·pgvector·마이그레이션·프로필
+.\scripts\check-env.ps1          # 키 없이: Node.js·npm 패키지·Python·Python 패키지·.env·DB 연결·pgvector·키 설정 여부
 .\scripts\check-env.ps1 -Live    # 키를 넣은 뒤: LLM·Embedding 실제 호출 1회씩(비용 아주 적음)
 ```
 
@@ -104,7 +114,9 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 각 단계의 정확한 명령, 기대 출력, PASS 기준은 [STEPS.md](STEPS.md)에 있다. 공통 흐름은 다음과 같다.
 
-1. 학생 파일의 `[TODO x-y]` 블록 주석을 읽고, 안내된 코드를 쓴다.
+1. 학생 파일의 `[TODO x-y]` 블록 주석을 읽고, 안내된 코드를 쓴다. 대부분의 블록 주석에는 쓸 코드가 그대로 적혀 있지만,
+   **직접 작성 블록 6개**(1-5b, 2-1, 2-2, 3-2, 4-3a, 4-3b)의 주석에는 정답 코드 없이 **힌트(검사가 확인하는 것)만** 있다.
+   막히면 강의안의 "막히면 정답 보기"나 해당 교시 체크포인트(`checkpoints\cp0N\`) 파일을 본다.
 2. 아래 명령으로 확인한다. 표에서 내 TODO가 `PASS`가 되면 다음으로 넘어간다.
    ```powershell
    .\scripts\check-step.ps1 -Step 1 -Todo 1-1
@@ -151,7 +163,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 | `setup.ps1`(venv + pip + pip check + npm ci) | 약 160초 | 패키지 캐시가 없는 PC·느린 망에서는 더 걸린다. **수업 전에** 끝낸다. |
 | `init-db.ps1`(DB 2개 생성·마이그레이션·시드) | 약 3초 | |
 | `check-env.ps1` / `-Live` | 약 1초 / 약 9초 | |
-| `fetch-corpus.ps1 -Sample`(7종, 약 17MB) | 약 3초 | 기관 서버 상태에 따라 다르다. |
+| `fetch-corpus.ps1 -Sample`(7종, 약 17.5MB) | 약 3초 | 기관 서버 상태에 따라 다르다. |
 | `index-corpus.ps1 -Sample`(실제 임베딩) | 약 8초 | 청크 35개, 임베딩 토큰 약 19,000 |
 | `check-step.ps1 -Step N`(교시별 자동 검사) | 7~12초 | 1교시 7초, 2교시 7초, 3교시 11초, 4교시 12초 |
 | `check-step.ps1 -Step 1 -Live` | 약 10초 | |
@@ -200,12 +212,15 @@ starter-kit/
 | 포트 5433이 이미 사용 중 | `.env`의 `SS01_PG_PORT`와 `SS01_DATABASE_URL` 포트를 같이 바꾼다. |
 | `FETCH`에서 `MISMATCH` | 기관이 파일을 바꿨다. DATA.md 1절을 참고한다. |
 | `FETCH`에서 `sha256 미등록 — 대조 생략` | 수동 받기 문서(D18)는 SHA-256이 등록되지 않아 같은 파일인지 확인하지 않는다. 실습 표본 7종과는 무관하다. |
-| `check-step` 표에 `TODO` | 그 TODO의 `NotImplementedError`가 아직 남아 있다. 블록 주석의 코드를 쓴다. |
+| `check-step` 표에 `TODO` | 그 TODO의 `NotImplementedError`가 아직 남아 있다. 블록 주석의 안내(코드 또는 힌트)대로 쓰고 `raise` 줄을 지운다. |
 | 앞 TODO 메시지가 뒤 TODO 검사에서 보임(`TODO … 먼저 필요 → [TODO x-y]`) | 뒤 TODO가 앞 TODO 코드를 쓰기 때문이다(FAIL이 아니다). 앞 TODO부터 PASS로 만든다. |
 | 프런트엔드 포트 충돌 | `.\scripts\start-frontend.ps1 -Port 5174` |
 | 화면에서 E01을 수신했는데 승인 버튼이 없음(`이미 처리한 같은 버전`, `대체되었습니다`) | 3교시 재생에서 E01이 이미 처리되었다. 서버를 끄고 `.\scripts\init-db.ps1 -ResetRuntime -Offline` 후 다시 시작한다. |
 | 백엔드 포트 충돌 | `start-backend.ps1 -Port 8002` 와 `start-frontend.ps1 -BackendPort 8002` |
 | Live 명령이 키 오류 | `.\scripts\check-env.ps1 -Live`로 확인한다. 키가 없으면 같은 명령에 `-Offline`을 붙여 흐름만 따라간다. |
+| `.env`에 키를 넣었는데 `check-env.ps1 -Live`의 LLM 호출이 FAIL(401) | 시스템(사용자) 환경 변수 `OPENAI_API_KEY`가 따로 설정돼 있으면 `.env`보다 그 값이 먼저 쓰인다. 현재 창에서 `Remove-Item Env:OPENAI_API_KEY` 후 다시 실행한다(영구히 바꾸려면 Windows 환경 변수 설정에서 지운다). |
+| `npm ci`·`pip install`이 `파일 이름이 너무 깁니다`·경로 오류로 실패 | Kit 경로가 너무 길다. 저장소를 `C:\ss01` 같은 짧은 경로에 다시 clone한다. |
+| `CHECK-ENV`의 `Node.js` 줄이 FAIL(너무 낮음) | Node.js 22.13 이상(22.x) 또는 24 LTS를 설치한다(최소 20.19). |
 
 ## 7. 알려진 한계
 

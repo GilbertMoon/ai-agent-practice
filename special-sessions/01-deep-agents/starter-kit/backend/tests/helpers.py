@@ -48,6 +48,15 @@ def processed(user_id: str, e, decision: str = "ACTION") -> str:
     return run_id
 
 
+def raise_if_todo(run_id: str) -> None:
+    """실행이 아직 구현하지 않은 TODO에서 멈췄으면(FAILED + '[TODO ' 메시지) NotImplementedError로 바꾼다.
+    결과 표에 FAIL(구현했지만 틀림)이 아니라 TODO('먼저 필요 → [TODO x-y]')로 보이게 하기 위해서다."""
+    run = db.fetch_one("SELECT status, error FROM runs WHERE run_id=%s", (run_id,)) or {}
+    msg = str((run.get("error") or {}).get("message") or "")
+    if run.get("status") == "FAILED" and "[TODO " in msg:
+        raise NotImplementedError(msg)
+
+
 def running_run(user_id: str, e) -> str:
     """Agent가 실행 중인 run 행을 만든다(Tool 단위 시험용)."""
     from app.events import register

@@ -9,6 +9,15 @@ param([switch]$SkipFrontend)
 . "$PSScriptRoot\_common.ps1"
 $sw = [Diagnostics.Stopwatch]::StartNew()
 
+# 긴 경로 점검(읽기 전용, 설정은 바꾸지 않는다): node_modules·.venv 안의 깊은 파일은 260자 제한에 걸릴 수 있다.
+$longPaths = $null
+try { $longPaths = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name LongPathsEnabled -ErrorAction Stop).LongPathsEnabled } catch { }
+if ($Kit.Length -gt 90 -and $longPaths -ne 1) {
+    Write-Warn2 "Kit 경로가 깁니다($($Kit.Length)자): $Kit"
+    Write-Warn2 "Windows 긴 경로(LongPathsEnabled)가 꺼져 있어 npm ci·pip 설치가 '파일 이름이 너무 깁니다' 오류로 실패할 수 있습니다."
+    Write-Warn2 "저장소를 짧은 경로(예: C:\ss01 또는 D:\ss01)에 다시 clone한 뒤 실행하는 것을 권장합니다."
+}
+
 Write-Step "Python 3.12 가상환경 ($Venv)"
 if (-not (Test-Path $Py)) {
     $launcher = Get-Command py -ErrorAction SilentlyContinue
@@ -29,7 +38,7 @@ Write-Ok "pip check"
 
 if (-not $SkipFrontend) {
     Write-Step "프런트엔드 의존성(npm ci, package-lock.json 고정)"
-    if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "Node.js(npm)가 없습니다. Node.js 20 LTS 이상을 설치하세요." }
+    if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "Node.js(npm)가 없습니다. Node.js 22.13 이상(22.x) 또는 24 LTS를 설치하세요(최소 20.19)." }
     Push-Location $Frontend
     try {
         npm ci --no-audit --no-fund --loglevel=error

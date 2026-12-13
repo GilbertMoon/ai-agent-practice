@@ -24,3 +24,6 @@ backups/
 data/corpus/pdf/
 *.pdf
 *.part
+
+# 실행 로그(서버·검사 출력)
+*.log
