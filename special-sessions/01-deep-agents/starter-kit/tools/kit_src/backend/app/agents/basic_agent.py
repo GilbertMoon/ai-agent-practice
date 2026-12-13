@@ -71,7 +71,7 @@ def build_basic_agent(model, retriever):
     #         tools=[rag_tool],                     # TODO 2-1에서 만든 검색 Tool
     #         system_prompt=BASIC_PROMPT,           # 위의 지시문
     #         middleware=[TodoListMiddleware()],    # write_todos(계획) Tool과 todos 상태를 추가한다
-    #         name="basic_rag_agent",               # LangSmith Trace에 보이는 이름
+    #         name="basic_rag_agent",               # 그래프(Agent) 이름. LangSmith 루트 run 이름은 ask.py가 붙이는 ss01_basic_agent
     #     )
     #
     # 결과 상태(result)에는 messages(대화·도구 호출 기록)와 todos(계획)가 들어 있다.

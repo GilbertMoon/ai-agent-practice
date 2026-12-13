@@ -10,6 +10,9 @@
 - 자동 검사: `.\scripts\check-step.ps1 -Step N` (N=1~4). 특정 TODO만: `.\scripts\check-step.ps1 -Step 1 -Todo 1-3`.
   결과는 TODO별 `PASS`/`FAIL`/`TODO`(아직 구현 안 함) 표와 마지막 줄 `STEP N: PASS` 또는 `STEP N: FAIL`로 나온다.
   API 키·외부 네트워크 없이 돈다(시험 DB `<메인 DB 이름>_test`, 합성 시험 코퍼스 사용).
+  앞 TODO가 아직 없어 검사를 진행할 수 없으면 `FAIL`이 아니라 `TODO`(`먼저 필요 → [TODO x-y] …`)로 표시한다.
+  각 교시의 `통합 검사` 줄은 교시마다 다르다. 4교시 통합 검사는 화면이 쓰는 API 라우트가 **등록돼 있는지만** 보므로
+  처음 받은 상태에서도 PASS다(동작은 TODO별 검사가 확인한다).
 - Live 검사(실제 임베딩·LLM, 비용 발생): `.\scripts\check-step.ps1 -Step 1 -Live` 처럼 `-Live`를 붙인 경우만.
 - 체크포인트 복구: `.\scripts\restore-checkpoint.ps1 -Checkpoint cp0N` 은 **무엇이 바뀌는지만 보여 준다**(변경 없음).
   실제 복구는 `-Apply`를 붙인다. 복구 전 현재 파일을 `<kit>\backups\<시각>-before-cp0N\`에 백업하고 바꾼 파일 목록을 출력한다.
@@ -22,9 +25,9 @@
 | Period | Step ID | 목표 | 학생 파일 · TODO | 명령(작업 위치 `<kit>`) | 기대 출력 | PASS 기준 | 체크포인트 |
 |---|---|---|---|---|---|---|---|
 | 0 준비 | S0-1 | 설치 | 없음 | `.\scripts\setup.ps1` | `OK 백엔드 패키지 설치`, `OK pip check`, `OK npm 패키지 설치`, `OK .env 생성` | 마지막 줄 `SETUP: PASS` | — |
-| 0 준비 | S0-2 | DB 준비(A 또는 B) | 없음 | A) `.env`의 `SS01_DATABASE_URL`을 기존 PostgreSQL(pgvector 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
+| 0 준비 | S0-2 | DB 준비(A 또는 B) | 없음 | A) `.env`의 `SS01_DATABASE_URL`을 기존 PostgreSQL(pgvector 0.8 이상 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
 | 0 준비 | S0-3 | 환경 점검 | 없음 | `.\scripts\check-env.ps1` (키가 있으면 `-Live`) | 항목별 PASS/FAIL 표(키 값은 set/missing만) | 마지막 줄 `CHECK-ENV: PASS` (`-Live`는 LLM·Embedding까지 PASS) | — |
-| 1 Build the Knowledge | S1-1 | 공공 PDF 원문 받기(재배포 대신 공식 출처에서 직접) | 없음 | `.\scripts\fetch-corpus.ps1 -Sample` | 문서별 `DOWNLOADED`/`EXISTS`와 `sha256 OK` | 7개 문서 모두 `sha256 OK`, 마지막 줄 `FETCH: PASS` | — |
+| 1 Build the Knowledge | S1-1 | 공공 PDF 원문 받기(재배포 대신 공식 출처에서 직접) | 없음 | `.\scripts\fetch-corpus.ps1 -Sample` | 문서별 `DOWNLOADED`/`EXISTS`와 `sha256 OK`(SHA-256이 없는 수동 문서 D18만 `sha256 미등록 — 대조 생략`) | 7개 문서 모두 `sha256 OK`, 마지막 줄 `FETCH: PASS` | — |
 | 1 | S1-2 | 문서 로딩(페이지 텍스트 추출·정규화·개인정보 가림) | `backend\app\indexing\loader.py` · TODO 1-1 | `.\scripts\check-step.ps1 -Step 1 -Todo 1-1` 그리고 `.\scripts\knowledge.ps1 -Inspect D05` | 페이지 수, 페이지별 글자 수, 청크 수 | `TODO 1-1 PASS` | — |
 | 1 | S1-3 | 청킹과 메타데이터(chunk_id·page·hash) | `backend\app\indexing\chunker.py` · TODO 1-2 | `.\scripts\check-step.ps1 -Step 1 -Todo 1-2` 그리고 `.\scripts\knowledge.ps1 -Inspect D05` | `D05-p001-c00` 형식 청크 ID 목록 | `TODO 1-2 PASS` | — |
 | 1 | S1-4 | 임베딩 호출(배치·순서 정렬·사용량) | `backend\app\indexing\embedder.py` · TODO 1-3 | `.\scripts\check-step.ps1 -Step 1 -Todo 1-3` | — | `TODO 1-3 PASS` | — |
@@ -42,7 +45,7 @@
 | 4 | S4-2 | SSE 스트리밍 | `backend\app\api.py` · TODO 4-2 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-2` | — | `TODO 4-2 PASS` | — |
 | 4 | S4-3 | 승인/거절 API(React 승인 버튼과 연결) | `backend\app\api.py` · TODO 4-3 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-3` | — | `TODO 4-3 PASS` | — |
 | 4 | S4-4 | Markdown 보고서 출처 절 | `backend\app\reports.py` · TODO 4-4 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-4` | — | `TODO 4-4 PASS` | — |
-| 4 | S4-5 | 통합 서비스 실행(FastAPI + React) | 없음 | 창 1 **먼저** `.\scripts\init-db.ps1 -ResetRuntime -Offline` (S3-4 재생으로 E01이 이미 처리·대체되어 있으므로 오프라인 실행 이력을 비운다. 색인·프로필은 유지) 다음 `.\scripts\start-backend.ps1 -Offline` 창 2 `.\scripts\start-frontend.ps1` → 브라우저 `http://127.0.0.1:5173` (서버를 끈 뒤 자동 점검: `.\scripts\check-ui.ps1`) | 수신함에서 E01 재생 → 타임라인 실시간 갱신 → 승인 → Outbox 기록, 보고서 다운로드 | 화면에서 승인 후 상태 메시지에 `Mock Outbox`, 자동 점검 `UI-CHECK: PASS` | — |
+| 4 | S4-5 | 통합 서비스 실행(FastAPI + React) | 없음 | 창 1 **먼저** `.\scripts\init-db.ps1 -ResetRuntime -Offline` (S3-4 재생으로 E01이 이미 처리·대체되어 있으므로 오프라인 실행 이력을 비운다. 색인·프로필은 유지) 다음 `.\scripts\start-backend.ps1 -Offline` 창 2 `.\scripts\start-frontend.ps1` → 브라우저 `http://127.0.0.1:5173` (수업 후·선택: 서버를 끈 뒤 자동 점검 `.\scripts\check-ui.ps1`, 처음 실행 때 Chromium 약 150MB 받기) | 수신함 `EVT-SCF-001 v1` 행의 [수신] → 타임라인 실시간 갱신 → 승인 → Outbox 기록, 보고서 다운로드 | 화면에서 승인 후 상태 메시지에 `Mock Outbox`(수업 후 자동 점검을 했다면 `UI-CHECK: PASS`) | — |
 | 4 | S4-6 | Deep Agent vs Single-call 비교 | `backend\app\baseline.py` · TODO 4-5 | `.\scripts\check-step.ps1 -Step 4` 그리고 **Live** `.\scripts\compare.ps1 -Event E01_scaffold_fall_v1.json` | 판단·모델 호출 수·토큰·시간 비교 표 | `STEP 4: PASS`, `COMPARE: PASS` | **cp04** |
 
 ## TODO 목록(파일별)

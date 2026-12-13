@@ -378,7 +378,7 @@ def _handle_interrupt(run: dict, final: dict, interrupts, agent_body, agent, bud
             # 커밋 직후 복구 실패 처리 등으로 승인 요청이 무효가 됐다 → 결정할 수 없는 승인 알림을 보내지 않는다.
             # 빠르게 승인·거절된 경우에도 요청 이벤트는 남긴다. 다만 이벤트는 커밋 뒤에 기록하므로, 커밋과 이
             # 기록 사이에 결정이 들어오면 타임라인에서 요청이 결정 뒤에 보일 수 있다(표시 순서만의 한계, 승인 가능 여부는
-            # DB 상태로 판단하고 decide가 PENDING이 아닌 승인을 거부한다. R05b #4)
+            # DB 상태로 판단하고 decide가 PENDING이 아닌 승인을 거부한다)
             log.warning("approval %s is %s after commit; events not emitted", approval_id, cur and cur["status"])
             return
         emit(run_id, "report_saved", {"agent": "server", "validation": validation["status"]})

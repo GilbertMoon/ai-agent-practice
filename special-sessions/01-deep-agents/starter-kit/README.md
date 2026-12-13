@@ -17,7 +17,7 @@
 | Windows PowerShell | 5.1(Windows 10/11 기본) | `$PSVersionTable.PSVersion` |
 | Python | **3.12** | `py -3.12 --version` |
 | Node.js | 20 LTS 이상(npm 포함) | `node --version` |
-| PostgreSQL + pgvector | 옵션 A: PostgreSQL 16/17에 pgvector 0.7 이상 · 옵션 B: Docker Desktop | 아래 1-2 참고 |
+| PostgreSQL + pgvector | 옵션 A: PostgreSQL 16/17에 pgvector **0.8 이상**(검색이 `hnsw.iterative_scan`을 씀) · 옵션 B: Docker Desktop | 아래 1-2 참고 |
 | OpenAI API 키 | Live 실습용(없으면 오프라인 모드로 진행) | — |
 | LangSmith API 키 | 선택(Trace 보기) | — |
 
@@ -47,13 +47,13 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 **옵션 B: Docker(가장 간단)**
 ```powershell
-.\scripts\start-db-docker.ps1      # pgvector/pgvector:pg17 컨테이너, 127.0.0.1:5433
+.\scripts\start-db-docker.ps1      # pgvector/pgvector:pg17 컨테이너(digest 고정, pgvector 1.0.0), 127.0.0.1:5433
 .\scripts\init-db.ps1
 ```
 
 **옵션 A: 이미 설치한 PostgreSQL(Docker 불필요)**
-1. pgvector 확장을 설치한다. Windows에서는 PostgreSQL 설치 관리자(Stack Builder)나 pgvector 릴리스를 쓴다.
-   확장을 만들 권한이 있는 계정이어야 한다.
+1. pgvector 확장(**0.8 이상**)을 설치한다. Windows에서는 PostgreSQL 설치 관리자(Stack Builder)나 pgvector 릴리스를 쓴다.
+   확장을 만들 권한이 있는 계정이어야 한다. 0.8 미만이면 `init-db.ps1`과 `check-env.ps1`이 FAIL로 알려 준다.
 2. `.env`의 `SS01_DATABASE_URL`을 내 서버에 맞게 고친다. 예: `postgresql://postgres:<비밀번호>@127.0.0.1:5432/ss01_student`
    - DB 이름은 `ss01_` 로 시작하고, 소문자·숫자·밑줄만 쓴다.
    - DB가 없으면 `init-db.ps1`이 만든다(계정에 CREATEDB 권한 필요).
@@ -74,7 +74,8 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\check-env.ps1 -Live    # 키를 넣은 뒤: LLM·Embedding 실제 호출 1회씩(비용 아주 적음)
 ```
 
-키는 `.env`에 직접 넣는다. 화면에는 set/missing만 표시된다.
+키는 `.env`에 직접 넣는다. 화면에는 set/missing만 표시된다. `.env`·`.env.example`은 VS Code 같은 편집기로 연다
+(UTF-8 파일이라 PowerShell 5.1의 `Get-Content`·`type`으로 보면 한글 주석이 깨져 보인다).
 
 | 키 | 필수 여부 |
 |---|---|
@@ -115,7 +116,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 | 1 Build the Knowledge | 로딩 → 청킹·메타데이터 → 임베딩 → pgvector 저장 → 유사도 검색 → 검색 확인 | 1-1 ~ 1-5 | `fetch-corpus.ps1 -Sample` → `index-corpus.ps1 -Sample` → `knowledge.ps1 -Search` → `check-step -Step 1 -Live` |
 | 2 Build the Deep Agent | RAG Tool, Tool calling, `create_deep_agent`, write_todos, LangSmith | 2-1 ~ 2-4 | `ask.ps1 -Question "..."` |
 | 3 Build the Personal Agent | 이벤트 흐름, 프로필, 이전 판단, Subagent, 파일시스템, ACTION/SILENT/HOLD, 중복·정정 | 3-1 ~ 3-4 | `replay-event.ps1 -Offline -Reset -All` |
-| 4 Build the Product | FastAPI+React 연결, SSE, 승인/거절(HITL), Markdown 보고서, Deep Agent vs Single-call | 4-1 ~ 4-5 | `init-db.ps1 -ResetRuntime -Offline` → `start-backend.ps1 -Offline` + `start-frontend.ps1`, `check-ui.ps1`, `compare.ps1` |
+| 4 Build the Product | FastAPI+React 연결, SSE, 승인/거절(HITL), Markdown 보고서, Deep Agent vs Single-call | 4-1 ~ 4-5 | `init-db.ps1 -ResetRuntime -Offline` → `start-backend.ps1 -Offline` + `start-frontend.ps1`(브라우저 승인 흐름), `compare.ps1`(Live, 강사 시연), `check-ui.ps1`(수업 후·선택) |
 
 ### 놓쳤을 때: 체크포인트
 
@@ -180,7 +181,7 @@ starter-kit/
 │  └─ requirements.txt, constraints.txt
 ├─ frontend/                 # React 19 + Vite 대시보드(완성본 제공)
 ├─ data/
-│  ├─ corpus/manifest.json   # 공공 PDF 20종 목록(URL·SHA-256). 원문은 미포함
+│  ├─ corpus/manifest.json   # 공공 PDF 20종 목록(URL, SHA-256은 수동 받기 D18을 뺀 19종). 원문은 미포함
 │  ├─ events/, profiles/     # 합성 이벤트·가상 담당자
 │  └─ fixtures/              # 오프라인·검사용 합성 교육용 문서
 ├─ checkpoints/cp00~cp04/    # 교시별 학생 파일 상태
@@ -193,11 +194,14 @@ starter-kit/
 |---|---|
 | `스크립트를 실행할 수 없습니다` | `Set-ExecutionPolicy -Scope Process Bypass` |
 | `INIT-DB: FAIL`, `vector` 확장 오류 | 옵션 A: pgvector 미설치. 옵션 B로 바꾸거나 확장을 설치한다. |
+| `INIT-DB: FAIL — pgvector 0.x은 너무 낮습니다` | 옵션 A: pgvector를 0.8 이상으로 올리고 DB에서 `ALTER EXTENSION vector UPDATE;`. 어렵다면 옵션 B. |
 | `INIT-DB: FAIL`, 접속 오류 | 옵션 B: `.\scripts\start-db-docker.ps1`을 다시 실행한다. 옵션 A: `.env`의 주소·계정·포트를 확인한다. |
+| 옵션 B에서 `.env`를 지우고 `setup.ps1`을 다시 실행한 뒤 접속 오류(비밀번호 인증 실패) | DB 비밀번호는 Docker 볼륨을 처음 만들 때 정해진다. 새 `.env`의 비밀번호는 기존 볼륨과 다르다(`setup.ps1`이 경고를 낸다). 이전 `.env`를 되살리거나, **DB 데이터(색인·실행 기록)를 모두 지워도 될 때만** Kit 폴더에서 `docker compose down -v` → `.\scripts\start-db-docker.ps1` → `.\scripts\init-db.ps1`. |
 | 포트 5433이 이미 사용 중 | `.env`의 `SS01_PG_PORT`와 `SS01_DATABASE_URL` 포트를 같이 바꾼다. |
 | `FETCH`에서 `MISMATCH` | 기관이 파일을 바꿨다. DATA.md 1절을 참고한다. |
+| `FETCH`에서 `sha256 미등록 — 대조 생략` | 수동 받기 문서(D18)는 SHA-256이 등록되지 않아 같은 파일인지 확인하지 않는다. 실습 표본 7종과는 무관하다. |
 | `check-step` 표에 `TODO` | 그 TODO의 `NotImplementedError`가 아직 남아 있다. 블록 주석의 코드를 쓴다. |
-| 앞 TODO 메시지가 뒤 TODO 검사에서 보임 | 뒤 TODO가 앞 TODO 코드를 쓰기 때문이다. 앞 TODO부터 PASS로 만든다. |
+| 앞 TODO 메시지가 뒤 TODO 검사에서 보임(`TODO … 먼저 필요 → [TODO x-y]`) | 뒤 TODO가 앞 TODO 코드를 쓰기 때문이다(FAIL이 아니다). 앞 TODO부터 PASS로 만든다. |
 | 프런트엔드 포트 충돌 | `.\scripts\start-frontend.ps1 -Port 5174` |
 | 화면에서 E01을 수신했는데 승인 버튼이 없음(`이미 처리한 같은 버전`, `대체되었습니다`) | 3교시 재생에서 E01이 이미 처리되었다. 서버를 끄고 `.\scripts\init-db.ps1 -ResetRuntime -Offline` 후 다시 시작한다. |
 | 백엔드 포트 충돌 | `start-backend.ps1 -Port 8002` 와 `start-frontend.ps1 -BackendPort 8002` |

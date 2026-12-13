@@ -20,6 +20,17 @@ from app import db, seed
 from app.config import DATA_DIR, get_settings
 
 FIXTURE_CORPUS = DATA_DIR / "fixtures" / "offline_corpus.json"
+# 문서 필터 검색이 SET hnsw.iterative_scan(retrieval.py)을 쓰므로 pgvector 0.8 이상이 필요하다.
+MIN_PGVECTOR = (0, 8)
+
+
+def pgvector_ok(version: str | None) -> bool:
+    """pgvector 확장 버전 문자열(예: '0.8.0', '1.0.0')이 MIN_PGVECTOR 이상인지."""
+    try:
+        parts = tuple(int(x) for x in (version or "").split(".")[:2])
+    except ValueError:
+        return False
+    return len(parts) == 2 and parts >= MIN_PGVECTOR
 
 
 def db_name(url: str) -> str:
@@ -106,6 +117,11 @@ def main() -> int:
     finally:
         db.close_pool()
     print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
+    if not pgvector_ok(out["pgvector"]):
+        print(f"INIT-DB: FAIL — pgvector {out['pgvector']}은 너무 낮습니다. 0.8 이상이 필요합니다(문서 필터 검색의 "
+              "hnsw.iterative_scan). 옵션 A는 pgvector를 0.8 이상으로 올린 뒤 DB에서 'ALTER EXTENSION vector UPDATE;'를 "
+              "실행하고, 어렵다면 옵션 B(Docker)를 쓰세요.")
+        return 1
     print(f"INIT-DB: PASS — DB {out['database']} (pgvector {out['pgvector']}), 활성 청크 {out['active_chunks']}개, "
           f"프로필 {out['seed']['profiles']}명")
     return 0

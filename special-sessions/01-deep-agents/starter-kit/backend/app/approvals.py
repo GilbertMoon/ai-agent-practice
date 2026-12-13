@@ -40,7 +40,7 @@ def create_pending(conn, run: dict, action_name: str, args: dict) -> str:
 
 
 def _close_runs(conn, run_ids: list) -> None:
-    """무효화된 승인의 실행은 승인 대기에서 완료로 닫는다(D04 상태도: WAITING_APPROVAL → COMPLETED)."""
+    """무효화된 승인의 실행은 승인 대기에서 완료로 닫는다(실행 상태: WAITING_APPROVAL → COMPLETED)."""
     if run_ids:
         conn.execute("UPDATE runs SET status='COMPLETED', finished_at=now() "
                      "WHERE run_id = ANY(%s::uuid[]) AND status='WAITING_APPROVAL'", ([str(r) for r in run_ids],))

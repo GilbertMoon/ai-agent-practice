@@ -2,6 +2,7 @@
 
 - 원문 PDF는 저장소에 넣지 않는다(재배포 조건 미확인 → DATA.md). data/corpus/manifest.json의 공식 URL에서 각자 받는다.
 - 받은 파일은 manifest의 sha256과 비교한다. 다르면 저장하지 않는다(출처 사이트가 파일을 바꾼 경우 → 강사에게 알림).
+  sha256이 등록되지 않은 문서(D18, 수동 받기)는 대조하지 않고 '미등록'으로 표시한다.
 - 이미 있는 파일은 다시 받지 않고 sha256만 확인한다.
 
     python -m app.indexing.corpus fetch --sample        # 실습용 7개
@@ -36,6 +37,15 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+NO_HASH = "sha256 미등록 — 대조 생략"   # manifest에 sha256이 없는 문서(D18, 수동 받기): 같은 파일인지 확인할 수 없다
+
+
+def _check(d: dict, path: Path) -> str:
+    if not d.get("sha256"):
+        return NO_HASH
+    return "sha256 OK" if sha256(path) == d["sha256"] else "SHA256_MISMATCH"
+
+
 def _docs(ids: list[str] | None) -> list[dict]:
     return [d for d in load_manifest()["documents"] if not ids or d["document_id"] in ids]
 
@@ -49,8 +59,7 @@ def verify(ids: list[str] | None = None) -> list[dict]:
         if not p.exists():
             out.append({**row, "status": "MISSING", "check": ""})
             continue
-        ok = d.get("sha256") is None or sha256(p) == d["sha256"]
-        out.append({**row, "status": "EXISTS", "check": "sha256 OK" if ok else "SHA256_MISMATCH"})
+        out.append({**row, "status": "EXISTS", "check": _check(d, p)})
     return out
 
 
@@ -64,8 +73,7 @@ def fetch(ids: list[str] | None = None) -> list[dict]:
             target = s.corpus_dir / d["filename"]
             row = {"document_id": d["document_id"], "title": d["title"]}
             if target.exists():
-                ok = d.get("sha256") is None or sha256(target) == d["sha256"]
-                results.append({**row, "status": "EXISTS", "check": "sha256 OK" if ok else "SHA256_MISMATCH"})
+                results.append({**row, "status": "EXISTS", "check": _check(d, target)})
                 continue
             if d["fetch"] != "script":
                 results.append({**row, "status": "MANUAL", "check": f"직접 링크 없음(선택 문서) → {d['source_url']}"})
@@ -84,7 +92,7 @@ def fetch(ids: list[str] | None = None) -> list[dict]:
             tmp = target.with_suffix(".part")
             tmp.write_bytes(r.content)
             tmp.replace(target)
-            results.append({**row, "status": "DOWNLOADED", "check": "sha256 OK"})
+            results.append({**row, "status": "DOWNLOADED", "check": "sha256 OK" if d.get("sha256") else NO_HASH})
     return results
 
 

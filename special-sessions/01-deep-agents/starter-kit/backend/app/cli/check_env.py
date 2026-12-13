@@ -130,10 +130,14 @@ def main() -> int:
     d = report["db"]
     rows.append(("DB 연결", d["status"], d.get("server_version") or d.get("error", "")))
     if d["status"] == "PASS":
+        from app.cli.prepare_db import pgvector_ok
         vec = d.get("vector_installed") or d.get("vector_available")
-        rows.append(("pgvector", "PASS" if vec else "FAIL",
-                     f"설치됨 {d['vector_installed']}" if d.get("vector_installed") else
-                     (f"사용 가능 {vec} (init-db.ps1이 설치)" if vec else "pgvector 확장이 없음")))
+        if vec and not pgvector_ok(vec):
+            rows.append(("pgvector", "FAIL", f"{vec} → 0.8 이상 필요(hnsw.iterative_scan). pgvector를 올리거나 옵션 B(Docker)"))
+        else:
+            rows.append(("pgvector", "PASS" if vec else "FAIL",
+                         f"설치됨 {d['vector_installed']}" if d.get("vector_installed") else
+                         (f"사용 가능 {vec} (init-db.ps1이 설치)" if vec else "pgvector 확장이 없음")))
     keys = "set" if s.openai_api_key else "missing"
     rows.append(("OpenAI 키(Live 실습)", "PASS" if s.live_ready else "INFO",
                  f"key {keys}, chat {s.chat_model or 'missing'}, embedding {s.embedding_model or 'missing'}"

@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from app import db
 from app.indexing.embedder import Embedder
 
-MIN_SCORE = 0.45          # V03에서 정한 하한: 무관 질의 6건 중 5건 제거, 관련 질의 hit 손실 0 (V03 문서 참조).
+MIN_SCORE = 0.45          # 검색 평가로 정한 하한: 무관 질의 6건 중 5건 제거, 관련 질의 hit 손실 0.
 MAX_K = 10
 
 
@@ -55,6 +55,7 @@ class Retriever:
         vec = self.embedder.embed_query(query[:2000])                 # 질의도 같은 모델로 임베딩
         with db.connection() as c:
             if documents:
+                # 문서 필터가 있을 때 HNSW가 k개를 채울 때까지 더 탐색한다(pgvector 0.8 이상 설정).
                 c.execute("SET hnsw.iterative_scan = relaxed_order")
             rows = c.execute(search_sql(), {"q": vec, "k": k, "documents": documents or None}).fetchall()
             if documents:

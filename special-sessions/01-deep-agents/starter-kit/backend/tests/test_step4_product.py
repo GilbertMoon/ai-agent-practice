@@ -25,11 +25,31 @@ def client(fixture_agent):
         yield c
 
 
+def _api(resp):
+    """API가 아직 구현하지 않은 TODO 때문에 501(TODO_NOT_IMPLEMENTED)을 돌려주면 NotImplementedError로 바꾼다.
+    결과 표에 FAIL(구현했지만 틀림)이 아니라 TODO('먼저 필요 → [TODO x-y]')로 보이게 하기 위해서다."""
+    if resp.status_code == 501:
+        err = (resp.json() or {}).get("error") or {}
+        if err.get("code") == "TODO_NOT_IMPLEMENTED":
+            raise NotImplementedError(err.get("message") or "[TODO] 미구현")
+    return resp
+
+
+def _replay(c, name="E01_scaffold_fall_v1.json"):
+    r = _api(c.post("/api/events/replay", headers=H, json={"file": name}))
+    assert r.status_code == 202, f"재생 요청 실패 {r.status_code}: {r.text[:200]}"
+    return r.json()["run_id"]
+
+
 def _wait(c, run_id, headers=H, states=("WAITING_APPROVAL", "COMPLETED", "FAILED"), timeout=60):
     end = time.time() + timeout
     while time.time() < end:
         r = c.get(f"/api/runs/{run_id}", headers=headers).json()
         if r["status"] in states:
+            msg = str((r.get("error") or {}).get("message") or "")
+            if r["status"] == "FAILED" and "[TODO " in msg:
+                # 백그라운드 실행·재개가 미구현 TODO에서 멈췄다 → 그 TODO가 먼저 필요하다.
+                raise NotImplementedError(msg)
             return r
         time.sleep(0.3)
     raise TimeoutError(run_id)
@@ -84,14 +104,12 @@ def test_todo_4_2_stream_endpoint(client):
 
 # ---------------------------------------------------------------- TODO 4-3
 def test_todo_4_3_approve_flow_via_api(client):
-    r = client.post("/api/events/replay", headers=H, json={"file": "E01_scaffold_fall_v1.json"})
-    assert r.status_code == 202
-    run_id = r.json()["run_id"]
+    run_id = _replay(client)
     run = _wait(client, run_id)
     assert run["status"] == "WAITING_APPROVAL", f"승인 대기가 아니라 {run['status']}: {run.get('error')}"
     aid = run["approval"]["approval_id"]
-    assert client.post(f"/api/approvals/{aid}/approve", headers=OTHER).status_code == 404, "다른 사용자의 승인은 404"
-    assert client.post(f"/api/approvals/{aid}/approve", headers=H, json={"comment": "확인"}).status_code == 202
+    assert _api(client.post(f"/api/approvals/{aid}/approve", headers=OTHER)).status_code == 404, "다른 사용자의 승인은 404"
+    assert _api(client.post(f"/api/approvals/{aid}/approve", headers=H, json={"comment": "확인"})).status_code == 202
     done = _wait(client, run_id, states=("COMPLETED", "FAILED"))
     assert done["status"] == "COMPLETED" and done["approval"]["status"] == "EXECUTED", \
         f"승인 후 재개 실패: {done.get('error')}"
@@ -99,11 +117,11 @@ def test_todo_4_3_approve_flow_via_api(client):
 
 
 def test_todo_4_3_reject_flow_via_api(client):
-    run_id = client.post("/api/events/replay", headers=H, json={"file": "E01_scaffold_fall_v1.json"}).json()["run_id"]
+    run_id = _replay(client)
     run = _wait(client, run_id)
     assert run["status"] == "WAITING_APPROVAL", f"승인 대기가 아니라 {run['status']}: {run.get('error')}"
     aid = run["approval"]["approval_id"]
-    assert client.post(f"/api/approvals/{aid}/reject", headers=H, json={"comment": "불필요"}).status_code == 202
+    assert _api(client.post(f"/api/approvals/{aid}/reject", headers=H, json={"comment": "불필요"})).status_code == 202
     done = _wait(client, run_id, states=("COMPLETED", "FAILED"))
     assert done["approval"]["status"] == "REJECTED" and client.get("/api/outbox", headers=H).json() == []
 
@@ -123,9 +141,9 @@ def test_todo_4_4_sources_section():
 
 
 def test_todo_4_4_report_in_api(client):
-    run_id = client.post("/api/events/replay", headers=H, json={"file": "E01_scaffold_fall_v1.json"}).json()["run_id"]
+    run_id = _replay(client)
     _wait(client, run_id)
-    md = client.get(f"/api/runs/{run_id}/report", headers=H).json()["markdown"]
+    md = _api(client.get(f"/api/runs/{run_id}/report", headers=H)).json()["markdown"]
     assert "## 9. 출처" in md and "미구현" not in md, "[TODO 4-4] 미구현: 보고서 출처 절이 자리표시 문구입니다."
     assert "[인용]" in md
 
@@ -164,7 +182,8 @@ def test_todo_4_5_single_call_baseline(clean):
     assert out["usage"]["total_tokens"] == 1000, "raw 메시지의 usage_metadata에서 토큰을 읽습니다."
 
 
-# ---------------------------------------------------------------- 통합: UI가 쓰는 API 계약
+# ---------------------------------------------------------------- 통합: UI가 쓰는 API 라우트가 등록돼 있는지만 본다
+# (라우트 존재 확인이라 미구현 상태에서도 PASS다. 동작은 위 TODO별 검사와 check-ui.ps1이 확인한다.)
 def test_step4_ui_api_contract(client):
     assert client.get("/api/health").json()["status"] == "ok"
     spec = client.get("/openapi.json").json()

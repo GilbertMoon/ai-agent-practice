@@ -49,6 +49,18 @@ if (Test-Path $EnvFile) {
     $text = $text.Replace('<임의의-긴-비밀번호>', $pw).Replace('<SS01_PG_PASSWORD와-같은-값>', $pw)
     [IO.File]::WriteAllText($EnvFile, $text, (New-Object Text.UTF8Encoding $false))
     Write-Ok ".env 생성(DB 비밀번호는 무작위, 화면에 표시하지 않음). Live 실습을 하려면 .env의 OPENAI_API_KEY·CHAT_MODEL을 채우세요."
+    # 옵션 B 볼륨이 이미 있으면 그 DB는 이전 .env의 비밀번호로 만들어졌다 → 새 비밀번호로는 접속할 수 없다.
+    if (Get-Command docker -ErrorAction SilentlyContinue) {
+        $oldVolume = $null
+        $eapSaved = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'   # Docker 엔진이 꺼져 있으면 stderr에 쓰므로 여기서 멈추지 않게 한다.
+        try { $oldVolume = docker volume ls -q 2>$null | Where-Object { $_ -like '*ss01_student_pgdata' } } catch { }
+        $ErrorActionPreference = $eapSaved
+        if ($oldVolume) {
+            Write-Warn2 "기존 Docker DB 볼륨($($oldVolume -join ', '))이 있습니다. 그 DB는 이전 .env의 비밀번호로 만들어져 새 비밀번호로는 접속할 수 없습니다."
+            Write-Warn2 "이전 .env를 되살리거나, DB 데이터를 지워도 되면 Kit 폴더에서 'docker compose down -v'(색인·실행 기록 모두 삭제) 후 start-db-docker.ps1 → init-db.ps1."
+        }
+    }
 }
 
 Write-Host ""

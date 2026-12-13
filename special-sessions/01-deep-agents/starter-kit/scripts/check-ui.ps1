@@ -49,13 +49,21 @@ try {
     Write-Ok "서버 준비"
 
     Push-Location $Frontend
+    # npx는 진행 상황·경고를 stderr로 쓴다. 출력을 파일로 돌릴 때 PowerShell 5.1이 이를 오류로 보고 멈추지 않게
+    # 이 구간만 Continue로 두고, 성공 여부는 종료 코드로 판단한다.
+    $eapSaved = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     try {
         Write-Step "Playwright Chromium 확인(없으면 받기)"
         npx playwright install chromium
+        if ($LASTEXITCODE -ne 0) { throw "Playwright Chromium 설치 실패(네트워크·디스크 공간 확인)." }
         Write-Step "브라우저 점검"
         Invoke-WithEnv @{ SS01_E2E_URL = "http://127.0.0.1:$FrontendPort" } { npx playwright test }
         $code = $LASTEXITCODE
-    } finally { Pop-Location }
+    } finally {
+        $ErrorActionPreference = $eapSaved
+        Pop-Location
+    }
 } finally {
     foreach ($p in $procs) { if ($p -and -not $p.HasExited) { taskkill /PID $p.Id /T /F | Out-Null } }
     Write-Ok "띄운 서버를 껐습니다."

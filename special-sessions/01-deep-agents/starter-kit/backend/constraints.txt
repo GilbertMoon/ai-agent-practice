@@ -1,5 +1,5 @@
 # SafetyMate (SS01) 전이 의존성 고정(constraints). requirements.txt(직접 의존성)와 함께 setup.ps1이 -c 로 사용한다.
-# 2026-12-12 RC 새 설치(Python 3.12.10, Windows)에서 pip freeze로 만든 목록이며 검증 환경과 같은 버전이다.
+# 2026-12-12 검증 환경의 새 설치(Python 3.12.10, Windows)에서 pip freeze로 만든 목록이며 검증 환경과 같은 버전이다.
 # 갱신: 새 venv에 requirements.txt만 설치해 검증한 뒤 pip freeze 결과로 바꾼다.
 annotated-doc==0.0.7
 annotated-types==0.8.0

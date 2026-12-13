@@ -1,4 +1,4 @@
-// RC 시연 점검에서 발견: 기존 위험성평가 body(jsonb 객체)를 React 자식으로 그려 프로필 화면 전체가 빈 화면이 됐다.
+// 회귀 방지: 기존 위험성평가 body(jsonb 객체)를 React 자식으로 그려 프로필 화면 전체가 빈 화면이 됐다.
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProfileView } from "../components/ProfileView";
