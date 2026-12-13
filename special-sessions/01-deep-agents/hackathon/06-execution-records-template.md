@@ -22,7 +22,7 @@
 | 필드 | 값 |
 |---|---|
 | 실행 ID / 일시 | run-xxxx / 2026-12-1X 14:05 KST |
-| 실행 모드 | Live / 오프라인(대본) — 오프라인이면 판단 기록이 아님을 표시 |
+| 실행 모드 | Live / 오프라인(대본) — 오프라인이면 판단 기록이 아님을 표시(Starter Kit 표기로는 `OFFLINE_PASS`이며 Live 완료가 아니다) |
 | 이벤트 | 파일명, event_id, version, 한 줄 요약 |
 | 프로필 | user_id, 판단에 쓰인 항목(목표·선호·이력) |
 | 이전 상태 | 이 사용자가 이전에 처리한 버전·판단·승인 상태(없으면 "없음") |
@@ -55,7 +55,7 @@
 | 판단 / 사유 코드 | SILENT / DUPLICATE_EVENT | ACTION / ASSESSMENT_GAP 또는 RELEVANT_NEW_RISK |
 | 근거 | 없음 | 이번 실행에서 검색된 공공 자료 chunk(인용 검증 PASS) |
 | 도구 / 서브에이전트 | 없음 | get_case_context → write_todos → research-analyst(search_safety_documents) → safety-analyst(get_existing_assessment) → submit_decision → send_review_request |
-| 모델 호출 / 토큰 / 시간 | 0회 / 0 / 수 초 이내 | 참고 구현 ACTION 실행 관측 범위: 19~23회, 96,979~154,872 토큰, 58.1~74.7초 |
+| 모델 호출 / 토큰 / 시간 | 0회 / 0 / 수 초 이내 | 참고 구현 ACTION 실행 관측 범위: 19~23회, 96,979~154,872 토큰, 58.1~74.7초(참고 구현 벤치마크 측정값. Starter Kit 강의안의 E01 참고값 20~25회·약 12만~16만 토큰과는 다른 측정 묶음이다) |
 | 승인 결과 | 해당 없음 | 승인 대기(평가에서는 승인하지 않음) |
 
 ## 4. 기록 수집 요령 [권장]

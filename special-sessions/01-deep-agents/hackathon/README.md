@@ -35,6 +35,38 @@ SS01 특별 세션(SafetyMate, LangChain Deep Agents 기반 산업안전 Persona
 | 9 | [03-demo-video-3min.md](03-demo-video-3min.md) | 3분 시연 영상 |
 | 10 | [08-submission-checklist.md](08-submission-checklist.md) | 제출 직전 점검(보안·재현성·증거) |
 
+## 공식 요건과 교육용 실습 프로젝트 확장을 나눠 읽기
+
+| 구분 | 무엇인가 | 기준 |
+|---|---|---|
+| 공식 대회 요건 | 최소 구현 요건, 심사 기준(100점), 제출물, 일정 | **[공식]** 표시 항목만. 출처·확인일(2026-12-13)은 [01](01-official-requirements-and-scoring.md) §0. 제출 전 원문 재확인 |
+| 교육용 실습 프로젝트 확장 | 강의에서 Live로 완성한 SafetyMate를 내 포트폴리오 프로젝트로 키우는 방법 | **[권장]**. 대회 규칙이 아니다. 대회에 내지 않아도 포트폴리오로 쓸 수 있다 |
+
+## 실습 프로젝트 확장(포트폴리오) [권장]
+
+출발점은 Starter Kit의 **Live 기본 경로를 끝낸 상태**다(Kit `README.md` §2·§3: 실제 임베딩 색인, Live ask와 LangSmith Trace, Live E01 재생, 브라우저 승인·거절, Live 비교).
+Offline(대본) 결과(`OFFLINE_PASS`)는 흐름 확인용이므로 확장 프로젝트의 판단 결과·실행 기록으로 쓰지 않는다.
+
+| 순서 | 확장 항목 | 바꿀 곳(Kit 기준) | 참고 자료 |
+|---|---|---|---|
+| 1 | 사용자 프로필 바꾸기(목표·선호·이력 중 하나만 바꿔 판단이 달라지는지) | `data/profiles/` | [09](09-domain-transition-guide.md), [04](04-scenario-forms.md) S08 |
+| 2 | 새 이벤트 만들기(정상·중복·정정·해결·무관·근거 부족) | `data/events/`, `replay_order.json` | [04](04-scenario-forms.md), [05](05-source-code-readme-data-guide.md) §3 |
+| 3 | 새 근거 문서(코퍼스) 넣기와 Live 색인 | `data/corpus/manifest.json`(문서 목록)과 색인 | [05](05-source-code-readme-data-guide.md) §3(이용 조건 확인) |
+| 4 | 판단 기준(ACTION/SILENT/HOLD) 다시 쓰기 | `backend/app/agents/prompts.py`, `backend/app/decisions.py` | [09](09-domain-transition-guide.md), [10](10-when-to-use-deep-agents.md) §4 |
+| 5 | 새 Tool 추가(내 도메인 읽기 도구) | `backend/app/agents/tools.py` | [09](09-domain-transition-guide.md) |
+| 6 | Subagent 역할 다시 나누기(필요한 만큼만) | `backend/app/agents/builder.py` | [10](10-when-to-use-deep-agents.md) §3·§4 |
+| 7 | 승인 정책 정하기(무엇을 승인 후에만 실행하나) | `builder.py`의 HITL 설정, 승인 대상 행동 | [01](01-official-requirements-and-scoring.md) §1 "통제" |
+| 8 | 실행 기록 수집(행동·침묵·보류·거절, Trace 링크) | LangSmith 본인 프로젝트, DB `runs`·`evidence`·`outbox` | [06](06-execution-records-template.md) |
+| 9 | 3분 시연 영상 | Live 화면(판단 장면), Offline 화면은 표시 | [03](03-demo-video-3min.md) |
+| 10 | README(설치·실행·예제 데이터·한계) | 내 저장소 루트 | [05](05-source-code-readme-data-guide.md) §2 |
+| 11 | 아키텍처 설명(이벤트 → 결정론 게이트 → Deep Agent → 판단 확정 → 산출물 → 승인 → 실행) | 설명서·README | [02](02-10page-document-template.md), [07](07-assets-vs-own-work.md) |
+| 12 | 비용·성능 분석(토큰·모델 호출·Tool 호출·시간, Deep Agent vs Single-call) | `compare.ps1`, LangSmith, DB `runs.usage` | [10](10-when-to-use-deep-agents.md), [07](07-assets-vs-own-work.md) |
+| 13 | 알려진 한계(표본 크기, 합성 데이터, Live 판단 변동, 인증 없음 등) | 설명서·README | [07](07-assets-vs-own-work.md), [02](02-10page-document-template.md) 10쪽 |
+
+- 비용은 **토큰·호출 수**로 적는다. 금액을 적으려면 사용한 모델의 단가 출처와 확인 날짜를 함께 적는다.
+- 실행 기록에는 실행 모드를 꼭 적는다(Live / Offline). Live를 아직 못 한 항목은 `LIVE_PENDING`으로 남기고 결과처럼 쓰지 않는다.
+- 강의에서 받은 코드·데이터는 "기존 자산", 내가 바꾸거나 새로 만든 것은 "직접 구현"으로 나눠 적는다([07](07-assets-vs-own-work.md)).
+
 ## 1주일 진행 예시 [권장]
 
 | 날짜 | 할 일 |
