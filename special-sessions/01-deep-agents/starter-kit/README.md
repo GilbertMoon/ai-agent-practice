@@ -296,9 +296,9 @@ CLI(`replay-event.ps1`, `compare.ps1`)와 백엔드(`start-backend.ps1`)는 Live
 **이 연결을 끊는 행동(하지 않는다)**
 - Live에서 `replay-event.ps1 -Reset`(`-Offline` 없이) 또는 `init-db.ps1 -ResetRuntime`(`-Offline` 없이)을 실행하면 메인 DB의 실행 이력이 모두 지워진다.
   3교시 승인 대기 건과 4교시 비교에 쓸 E01 기록이 사라진다. 색인·프로필은 남는다. Offline 초기화는 항상 `-Offline`을 함께 붙인다.
-- Live CLI 실행(`replay-event.ps1` 등)이 끝나기 전에 Ctrl+C로 끊거나 `start-backend.ps1`을 켜지 않는다. 백엔드가 시작될 때 진행 중이던 실행을 `FAILED`로 닫는다.
-- **실행이 `RUNNING`(또는 `QUEUED`)인 동안 백엔드를 끄거나 다시 켜지 않는다.** 백엔드는 자동 재시작(`--reload`)이 없어서 4교시 TODO를 고친 뒤 다시 켜야 하는데, 그때 진행 중인 실행(예: E08 수신 직후, 승인 후 재개 중)이 있으면 다시 켜는 순간 그 실행이 `FAILED`가 된다. 화면에서 `WAITING_APPROVAL`이나 `COMPLETED`가 된 것을 보고 끈다.
-- **TODO 4-1 전에는 승인도 거절도 누르지 않는다**(TODO 4-1이 PASS가 될 때까지). 재개가 실패해 실행이 `FAILED`가 되고 되돌릴 수 없다(승인이면 승인 상태도 `FAILED`, 거절이면 `REJECTED`로 남는다).
+- Live CLI 실행(`replay-event.ps1` 등)이 끝나기 전에 Ctrl+C로 끊지 않는다. 끊으면 다음 명령이 그 실행을 `FAILED`(중단)로 닫고 `REPLAY: FAIL`(`EXISTING_INTERRUPTED`)을 보여 준다. 그때는 같은 명령에 `-RetryFailed`를 붙여 다시 실행한다(Live 비용이 한 번 더 든다). CLI 실행이 끝난 뒤에 `start-backend.ps1`을 켠다(백엔드는 다른 창이 처리 중인 실행은 건드리지 않지만, 처리하던 프로세스가 사라진 실행은 시작할 때 `FAILED`로 닫는다).
+- **실행이 `RUNNING`(또는 `QUEUED`)인 동안 백엔드를 끄거나 다시 켜지 않는다.** 백엔드는 자동 재시작(`--reload`)이 없어서 4교시 TODO를 고친 뒤 다시 켜야 하는데, 그때 진행 중인 실행(예: E08 수신 직후, 승인 후 재개 중)이 있으면 다시 켜는 순간 그 실행이 `FAILED`(`INTERRUPTED_BY_RESTART`)가 된다(`-RetryFailed`로 다시 실행할 수 있지만 1~3분·비용이 더 든다). 화면에서 `WAITING_APPROVAL`이나 `COMPLETED`가 된 것을 보고 끈다.
+- **TODO 4-1 전에는 승인도 거절도 누르지 않는다**(TODO 4-1이 PASS가 될 때까지). 재개가 실패해 실행이 `FAILED`가 되고 그 승인 요청은 되살릴 수 없다(승인이면 승인 상태도 `FAILED`, 거절이면 `REJECTED`로 남는다. `-RetryFailed`로 그 이벤트를 처음부터 다시 실행할 수는 있다).
 - E08(`EVT-SCF-001 v2`, 같은 사건의 실질 정정)은 **E01 승인을 끝낸 뒤** 수신한다. E01이 승인 대기인 채로 E08이 도착하면 E01 승인 요청은 새 버전에 의해 무효화(`SUPERSEDED`)된다.
 - 같은 사건을 다시 돌리려고 이벤트 파일을 복사해 version이나 event_id를 바꾸지 않는다. 뒤의 E08·E09가 `EVENT_VERSION_CONFLICT`, `STALE_VERSION`, `DUPLICATE_EVENT` 등으로 막혀 4교시 흐름이 깨진다.
 
@@ -311,24 +311,37 @@ CLI(`replay-event.ps1`, `compare.ps1`)와 백엔드(`start-backend.ps1`)는 Live
 3. API 키·환경 설정 확인(`.\scripts\check-env.ps1 -Live`)
 4. DB 연결 확인(`.\scripts\check-env.ps1`의 DB 줄)
 5. 기존 실행(Run) 조회: 같은 버전을 다시 받으면 새 실행 없이 기존 실행이 열린다
-6. 재개 가능 여부 확인: `WAITING_APPROVAL`이면 화면에서 그대로 승인·거절할 수 있다
+6. 재개 가능 여부 확인: `WAITING_APPROVAL`이면 화면에서 그대로 승인·거절할 수 있다. `FAILED`(중단 포함)면 원인을 고친 뒤 같은 재생 명령에 `-RetryFailed`
 7. 별도 테스트 DB를 쓸 수 있는지 검토(Offline 대체 경로는 `<이름>_offline` DB만 쓴다)
 8. 필요한 데이터 백업(아래)
 9. 강사 확인과 학생 본인의 명시적 동의 후에만 제한적으로 초기화
 
 - **실행 1건만 지우거나 되돌리는 기능은 Kit에 없다**(CLI·API·스크립트 모두 없음). 초기화는 메인 DB 실행 기록 전체 단위다.
-- `FAILED`가 된 버전은 같은 사용자로 다시 실행되지 않는다(화면 수신·CLI 재생 모두 기존 `FAILED` 실행을 연다). 그래서 E01·E08 이벤트 재생이 실패하면 같은 명령을 다시 실행하지 않고 강사에게 알린 뒤 위 순서대로 본다.
+- `FAILED`가 된 버전은 **자동으로는** 다시 실행되지 않는다(같은 명령을 다시 쳐도 비용이 새로 들지 않게). 화면 수신은 안내만 보여 준다. 다시 실행하려면 원인(키·한도·네트워크)을 고친 뒤 같은 재생 명령에 `-RetryFailed`를 붙인다. 실패 기록과 다른 실행의 승인·Mock Outbox 기록은 그대로 남고, 초기화는 필요 없다.
 
-**3교시 E01이 `FAILED`일 때(예: `429`, Ctrl+C 후 백엔드 시작)**: 초기화하지 않고 E08로 이어 간다.
+  ```powershell
+  .\scripts\replay-event.ps1 -Event E01_scaffold_fall_v1.json -RetryFailed
+  ```
+
+**3교시 E01이 `FAILED`일 때(예: `429`, Ctrl+C)**: 초기화하지 않는다. 먼저 위 `-RetryFailed`로 다시 실행한다(`REPLAY: PASS — 1건(새 실행 1건)`이면 그대로 4교시로). 다시 해도 실패하거나 시간이 없으면 E08로 이어 간다.
 1. 4교시에 E01 대신 수신함의 `EVT-SCF-001 v2`(E08)를 `수신`해 승인 대기 → **승인**으로 S4-5 승인·재개를 확인한다.
 2. S4-6은 E08로 비교한다.
    ```powershell
    .\scripts\compare.ps1 -Event E08_scaffold_fall_v2_material_correction.json
    ```
-   (E01이 **판단 전에** `FAILED`가 됐으면 판단 칸이 비어, E01로 비교하면 Single-call 토큰을 쓴 뒤 `COMPARE: FAIL`이 나온다. 판단 뒤 재개 단계에서 실패했다면 E01로도 비교할 수 있다.)
+   (E01이 **판단 전에** `FAILED`가 됐으면 E01 비교는 Single-call을 실행하기 전에 `COMPARE: FAIL — Deep Agent 실행이 FAILED 상태라 …`로 멈춘다(비용 없음). 판단 뒤 재개 단계에서 실패했다면 E01로도 비교할 수 있다.)
 3. Live E01은 `LIVE_PENDING`으로 적는다. 이때 Live로 거절할 대상이 남지 않으므로 거절 흐름은 `LIVE_PENDING`(또는 Offline 화면에서 확인했다면 `OFFLINE_PASS`)으로 적는다.
 
-**비교 해석 주의**: `compare.ps1`의 Single-call은 비교를 실행하는 **그 시점의** 사용자 상태를 본다. E08을 받은 뒤(S4-5 이후)에는 상태가 v2이므로, E01 비교에서 Single-call이 `SILENT`/`STALE_VERSION` 같은 답을 낼 수 있다. Deep Agent는 E01을 처리할 때 그 상태를 보지 않았다. 이 차이를 "Single-call이 틀렸다"는 근거로 쓰지 않는다.
+**비교 해석 주의**: Deep Agent 실행은 시작할 때 판단 입력(이벤트 본문·프로필·기존 문서·색인·모델 설정·이전 처리 상태)을 기록한다(입력 스냅샷). `compare.ps1`은 Single-call에 지금 DB 상태가 아니라 이 기록을 넣고, `[1] 입력 조건` 표에 두 시점 값을 나란히 보여 준다. 그래서 E08을 받은 뒤(S4-5 이후)에 E01을 비교해도 같은 입력으로 비교된다(`참고: 지금 DB의 이전 처리 상태`는 정보 행).
+
+| 마지막 줄 | 종료 코드 | 뜻 |
+|---|---|---|
+| `COMPARE: PASS — 같은 입력 조건(Agent 실행 시작 시점 기록)으로 비교했습니다.` | 0 | 두 판단이 나왔고 입력 조건이 같다. **정답이라는 뜻이 아니다** |
+| `COMPARE: FAIL — …` | 1 | Deep Agent 기록 없음·FAILED, 또는 Single-call 실패 |
+| `COMPARE: INDEX_NOT_READY — …` | 2 | 색인이 비어 모델을 부르지 않았다 |
+| `COMPARE: LIMITED — 두 쪽 판단은 나왔지만 같은 입력 조건이 아닙니다(…)` | 3 | `[1]` 표에 `다름` 행이 있다. 판단 차이를 구조 차이로 해석하지 않는다 |
+
+Deep Agent가 검색을 여러 번, Single-call이 한 번 하는 것은 설계상 차이다(근거 수·인용이 달라질 수 있다).
 
 **전체 초기화(마지막 수단)**: 위 순서로도 안 되고, **강사가 확인하고 학생 본인이 동의한 경우에만**, 3교시 안 또는 수업 후 재검증 때 한다(**4교시 수업 중에는 하지 않는다**). 순서는 **백업(아래) → 초기화 명령** 이다.
 
@@ -336,7 +349,7 @@ CLI(`replay-event.ps1`, `compare.ps1`)와 백엔드(`start-backend.ps1`)는 Live
 |---|---|
 | 지워지는 것(메인 DB, **모든 사용자**) | 실행 기록(`runs`), 이벤트 등록(`events`), 승인 이력(`approvals`), 보고서(`reports`), 근거 기록(`evidence`), 실행 이벤트(`run_events`), 사용자 이벤트 상태(`user_event_state`), Mock Outbox(`outbox`), LangGraph checkpointer 기록, 폴더 `outputs\workspaces`·`outputs\outbox` |
 | 남는 것 | 색인 문서·청크·**Embedding**(다시 임베딩하지 않는다), 프로필·평가 자료, 스키마, Offline DB, `.env`, `data\`, `backups\` |
-| 다시 할 것 | E01 Live 재실행(Live 에이전트 1회분: 약 1~3분, 토큰 약 12만~16만. Starter Kit 실측은 약 65초, 약 12.1만~12.7만. §4) |
+| 다시 할 것 | E01 Live 재실행(Live 에이전트 1회분: 약 1~3분, 토큰 약 10만~16만. Starter Kit 실측은 약 60~66초, 약 10.1만~14.4만. §4) |
 | 초기화 명령 | 아래 블록 하나만 쓴다. 키 확인(`check-env.ps1 -Live`)이 PASS일 때만 지우고, 초기화가 PASS일 때만 E01을 다시 실행한다 |
 
 ```powershell
@@ -445,13 +458,13 @@ if ($m -and $pgbin -and (Test-Path backups\db\ss01_backup.dump)) {
 | `ask.ps1 -Offline` / Live | 약 7초 / 약 9~17초 | Live: 모델 호출 4회, 검색 1회, 토큰 약 2만 |
 | `replay-event.ps1 -Offline -Reset -All`(7건, 선택) | 약 10초 | |
 | `check-ui.ps1`(브라우저 화면 점검) | 약 110초 | 서버 2개 시작과 Playwright 실행 포함 |
-| Live 에이전트 1회(E01, 승인 대기까지) | 약 65초(1~3분 가능) | Starter Kit 실측: 모델 호출 22~23회, 도구 호출 19~20회, Subagent 2회, 검색 3회, 토큰 약 12.1만~12.7만. (참고: 강사용 Reference App은 약 14.3만~15.6만으로 다른 앱의 측정값) |
-| 승인 후 재개(Live) | 약 4~8초 | 모델 호출 1회, 토큰 약 8천 |
-| E08 수신(Live, 승인 대기까지) | 약 1~3분(추정) | Starter Kit **미측정**. E01과 비슷한 규모로 추정(Reference App 실측 66.9초) |
-| E08 거절 처리 | 약 3~4초 | 거절도 모델 호출 1회(거절 결과를 받아 마무리), 토큰 약 7천~8천 |
-| `compare.ps1`(Single-call 1회) | 약 13초 | 모델 호출 1회, 토큰 약 6,600~7,000 |
+| Live 에이전트 1회(E01, 승인 대기까지) | 약 60~66초(1~3분 가능) | Starter Kit 실측: 모델 호출 20~23회, 도구 호출 17~20회, Subagent 2회, 토큰 약 10.1만~14.4만. (참고: 강사용 Reference App은 약 14.3만~15.6만으로 다른 앱의 측정값) |
+| 승인 후 재개(Live) | 약 4~8초 | 모델 호출 1회, 토큰 약 5천~8천 |
+| E08 수신(Live, 승인 대기까지) | 약 66초(1~3분 가능) | Starter Kit 실측: 모델 호출 20회 안팎, 토큰 약 10.5만~11.8만(105,422·117,829) |
+| E08 거절 처리 | 약 3~4초 | 거절도 모델 호출 1회(거절 결과를 받아 마무리), Starter Kit 1회 실측 토큰 6,339 |
+| `compare.ps1`(Single-call 1회) | 약 13~15초 | 모델 호출 1회, 토큰 약 6,600~6,800 |
 
-이 측정에서 Single-call은 Deep Agent와 같은 판단(ACTION)을 냈고, 토큰은 약 1/20이었다.
+이 측정에서 Single-call은 Deep Agent와 같은 판단(ACTION)을 냈고, 토큰은 약 1/16~1/20이었다(같은 입력 조건, `COMPARE: PASS`).
 비용 차이가 무엇을 사는지가 4교시 분석의 주제다. 계획, 위임, 중간 산출물, 근거 수, 승인 후 재개가 그 후보다.
 Live 결과(판단·토큰·시간)는 실행마다 달라진다. 위 값은 참고값이며 PASS 기준이 아니다.
 
@@ -465,14 +478,14 @@ Live 결과(판단·토큰·시간)는 실행마다 달라진다. 위 값은 참
 | 1교시 색인 | **Embedding** 약 1.9만 토큰 | Starter Kit 실측 |
 | 1교시 검색·`check-step.ps1 -Step 1 -Live` | 질의 Embedding 소량(수십) | 미측정 |
 | 2교시 ask | 약 2만 토큰 | Starter Kit 실측 |
-| 3교시 E01 재생 + 4교시 승인 후 재개 | 약 12.1만~12.7만 + 약 8천 토큰 | Starter Kit 실측 |
-| 4교시 E08 수신 | 약 12만~16만 토큰(Live 에이전트 1회분) | **추정**(Starter Kit 미측정. Kit E01 실측과 Reference App E08 실측 약 14.7만을 참고) |
-| 4교시 E08 거절 처리 | 약 7천~8천 토큰(모델 호출 1회) | Reference App E08 실측 약 8.4천, Starter Kit 다른 이벤트(E10) 거절 처리 실측 약 7.2천 |
-| 4교시 compare | 약 7천 토큰 | Starter Kit 실측 |
-| **1회 완주 합계** | **약 30만~38만 토큰(추정)**. 이 중 Embedding은 약 1.9만, 나머지는 Chat 모델 토큰 | |
+| 3교시 E01 재생 + 4교시 승인 후 재개 | 약 10.1만~14.4만 + 약 5천~8천 토큰 | Starter Kit 실측 |
+| 4교시 E08 수신 | 약 10.5만~11.8만 토큰(Live 에이전트 1회분, 실행마다 다름) | Starter Kit 실측 105,422·117,829(강사용 Reference App은 약 14.7만) |
+| 4교시 E08 거절 처리 | 약 6천~8천 토큰(모델 호출 1회) | Starter Kit 1회 실측 6,339 |
+| 4교시 compare | 약 7천 토큰 | Starter Kit 실측 6,609~6,747 |
+| **1회 완주 합계** | **약 26만~38만 토큰(추정)**. 이 중 Embedding은 약 1.9만, 나머지는 Chat 모델 토큰 | 한 번 측정한 예: Chat 300,353 + Embedding 19,133 = 319,486. 다른 날 필수 경로 일부(E01·E08·compare, ask·check-env 제외) Chat 224,332 + Embedding 19,133 |
 
-- 위 합계는 각 단계를 **한 번씩** 실행했을 때다. 에이전트 실행(E01·E08 같은 Live 이벤트 재생)을 한 번 더 할 때마다 약 12만~16만 토큰이 더 든다. 사용량과 결과는 실행마다 달라지며 보장하지 않는다.
-- 개인 키의 사용 한도(분당 토큰 등)가 낮으면 `429`(rate limit)가 날 수 있다. Kit은 모델 호출을 2회까지 다시 시도한다. 그래도 실패하면 `check-env`·색인·검색·ask·compare는 1~2분 뒤 한 번만 다시 하거나 그 단계를 `LIVE_PENDING`으로 적는다. **E01·E08 이벤트 재생(Live 에이전트 실행)이 실패했으면 다시 실행하지 않는다**(같은 버전은 다시 실행되지 않는다). 안내 문구의 `-Reset`을 따르지 않고 강사에게 알린 뒤 §3 복구 순서대로 한다. 한도 초과(`insufficient_quota`)는 기다려도 풀리지 않는다(결제·한도 설정 확인).
+- 위 합계는 각 단계를 **한 번씩** 실행했을 때다. 한 번 측정한 값이라 학생마다·실행마다 다르고, 검색 질의 Embedding은 측정하지 않았으며, 토큰 수는 청구 금액과 같지 않다. 에이전트 실행(E01·E08 같은 Live 이벤트 재생, `-RetryFailed` 포함)을 한 번 더 할 때마다 약 10만~16만 토큰이 더 든다. 사용량과 결과는 실행마다 달라지며 보장하지 않는다.
+- 개인 키의 사용 한도(분당 토큰 등)가 낮으면 `429`(rate limit)가 날 수 있다. Kit은 모델 호출을 2회까지 다시 시도한다. 그래도 실패하면 `check-env`·색인·검색·ask·compare는 1~2분 뒤 한 번만 다시 하거나 그 단계를 `LIVE_PENDING`으로 적는다. **E01·E08 이벤트 재생(Live 에이전트 실행)이 실패했으면** 같은 명령은 `REPLAY: FAIL`만 보여 준다. 한도가 풀린 뒤 같은 명령에 `-RetryFailed`를 붙여 한 번만 다시 실행한다(`-Reset` 금지, §3). 한도 초과(`insufficient_quota`)는 기다려도 풀리지 않는다(결제·한도 설정 확인).
 - 같은 Live 에이전트 실행을 여러 번 반복하지 않는다. 예외 시나리오 반복은 Offline(선택)으로 한다.
 - 각자 본인 OpenAI 키와 본인 LangSmith를 쓴다(공용 키 없음).
 - 30명이 동시에 Live를 실행하는 부하는 측정하지 않았다. 동시 실행 성능은 보장하지 않는다. 운영 권장안(실측 아님): 5명 × 6그룹으로 나눠 그룹별 Live 시작을 1분 간격으로 띄운다. 기다리는 동안 Trace 읽기, 코드 해석 질문 정리, DB 확인 SQL을 해 본다.
@@ -501,6 +514,17 @@ starter-kit/
 
 ## 6. 자주 막히는 곳
 
+**명령의 마지막 줄과 종료 코드.** 명령 바로 다음에 `$LASTEXITCODE`를 입력하면 숫자로 확인할 수 있다.
+
+| 명령 | 마지막 줄 → 종료 코드 |
+|---|---|
+| `replay-event.ps1` | `REPLAY: PASS — N건(새 실행 M건), 모드 …` → 0 · `REPLAY: EXISTING`(이미 처리됨, 새 실행 없음) → 0 · `REPLAY: FAIL`(+ `복구: … -RetryFailed …`) → 1 · `REPLAY: INDEX_NOT_READY` → 2 · `REPLAY: IN_PROGRESS`(다른 창이 처리 중) → 3 |
+| `compare.ps1` | `COMPARE: PASS`(같은 입력 조건) → 0 · `COMPARE: FAIL` → 1 · `COMPARE: INDEX_NOT_READY` → 2 · `COMPARE: LIMITED`(입력 조건 다름) → 3 |
+| `ask.ps1`·`knowledge.ps1 -Search` | 색인이 비어 있으면 `ASK:`/`SEARCH: INDEX_NOT_READY` → 2(모델 호출 0) |
+| `start-frontend.ps1`·`start-backend.ps1` | `ALREADY_RUNNING`(화면만)·`PORT_IN_USE`·`FAIL` → 1 · Ctrl+C로 정상 중지 → 0. 모르는 인자를 주면 오류로 멈춘다 |
+
+재생 표의 `결과` 칸: `NEW_…`(이번에 새로 실행) · `EXISTING_COMPLETED`·`EXISTING_WAITING_APPROVAL`(이미 처리됨) · `EXISTING_IN_PROGRESS`(처리 중) · `EXISTING_FAILED`·`EXISTING_INTERRUPTED`(실패·중단 → `-RetryFailed`). `EXISTING_…`은 새 실행의 증거가 아니다. 사유 코드가 `DUPLICATE_EVENT`·`NON_MATERIAL_CHANGE`·`STALE_VERSION`·`ALREADY_RESOLVED`이면 LLM 없이 코드(Gate)가 끝낸 것이다.
+
 | 증상 | 조치 |
 |---|---|
 | `스크립트를 실행할 수 없습니다` | 새 창마다 `Set-ExecutionPolicy -Scope Process Bypass -Force` |
@@ -513,17 +537,24 @@ starter-kit/
 | `FETCH`에서 `sha256 미등록 — 대조 생략` | 수동 받기 문서(D18)는 SHA-256이 등록되지 않아 같은 파일인지 확인하지 않는다. 실습 표본 7종과는 무관하다. |
 | `check-step` 표에 `TODO` | 그 TODO의 `NotImplementedError`가 아직 남아 있다. 블록 주석의 안내(코드 또는 힌트)대로 쓰고 `raise` 줄을 지운다. |
 | 앞 TODO 메시지가 뒤 TODO 검사에서 보임(`TODO … 먼저 필요 → [TODO x-y]`) | 뒤 TODO가 앞 TODO 코드를 쓰기 때문이다(FAIL이 아니다). 앞 TODO부터 PASS로 만든다. |
-| 프런트엔드 포트 충돌(`Port 5173 is already in use`) | `.\scripts\start-frontend.ps1 -Port 5174` (백엔드가 8001이 아니면 `-BackendPort`도 함께 준다). 브라우저는 `http://127.0.0.1:5174` |
+| `FRONTEND: ALREADY_RUNNING — 이 프로젝트의 프런트엔드가 이미 실행 중입니다: <주소> (PID …)` | 이 Kit의 화면 서버가 이미 떠 있다. 새로 띄우지 말고 출력된 주소를 그대로 연다. 다시 띄우려면 그 창에서 Ctrl+C로 먼저 끈다(스크립트는 다른 프로세스를 끄지 않는다). 일부러 두 번째 화면을 띄울 때만 `-BypassViteLock` |
+| `FRONTEND: PORT_IN_USE — 포트 5173 을(를) <프로그램> (PID …) 이(가) 쓰고 있습니다` | 다른 프로그램이 포트를 쓴다. 바로 아래 줄 `빈 포트로 시작:  .\scripts\start-frontend.ps1 -Port <빈 포트> -BackendPort <백엔드 포트>`를 그대로 실행하고 브라우저를 그 포트로 연다 |
+| `FRONTEND: FAIL — Vite가 종료 코드 N 로 끝났습니다` | 화면 서버가 오류로 끝났다. 위 오류 메시지를 읽는다(대개 `npm ci` 미완료 → `.\scripts\setup.ps1`) |
+| 창 2에 `!!  백엔드 127.0.0.1:<포트> 가 응답하지 않습니다 …`, 화면에 `HTTP_502`·데이터가 비어 보임 | 백엔드가 꺼져 있거나 `-BackendPort`가 백엔드 `-Port`와 다르다. 창 1을 켜거나, 창 2를 Ctrl+C 후 맞는 `-BackendPort`로 다시 시작한다 |
 | Live 화면에서 E01을 다시 `수신`했더니 `이미 처리한 같은 버전입니다(기존 실행을 표시).` | 정상이다. 3교시에 E01을 이미 처리했으므로 새 실행 없이 기존 실행이 열린다. 그 실행(또는 `처리 이력`·`승인함`의 `실행 열기`)에서 승인한다. 메인 DB를 초기화하지 않는다. |
 | Offline 화면에서 E01을 수신했는데 승인 버튼이 없음(`이미 처리한 같은 버전`, `대체되었습니다`) | Offline 재생에서 E01이 이미 처리되었다. 서버를 끄고 `.\scripts\init-db.ps1 -ResetRuntime -Offline` 후 `.\scripts\start-backend.ps1 -Offline`으로 다시 시작한다(Offline DB만 비운다). |
-| Live `replay-event.ps1` 출력에 `(이미 처리한 같은 버전 → 새 실행 없음. 처음부터 다시 보려면 -Reset)` | Live에서는 이 안내대로 `-Reset`을 붙이지 않는다. 메인 DB의 승인 대기 건과 비교용 기록이 지워진다. 이미 만든 실행을 그대로 쓴다. |
-| 3교시 Live E01을 Ctrl+C로 끊은 뒤 같은 명령이 상태 `RUNNING` + `(이미 처리한 같은 버전 …)` + `REPLAY: PASS` | 끊긴 실행은 `RUNNING`으로 남는다. 이 `PASS`는 완료가 아니다. 4교시 백엔드를 켜면 `FAILED`로 바뀌므로 아래 FAILED 행을 따른다. E01은 `LIVE_PENDING`. |
+| Live `replay-event.ps1`의 `결과`가 `EXISTING_WAITING_APPROVAL`·`EXISTING_COMPLETED`, 마지막 줄 `REPLAY: EXISTING — …(새 실행 0건)` | 이미 처리한 같은 버전이다(멱등, 종료 코드 0, 비용 없음). 이미 만든 실행을 그대로 쓴다. Live에서는 `-Reset`을 붙이지 않는다(메인 DB의 승인 대기 건과 비교용 기록이 지워진다). |
+| `결과` `EXISTING_IN_PROGRESS`, `REPLAY: IN_PROGRESS`(종료 코드 3) | 다른 창(또는 백엔드)이 아직 처리 중이다. 끝날 때까지 기다린 뒤 같은 명령으로 확인한다. `-RetryFailed`를 쓰지 않는다. |
+| `ASK:`·`SEARCH:`·`REPLAY:`·`COMPARE: INDEX_NOT_READY — NO_DOCUMENTS (문서 0 · 청크 0 · 임베딩 0) — …`(종료 코드 2) | 메인 DB 색인이 비어 있다. 모델을 부르지 않았다(비용 0). 출력 끝 명령대로 `.\scripts\fetch-corpus.ps1 -Sample` → `.\scripts\index-corpus.ps1 -Sample` 후 같은 명령. `NO_EMBEDDINGS`·`DB_UNREACHABLE`·`SCHEMA_MISSING`도 출력된 명령을 따른다. 검색 결과 0건은 `SEARCH: NO_MATCH`(색인은 있음) |
+| 3교시 Live E01을 Ctrl+C로 끊은 뒤 같은 명령이 `결과` `EXISTING_INTERRUPTED`, 상태 `FAILED`, `REPLAY: FAIL` + `복구: … -RetryFailed …`(종료 코드 1) | 끊긴 실행을 다음 명령이 `FAILED`(중단)로 닫았다. `.\scripts\replay-event.ps1 -Event E01_scaffold_fall_v1.json -RetryFailed` → `REPLAY: PASS — 1건(새 실행 1건)`. 초기화는 필요 없다. |
+| 같은 명령이 `결과` `EXISTING_FAILED` + `REPLAY: FAIL`(종료 코드 1) | 이전 실행이 429·시간 초과 등으로 실패했다. 원인을 고친 뒤 같은 명령에 `-RetryFailed`. 그래도 실패하면 §3의 E08 경로. |
+| `결과` `EXISTING_FAILED_AFTER_SEND`("검토 요청은 이미 Mock Outbox에 기록됐지만 그 뒤 처리가 끊겼습니다 …") | 승인된 검토 요청이 Mock Outbox에 기록된 뒤 실패했다. 같은 알림이 두 번 나가지 않도록 `-RetryFailed`도 적용되지 않는다(보호 동작). 화면 `승인함`의 Mock Outbox와 `처리 이력`을 확인하고 강사에게 알린다. |
 | 3교시 Live E01이 `FAILED`(예: `429`) | 초기화하지 않는다. §3 "문제가 생겼을 때"의 순서대로: 4교시에 E08을 수신해 승인 흐름을 하고, S4-6은 `.\scripts\compare.ps1 -Event E08_scaffold_fall_v2_material_correction.json`으로 비교한다. 이벤트 파일의 version을 올려 다시 돌리지 않는다. 전체 초기화는 강사 확인과 본인 동의가 있을 때만 하는 마지막 수단이다(§3). |
 | 백엔드를 켰더니 3교시 Live 실행이 `FAILED` | Live CLI 실행이 끝나기 전에 백엔드를 켰다. 백엔드는 시작할 때 진행 중이던 실행을 `FAILED`로 닫는다. CLI 실행이 끝난 뒤 켠다. 이미 `FAILED`면 위 행을 따른다. |
-| 4교시 TODO를 고치고 백엔드를 다시 켰더니 E08(또는 재개 중이던 실행)이 `FAILED` | 실행이 `RUNNING`인 동안 백엔드를 껐다 켰다. 그 버전은 다시 실행되지 않는다. 같은 실수를 막으려면 `WAITING_APPROVAL`·`COMPLETED`를 확인한 뒤 끈다. 남은 단계는 `LIVE_PENDING`으로 적고 강사에게 알린다(초기화부터 하지 않는다). |
-| 백엔드 포트 충돌(`[Errno 10048]`) | 창 1 `.\scripts\start-backend.ps1 -Port 8002`(Offline 대체 경로면 `-Offline -Port 8002`), 창 2 `.\scripts\start-frontend.ps1 -Port 5174 -BackendPort 8002`, 브라우저 `http://127.0.0.1:5174`. `-Port`는 그 서버 자신의 포트, `-BackendPort`는 화면이 API를 보낼 백엔드 포트(창 1의 `-Port`와 같은 값)다 |
+| 4교시 TODO를 고치고 백엔드를 다시 켰더니 E08(또는 재개 중이던 실행)이 `FAILED` | 실행이 `RUNNING`인 동안 백엔드를 껐다 켰다(`INTERRUPTED_BY_RESTART`). 화면 재수신은 새 실행을 만들지 않는다. 창 3에서 `.\scripts\replay-event.ps1 -Event E08_scaffold_fall_v2_material_correction.json -RetryFailed`로 다시 실행한 뒤 화면 `처리 이력`에서 연다. 같은 실수를 막으려면 `WAITING_APPROVAL`·`COMPLETED`를 확인한 뒤 끈다(초기화하지 않는다). |
+| 백엔드 포트 충돌(`BACKEND: PORT_IN_USE — 포트 8001 …` + `빈 포트로 시작: …`, 종료 코드 1) | 출력된 두 명령을 그대로 쓴다. 예: 창 1 `.\scripts\start-backend.ps1 -Port 8002`(Offline 대체 경로면 `-Offline -Port 8002`), 창 2 `.\scripts\start-frontend.ps1 -Port 5174 -BackendPort 8002`, 브라우저 `http://127.0.0.1:5174`. `-Port`는 그 서버 자신의 포트, `-BackendPort`는 화면이 API를 보낼 백엔드 포트(창 1의 `-Port`와 같은 값)다 |
 | Live 명령이 키 오류 | `.\scripts\check-env.ps1 -Live`로 확인한다. 당장 해결되지 않으면 같은 명령에 `-Offline`을 붙여 흐름만 확인하고(`OFFLINE_PASS`) 그 단계를 `LIVE_PENDING`으로 적는다. |
-| Live 실행 중 `429`(rate limit) | 개인 키의 사용 한도에 걸렸다. 색인·검색·ask·compare는 1~2분 기다린 뒤 한 번만 다시 실행한다. 반복되면 `LIVE_PENDING`으로 적고 Offline으로 흐름을 확인한다. **E01·E08 이벤트 재생이 실패(`FAILED`)했으면 다시 실행하지 않는다**(같은 버전은 다시 실행되지 않는다). 강사에게 알리고 §3 복구 순서대로 한다. `insufficient_quota`는 기다려도 풀리지 않는다. |
+| Live 실행 중 `429`(rate limit) | 개인 키의 사용 한도에 걸렸다. 색인·검색·ask·compare는 1~2분 기다린 뒤 한 번만 다시 실행한다. 반복되면 `LIVE_PENDING`으로 적고 Offline으로 흐름을 확인한다. **E01·E08 이벤트 재생이 실패(`FAILED`)했으면** 한도가 풀린 뒤 같은 명령에 `-RetryFailed`를 붙여 한 번만 다시 실행한다. 그래도 안 되면 강사에게 알리고 §3 복구 순서대로 한다. `insufficient_quota`는 기다려도 풀리지 않는다. |
 | `check-env.ps1 -Live`는 PASS인데 `LangSmith(선택)` 줄이 FAIL 또는 INFO | `.env`의 `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `SS01_LANGSMITH_PROJECT`를 확인한다. 이 줄은 마지막 줄 판정에 들어가지 않으므로 직접 확인해야 한다. |
 | `ask.ps1` 출력이 `LangSmith: 꺼짐(…)` | `LANGSMITH_API_KEY`가 비었거나 `LANGSMITH_TRACING`이 `true`가 아니다. |
 | `.env`에 키를 넣었는데 `check-env.ps1 -Live`의 LLM 호출이 FAIL(401) | 시스템(사용자) 환경 변수 `OPENAI_API_KEY`가 따로 설정돼 있으면 `.env`보다 그 값이 먼저 쓰인다. 현재 창에서 `Remove-Item Env:OPENAI_API_KEY` 후 다시 실행한다(영구히 바꾸려면 Windows 환경 변수 설정에서 지운다). |
