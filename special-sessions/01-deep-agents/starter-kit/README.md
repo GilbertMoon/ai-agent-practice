@@ -8,7 +8,7 @@
 - UI(React), FastAPI, DB 스키마·마이그레이션, SSE 배관, 이벤트 재생, 프로필, 승인 화면은 **미리 제공**한다.
 - 학생은 **에이전트의 핵심부**(지식 베이스 → Deep Agent → 개인 에이전트 → 서비스 연결)를 **TODO 18개**(ID 기준: 1교시 5, 2교시 4, 3교시 4, 4교시 5)로 채운다.
   TODO 1-5와 4-3은 코드 블록이 두 곳(1-5a·1-5b, 4-3a·4-3b)이라, 학생 파일 안의 TODO 코드 블록은 모두 20개다.
-- 단계·파일·명령·통과 기준의 정본은 [STEPS.md](STEPS.md), 데이터 라이선스와 완성 코드 공개 정책은 [DATA.md](DATA.md)에 있다.
+- 단계·파일·명령·통과 기준의 정본은 [STEPS.md](STEPS.md), 데이터 라이선스와 완성 코드 공개 정책은 [DATA.md](DATA.md), 코드 라이선스(MIT, 이 폴더 한정)는 [LICENSE](LICENSE)와 §8에 있다.
 
 ## 0. 준비물
 
@@ -25,7 +25,22 @@
 실패할 수 있다(`setup.ps1`은 Kit 경로가 90자를 넘고 Windows 긴 경로 설정이 꺼져 있으면 경고만 낸다. 설정은 바꾸지 않는다).
 
 ```powershell
-git clone -b ss01-deep-agents https://github.com/GilbertMoon/ai-agent-practice.git C:\ss01   # main 병합 후에는 -b 없이 받아도 된다
+git clone https://github.com/GilbertMoon/ai-agent-practice.git C:\ss01
+cd C:\ss01\special-sessions\01-deep-agents\starter-kit
+```
+
+git 없이 받으려면 https://github.com/GilbertMoon/ai-agent-practice/archive/refs/heads/main.zip 을 받아 `C:\ss01`에 푼다
+(Kit 폴더: `C:\ss01\ai-agent-practice-main\special-sessions\01-deep-agents\starter-kit`).
+파일 탐색기에서 푼 스크립트가 막히면 Kit 폴더에서 `Get-ChildItem -Recurse | Unblock-File`을 한 번 실행한다.
+
+**이미 저장소를 받아 둔 경우(이전 안내의 `-b ss01-deep-agents` 포함)** 다시 받을 필요가 없다. 최신 내용으로 맞추려면 저장소 폴더에서 다음을 실행한다.
+`git pull --ff-only`는 내가 고친 파일을 덮어쓰지 않는다. 같은 파일이 원격에서도 바뀌었으면 아무것도 바꾸지 않고 멈춘다. 그때는 내 TODO 작업을
+`git stash`로 잠시 치운 뒤 다시 받고 `git stash pop`으로 되돌린다(충돌이 나면 강사에게 알린다).
+
+```powershell
+cd C:\ss01
+git status            # 내가 고친 파일 확인
+git pull --ff-only
 ```
 
 PowerShell 창을 열고 Kit 폴더로 이동한 뒤, 창마다 한 번 실행 정책을 풀어 준다.
@@ -228,3 +243,18 @@ starter-kit/
 - Live 판단은 모델·검색 결과에 따라 실행마다 달라질 수 있다. 서버 확정 규칙(TODO 3-4)이 근거·인용이 약한 ACTION을 HOLD로 바꾼다.
 - 공공 PDF 주소가 바뀌면 받기가 실패할 수 있다(DATA.md 참고).
 - 이 Kit은 교육용이다. 실제 현장의 안전 판단을 대신하지 않는다. 보고서의 법령 표기는 현행 법령으로 다시 확인해야 한다.
+## 8. 라이선스와 재사용
+
+이 Kit(`special-sessions/01-deep-agents/starter-kit/` 폴더)의 SS01용으로 새로 작성한 코드에는 [MIT License](LICENSE)가 적용된다.
+저장소의 다른 폴더(다른 강의·실습)에는 적용되지 않는다.
+
+| 대상 | 조건 |
+|---|---|
+| 적용 범위 | 이 폴더의 백엔드·프런트엔드 코드, 스크립트, 도구, 테스트, 체크포인트 cp00~cp04, 문서(README·STEPS·DATA), SS01용으로 직접 만든 합성 데이터(`data/events`, `data/profiles`, `data/fixtures`) |
+| 교육·개인 프로젝트 재사용 | 자유롭게 복사·수정·재배포할 수 있다 |
+| 포트폴리오 활용 | 개인 저장소에 옮겨 공개해도 된다 |
+| 해커톤 프로젝트 확장 | 이 Kit을 출발점으로 쓸 수 있다. 제출물에는 제공받은 부분과 직접 만든 부분을 구분해 적는다(`../hackathon/07-assets-vs-own-work.md`) |
+| 고지 유지 | 복사·재배포할 때 `LICENSE`의 저작권 고지와 허가 문구를 함께 둔다 |
+| 제3자 자료 | `setup.ps1`이 설치하는 pip·npm 패키지, Docker 이미지(`pgvector/pgvector`)는 각자의 라이선스를 따른다. 공공기관 PDF는 저장소에 없고 각 게시 페이지의 이용 조건을 따른다. PDF로 만든 청크·임베딩·보고서도 원문의 조건을 따른다(`DATA.md`). `data/corpus/manifest.json`의 문서 제목·주소는 각 기관의 것이다 |
+| 제공 코드와 학생 구현 | Kit이 제공한 코드(체크포인트의 정답 블록 포함)는 MIT 고지 대상이다. 학생이 `[TODO x-y]` 자리에 직접 쓴 코드는 학생의 것이다. 정답 블록이나 체크포인트를 복구해 쓴 부분은 제공 코드로 표시한다 |
+| 해커톤 자료 | 같은 저장소의 `../hackathon/` 문서는 이 LICENSE의 적용 대상이 아니다(교육용 안내 자료). 공식 대회 요건은 주최 측 페이지가 기준이다 |

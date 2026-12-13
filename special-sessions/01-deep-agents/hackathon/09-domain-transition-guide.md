@@ -36,7 +36,7 @@ git branch -M main; git remote add origin https://github.com/<내 계정>/<저�
 
 - 첫 커밋을 "공통 코드 그대로" 상태로 남기면, 이후 커밋이 곧 "직접 구현"의 증거가 된다([07](07-assets-vs-own-work.md)).
 - README 첫머리에 출처를 쓴다: "이 프로젝트는 SS01 강의 공통 코드(SafetyMate)에서 시작했다."
-- 강의 저장소에는 아직 라이선스 파일이 없다. **공개 저장소로 올리기 전에 강의 코드 재사용 범위를 교수자에게 확인한다.** [재확인]
+- Starter Kit 코드는 [MIT License](../starter-kit/LICENSE)다(Kit 폴더 한정, 범위는 Kit README §8). 복사한 `LICENSE` 파일을 지우지 말고 그대로 둔다. 개인 저장소를 공개해도 되고, 내가 새로 쓴 코드는 원하는 라이선스를 따로 밝혀도 된다. 공공기관 PDF와 제3자 패키지는 MIT 범위가 아니다.
 - 키는 처음부터 `.env`에만. 한 번 커밋된 키는 이력을 지워도 노출된 것으로 보고 폐기한다.
 
 ## 2. 무엇을 바꾸나 — 모듈 지도
