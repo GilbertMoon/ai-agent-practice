@@ -57,7 +57,7 @@ STEP 시간에는 짧은 설명·코드 작성·실행·모델/Embedding 대기�
 | Period | Step ID | 목표 | 학생 파일 · TODO | 명령(작업 위치 `<kit>`) | 기대 출력 | PASS 기준 | 체크포인트 |
 |---|---|---|---|---|---|---|---|
 | 0 준비 | S0-1 | 설치 | 없음 | `.\scripts\setup.ps1` | `OK 백엔드 패키지 설치`, `OK pip check`, `OK npm 패키지 설치`, `OK .env 생성` | 마지막 줄 `SETUP: PASS` | — |
-| 0 준비 | S0-2 | DB 준비(A 기본, B 대안) | 없음 | A(기본) `.env`의 `SS01_DATABASE_URL`을 내 PC의 PostgreSQL(pgvector 0.8 이상 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B(로컬 PostgreSQL이 없을 때) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
+| 0 준비 | S0-2 | DB 준비(A 기본, B 대안) | 없음 | A(기본) `.env`의 `SS01_DATABASE_URL`을 내 PC의 PostgreSQL(pgvector 0.8 이상 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B(로컬 PostgreSQL이 없을 때) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql", "004_retry_failed.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
 | 0 준비 | S0-3 | 환경 점검 | 없음 | `.\scripts\check-env.ps1` | 항목별 PASS/FAIL/INFO 표(키 값은 set/missing만) | 마지막 줄 `CHECK-ENV: PASS` | — |
 | 0 준비 | S0-4 | Live 점검(키·LangSmith) | 없음(`.env`에 `OPENAI_API_KEY`, `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `SS01_LANGSMITH_PROJECT=<본인 프로젝트>`) | **Live(필수)** `.\scripts\check-env.ps1 -Live` (화면의 단계 표시는 `[S0-3]`으로 나온다) | S0-3 표에 `LLM 호출`, `Embedding 호출`(`dim 1536`), `LangSmith(선택)`(`project <이름>`) 줄이 더해진다 | `CHECK-ENV (Live): PASS`와 `LLM 호출`·`Embedding 호출` 줄 PASS. `LangSmith(선택)` 줄도 PASS여야 한다(LangSmith는 필수. 줄 이름의 '선택'은 이 줄이 FAIL이어도 마지막 줄 판정에 들어가지 않는다는 뜻이므로 PASS인지 직접 확인). 이 줄은 `LANGSMITH_TRACING=true` 여부는 보지 않는다(S2-2 ask 출력의 LangSmith 줄로 확인) | — |
 | 1 Build the Knowledge | S1-1 | 공공 PDF 원문 받기(재배포 대신 공식 출처에서 직접) | 없음 | `.\scripts\fetch-corpus.ps1 -Sample` | 문서별 `DOWNLOADED`/`EXISTS`와 `sha256 OK`(SHA-256이 없는 수동 문서 D18만 `sha256 미등록 — 대조 생략`) | 7개 문서 모두 `sha256 OK`, 마지막 줄 `FETCH: PASS` | — |
@@ -93,7 +93,7 @@ STEP 시간에는 짧은 설명·코드 작성·실행·모델/Embedding 대기�
 | S4-5 E08 수신 | E01 승인을 끝낸 뒤 수신한다. E01이 승인 대기인 채로 E08이 도착하면 E01 승인 요청은 `SUPERSEDED`(대체됨)가 된다 |
 | S4-5 보고서 | S3-4에서 만든 승인 대기 보고서의 9절(출처)은 TODO 4-4 자리표시일 수 있다. 승인 후 완료될 때 다시 작성된다 |
 | 학생 화면에 없는 값 | 입력/출력 토큰 분리, Tool 호출별 상세는 LangSmith Trace, API `/api/runs/{id}`의 `usage`, DB `runs.usage`에서 확인한다 |
-| 비용 | 토큰으로만 기록한다(금액 미기재). Starter Kit E01 실측 약 12.1만~12.7만(Reference App은 약 14.3만~15.6만), E08은 Kit 미측정(추정), E08 거절 처리는 모델 호출 1회 약 7천~8천. 1인 1회 완주 약 30만~38만 토큰(추정, 이 중 Embedding 약 1.9만). 에이전트 재실행 1회마다 약 12만~16만 추가. 보장값 아님. 개인 키 한도에 따라 `429`가 날 수 있다(README §4) |
+| 비용 | 토큰으로만 기록한다(금액 미기재). Starter Kit E01 실측 약 12.1만~12.7만(Reference App은 약 14.3만~15.6만), E08 Kit 실측 약 10.5만~17만, E08 거절 처리는 모델 호출 1회 약 7천~8천. 1인 1회 완주 약 26만~38만 토큰(추정, 이 중 Embedding 약 1.9만). 에이전트 재실행 1회마다 약 10만~17만 추가. 보장값 아님. 개인 키 한도에 따라 `429`가 날 수 있다(README §4) |
 
 ## TODO 목록(파일별)
 
