@@ -44,7 +44,7 @@
 
 ## 3. 채운 예시(참고 구현 SafetyMate)
 
-아래 값은 참고 구현 검증 문서(V12·V17)의 관측값이다. **내 기록에는 내 실행의 실제 값을 쓴다.**
+아래 값은 참고 구현의 교수자 검증 기록(비공개)에 적힌 관측값이다. **내 기록에는 내 실행의 실제 값을 쓴다.**
 
 | 필드 | R2 예시: 중복 → SILENT | R1 예시: ACTION(승인 전까지) |
 |---|---|---|
@@ -55,7 +55,7 @@
 | 판단 / 사유 코드 | SILENT / DUPLICATE_EVENT | ACTION / ASSESSMENT_GAP 또는 RELEVANT_NEW_RISK |
 | 근거 | 없음 | 이번 실행에서 검색된 공공 자료 chunk(인용 검증 PASS) |
 | 도구 / 서브에이전트 | 없음 | get_case_context → write_todos → research-analyst(search_safety_documents) → safety-analyst(get_existing_assessment) → submit_decision → send_review_request |
-| 모델 호출 / 토큰 / 시간 | 0회 / 0 / 수 초 이내 | V12 ACTION 실행 관측 범위: 19~23회, 96,979~154,872 토큰, 58.1~74.7초 |
+| 모델 호출 / 토큰 / 시간 | 0회 / 0 / 수 초 이내 | 참고 구현 ACTION 실행 관측 범위: 19~23회, 96,979~154,872 토큰, 58.1~74.7초 |
 | 승인 결과 | 해당 없음 | 승인 대기(평가에서는 승인하지 않음) |
 
 ## 4. 기록 수집 요령 [권장]
