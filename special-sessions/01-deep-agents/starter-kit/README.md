@@ -229,9 +229,9 @@ starter-kit/
 | `FETCH`에서 `sha256 미등록 — 대조 생략` | 수동 받기 문서(D18)는 SHA-256이 등록되지 않아 같은 파일인지 확인하지 않는다. 실습 표본 7종과는 무관하다. |
 | `check-step` 표에 `TODO` | 그 TODO의 `NotImplementedError`가 아직 남아 있다. 블록 주석의 안내(코드 또는 힌트)대로 쓰고 `raise` 줄을 지운다. |
 | 앞 TODO 메시지가 뒤 TODO 검사에서 보임(`TODO … 먼저 필요 → [TODO x-y]`) | 뒤 TODO가 앞 TODO 코드를 쓰기 때문이다(FAIL이 아니다). 앞 TODO부터 PASS로 만든다. |
-| 프런트엔드 포트 충돌 | `.\scripts\start-frontend.ps1 -Port 5174` |
+| 프런트엔드 포트 충돌(`Port 5173 is already in use`) | `.\scripts\start-frontend.ps1 -Port 5174` (백엔드가 8001이 아니면 `-BackendPort`도 함께 준다). 브라우저는 `http://127.0.0.1:5174` |
 | 화면에서 E01을 수신했는데 승인 버튼이 없음(`이미 처리한 같은 버전`, `대체되었습니다`) | 3교시 재생에서 E01이 이미 처리되었다. 서버를 끄고 `.\scripts\init-db.ps1 -ResetRuntime -Offline` 후 다시 시작한다. |
-| 백엔드 포트 충돌 | `start-backend.ps1 -Port 8002` 와 `start-frontend.ps1 -BackendPort 8002` |
+| 백엔드 포트 충돌(`[Errno 10048]`) | 창 1 `.\scripts\start-backend.ps1 -Port 8002`(4교시 Offline 단계면 `-Offline -Port 8002`), 창 2 `.\scripts\start-frontend.ps1 -Port 5174 -BackendPort 8002`, 브라우저 `http://127.0.0.1:5174`. `-Port`는 그 서버 자신의 포트, `-BackendPort`는 화면이 API를 보낼 백엔드 포트(창 1의 `-Port`와 같은 값)다 |
 | Live 명령이 키 오류 | `.\scripts\check-env.ps1 -Live`로 확인한다. 키가 없으면 같은 명령에 `-Offline`을 붙여 흐름만 따라간다. |
 | `.env`에 키를 넣었는데 `check-env.ps1 -Live`의 LLM 호출이 FAIL(401) | 시스템(사용자) 환경 변수 `OPENAI_API_KEY`가 따로 설정돼 있으면 `.env`보다 그 값이 먼저 쓰인다. 현재 창에서 `Remove-Item Env:OPENAI_API_KEY` 후 다시 실행한다(영구히 바꾸려면 Windows 환경 변수 설정에서 지운다). |
 | `npm ci`·`pip install`이 `파일 이름이 너무 깁니다`·경로 오류로 실패 | Kit 경로가 너무 길다. 저장소를 `C:\ss01` 같은 짧은 경로에 다시 clone한다. |
