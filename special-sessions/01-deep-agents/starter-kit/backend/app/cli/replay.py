@@ -58,6 +58,13 @@ def summarize(run_id: str) -> dict:
             "event_counts": {e["type"]: e["n"] for e in ev}, "report_validation": rep["validation"] if rep else None}
 
 
+# 종료 코드: 0 = 새 실행 성공 또는 모두 이미 정상 처리됨(멱등) / 1 = 실패·복구 필요 / 2 = 색인 미준비(모델 호출 전 중단)
+#            3 = 다른 프로세스에서 아직 실행 중(새 실행 없음, 잠시 뒤 확인)
+EXIT_OK, EXIT_FAIL, EXIT_INDEX, EXIT_IN_PROGRESS = 0, 1, 2, 3
+EXISTING_OK = {"EXISTING_COMPLETED", "EXISTING_WAITING_APPROVAL"}
+EXISTING_BUSY = {"EXISTING_IN_PROGRESS", "EXISTING_RESUMING"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--user", default="u-construction")
@@ -66,6 +73,8 @@ def main() -> int:
     g.add_argument("--all", action="store_true")
     ap.add_argument("--approve", action="store_true")
     ap.add_argument("--reject", action="store_true")
+    ap.add_argument("--retry-failed", action="store_true",
+                    help="같은 버전의 실패(FAILED·중단) 실행을 새 실행으로 다시 시도(실패 기록은 남김, Live 비용 발생)")
     ap.add_argument("--offline", action="store_true", help="외부 API 없이 대본 모델·합성 코퍼스·격리 DB로 실행")
     ap.add_argument("--json", action="store_true", help="요약 표 대신 전체 JSON 출력")
     a = ap.parse_args()
@@ -73,43 +82,80 @@ def main() -> int:
         use_offline()
     elif not get_settings().live_ready:
         print("REPLAY: FAIL — Live 실행에는 OPENAI_API_KEY·CHAT_MODEL·임베딩 모델 설정이 필요합니다. 키가 없으면 -Offline을 쓰세요.")
-        return 1
+        return EXIT_FAIL
     configure_tracing_env()
     db.migrate()
+    if not a.offline:
+        from app.readiness import describe, index_status
+        st = index_status()
+        if not st["ready"]:
+            print(f"REPLAY: INDEX_NOT_READY — {describe(st)}")
+            print("  모델을 호출하지 않았습니다(비용 0). 색인을 마친 뒤 같은 명령을 다시 실행하세요.")
+            return EXIT_INDEX
     files = [a.event] if a.event else json.loads((EVENTS / "replay_order.json").read_text(encoding="utf-8"))["order"]
-    out, problems = [], []
+    out, problems, notes = [], [], []
+    created = busy = 0
     for name in files:
         t0 = time.perf_counter()
-        res = runs.submit_event(a.user, load_event_file(EVENTS / name), source_file=name, run_async=False)
+        try:
+            res = runs.submit_event(a.user, load_event_file(EVENTS / name), source_file=name, run_async=False,
+                                    retry_failed=a.retry_failed)
+        except runs.IndexNotReady as exc:
+            print(f"REPLAY: INDEX_NOT_READY — {exc}")
+            runs.shutdown()
+            return EXIT_INDEX
         run_id = res["run_id"]
         appr = db.fetch_one("SELECT approval_id, status FROM approvals WHERE run_id=%s", (run_id,))
         if appr and appr["status"] == "PENDING_APPROVAL" and (a.approve or a.reject):
             runs.decide_and_resume(str(appr["approval_id"]), a.user, approve=a.approve, run_async=False)
         s = summarize(run_id)
         s["file"], s["wall_s"], s["submit"] = name, round(time.perf_counter() - t0, 2), res
+        s["outcome"] = res.get("outcome") or ("NEW_" + (s["status"] or "UNKNOWN"))
         out.append(s)
-        if s["status"] == "FAILED":
-            problems.append(f"{name}: FAILED {((s.get('error') or {}).get('message') or '')[:160]}")
-        elif a.offline and name in OFFLINE_EXPECTED and res.get("path") != "existing":
-            exp = OFFLINE_EXPECTED[name]
-            if (s["path"], s["decision"]) != exp:
-                problems.append(f"{name}: 기대 {exp}, 실제 ({s['path']}, {s['decision']})")
+        if res.get("created"):
+            created += 1
+            if s["status"] == "FAILED":
+                problems.append(f"{name}: 새 실행 FAILED {((s.get('error') or {}).get('message') or '')[:160]}")
+            elif a.offline and name in OFFLINE_EXPECTED:
+                exp = OFFLINE_EXPECTED[name]
+                if (s["path"], s["decision"]) != exp:
+                    problems.append(f"{name}: 기대 {exp}, 실제 ({s['path']}, {s['decision']})")
+        elif s["outcome"] in EXISTING_BUSY:
+            busy += 1
+            notes.append(f"{name}: {res.get('message')}")
+        elif s["outcome"] not in EXISTING_OK:
+            problems.append(f"{name}: {s['outcome']} — {res.get('message')}")
+        else:
+            notes.append(f"{name}: {res.get('message')}")
     if a.json:
         print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
     else:
-        print(f"{'이벤트 파일':<46} {'경로':<14} {'판단':<7} {'사유 코드':<26} {'상태':<17} {'승인':<17} {'초':>6}")
+        print(f"{'이벤트 파일':<46} {'결과':<26} {'판단':<7} {'사유 코드':<26} {'상태':<17} {'승인':<17} {'초':>6}")
         for s in out:
             appr = (s.get("approval") or {}).get("status") or "-"
-            print(f"{s['file']:<46} {s['path']:<14} {s['decision'] or '-':<7} {s['reason_code'] or '-':<26} "
+            print(f"{s['file']:<46} {s['outcome']:<26} {s['decision'] or '-':<7} {s['reason_code'] or '-':<26} "
                   f"{s['status']:<17} {appr:<17} {s['wall_s']:>6}")
-            if s["path"] == "existing" or (s.get("submit") or {}).get("path") == "existing":
-                print("    (이미 처리한 같은 버전 → 새 실행 없음. 처음부터 다시 보려면 -Reset)")
+    for n in notes:
+        print("  안내:", n)
     for p in problems:
         print("  문제:", p)
     mode = "오프라인 대본(실제 판단 아님)" if a.offline else "Live LLM"
-    print(f"REPLAY: {'PASS' if not problems else 'FAIL'} — {len(out)}건, 모드 {mode}, 사용자 {a.user}")
+    tail = f"{len(out)}건(새 실행 {created}건), 모드 {mode}, 사용자 {a.user}"
     runs.shutdown()
-    return 0 if not problems else 1
+    if problems:
+        print(f"REPLAY: FAIL — {tail}")
+        if any("FAILED" in p or "INTERRUPTED" in p for p in problems):
+            print("  복구: 원인을 고친 뒤 같은 명령에 -RetryFailed 를 붙이세요(초기화 불필요, 기존 승인·발송 기록 유지).")
+        return EXIT_FAIL
+    if busy:
+        print(f"REPLAY: IN_PROGRESS — {tail}. 다른 프로세스가 처리 중입니다. 끝난 뒤 같은 명령으로 확인하세요.")
+        return EXIT_IN_PROGRESS
+    if created == 0:
+        print(f"REPLAY: EXISTING — {tail}. 새 실행 없이 이전 정상 결과를 보여 주었습니다(멱등)."
+              + (" 처음부터 다시 보려면 -Reset" if a.offline else ""))
+        return EXIT_OK
+    print(f"REPLAY: PASS — {tail}")
+    return EXIT_OK
 
 
 if __name__ == "__main__":

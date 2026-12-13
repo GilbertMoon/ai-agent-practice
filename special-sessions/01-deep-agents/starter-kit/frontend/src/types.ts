@@ -156,4 +156,8 @@ export interface SubmitResult {
   path: string;
   decision?: Decision;
   reason_code?: string;
+  /** 새 실행이 없을 때(path="existing") 기존 실행 상태 구분과 서버 안내 문구 */
+  status?: RunStatus | null;
+  outcome?: string;
+  message?: string;
 }

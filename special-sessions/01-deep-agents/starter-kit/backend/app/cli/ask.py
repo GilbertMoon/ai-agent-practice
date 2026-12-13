@@ -35,11 +35,13 @@ def main() -> int:
         if not s.live_ready:
             print("ASK: FAIL — Live 실행에는 OPENAI_API_KEY·CHAT_MODEL·임베딩 모델 설정이 필요합니다. 키가 없으면 -Offline을 쓰세요.")
             return 1
-        n = db.fetch_one("SELECT count(embedding) AS n FROM chunks WHERE retired_at IS NULL")["n"]
-        if not n:
-            print("ASK: FAIL — 메인 DB에 임베딩된 청크가 없습니다. 1교시 .\\scripts\\index-corpus.ps1 -Sample 을 먼저 실행하세요"
-                  "(또는 cp01 복구 후 실행).")
-            return 1
+        from app.readiness import describe, index_status
+        st = index_status()
+        if not st["ready"]:
+            # 색인이 비어 있으면 모델을 부르지 않는다. (색인은 있는데 질문 관련 근거가 0건인 경우는 아래에서 정상 진행)
+            print(f"ASK: INDEX_NOT_READY — {describe(st)}")
+            print("  모델을 호출하지 않았습니다(비용 0).")
+            return 2
         from app.runs import default_model
         from app.retrieval import Retriever
         model, retriever = default_model(), Retriever()

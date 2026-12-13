@@ -1,14 +1,21 @@
 ﻿<#
-.SYNOPSIS  [S3-4] 예제 이벤트를 담당자에게 '도착'시킨다(질문 없이 처리 = Event-driven). 처리 결과 표와 'REPLAY: PASS|FAIL'.
+.SYNOPSIS  [S3-4] 예제 이벤트를 담당자에게 '도착'시킨다(질문 없이 처리 = Event-driven). 처리 결과 표와 마지막 줄 'REPLAY: ...'.
 .NOTES     기본은 Live(실제 LLM, 메인 DB, 비용 발생 — 1건 약 1~3분). -Offline은 대본 모델·합성 코퍼스·오프라인 DB(키 불필요).
-           같은 이벤트 버전은 한 번만 처리된다(멱등). 처음부터 다시 보려면 -Reset.
+           같은 이벤트 버전은 한 번만 처리된다(멱등). 처음부터 다시 보려면 -Reset(Live 메인 DB에서는 쓰지 않는다).
+           마지막 줄과 종료 코드($LASTEXITCODE):
+             REPLAY: PASS            0  새 실행이 정상으로 끝남
+             REPLAY: EXISTING        0  모두 이미 정상 처리됨(완료·승인 대기) → 새 실행 없음
+             REPLAY: FAIL            1  새 실행 실패, 또는 이전 실행이 실패·중단됨 → 안내대로 -RetryFailed
+             REPLAY: INDEX_NOT_READY 2  색인이 비어 모델을 부르지 않음 → 안내된 색인 명령 실행
+             REPLAY: IN_PROGRESS     3  다른 창·백엔드에서 아직 실행 중 → 끝난 뒤 다시 확인
+           -RetryFailed: 같은 버전의 실패·중단 실행을 새 실행으로 다시 시도(실패 기록 유지, 초기화 불필요, Live 비용 발생).
 .EXAMPLE   .\scripts\replay-event.ps1 -Offline -Reset -All            # 7개 이벤트: ACTION·SILENT·HOLD·중복·정정
 .EXAMPLE   .\scripts\replay-event.ps1 -Offline -Event E05_rack_collapse_weak_evidence.json -User u-logistics
 .EXAMPLE   .\scripts\replay-event.ps1 -Event E01_scaffold_fall_v1.json   # Live 1건
 .EXAMPLE   .\scripts\replay-event.ps1 -Offline -All -Approve            # 승인 요청은 자동 승인
 #>
 param([string]$User = 'u-construction', [string]$Event, [switch]$All, [switch]$Approve, [switch]$Reject,
-      [switch]$Reset, [switch]$Offline)
+      [switch]$Reset, [switch]$Offline, [switch]$RetryFailed)
 . "$PSScriptRoot\_common.ps1"
 if (-not $Event -and -not $All) { throw "-Event <파일명> 또는 -All 을 지정하세요(파일 목록: data\events)." }
 if ($Approve -and $Reject) { throw "-Approve와 -Reject는 함께 쓸 수 없습니다." }
@@ -25,6 +32,7 @@ Invoke-WithEnv $vars {
     if ($All) { $a += '--all' } else { $a += @('--event', $Event) }
     if ($Approve) { $a += '--approve' }
     if ($Reject) { $a += '--reject' }
+    if ($RetryFailed) { $a += '--retry-failed' }
     Invoke-Py @a
 }
 exit $LASTEXITCODE

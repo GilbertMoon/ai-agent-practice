@@ -128,10 +128,13 @@ class GateResult:
 
 
 # ---------------------------------------------------------------- pre_gate가 쓰는 조회(제공)
-def _existing_run(conn, user_id: str, e: EventIn) -> dict | None:
-    """이 사용자가 같은 (event_id, version)을 이미 처리한 실행."""
+def _existing_run(conn, user_id: str, e: EventIn, retry_failed: bool = False) -> dict | None:
+    """이 사용자가 같은 (event_id, version)을 이미 처리한 실행. 실패하지 않은 실행을 우선한다.
+    retry_failed=True(명시적 재시도)면 실패(FAILED) 실행은 없는 것으로 본다(기록은 그대로 남는다)."""
     return conn.execute("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
-                           AND path <> 'baseline'""", (user_id, e.event_id, e.version)).fetchone()
+                           AND path <> 'baseline' AND (%s = false OR status <> 'FAILED')
+                           ORDER BY (status = 'FAILED'), created_at DESC LIMIT 1""",
+                        (user_id, e.event_id, e.version, retry_failed)).fetchone()
 
 
 def _duplicate_of(conn, user_id: str, reg: Registration) -> dict | None:
@@ -158,10 +161,11 @@ def _resolved_assessment(conn, user_id: str, e: EventIn) -> dict | None:
     return a if a and a["status"] == "RESOLVED" else None
 
 
-def pre_gate(conn, user_id: str, reg: Registration) -> GateResult:
-    """사용자별 이전 상태를 보고 결정론적으로 판단할 수 있는 경우를 처리한다. conn은 잠금이 걸린 트랜잭션."""
+def pre_gate(conn, user_id: str, reg: Registration, retry_failed: bool = False) -> GateResult:
+    """사용자별 이전 상태를 보고 결정론적으로 판단할 수 있는 경우를 처리한다. conn은 잠금이 걸린 트랜잭션.
+    retry_failed=True: 같은 버전의 실패 실행을 명시적으로 다시 시도(실패 기록은 남긴다)."""
     e = reg.event
-    existing = _existing_run(conn, user_id, e)
+    existing = _existing_run(conn, user_id, e, retry_failed)
     if existing:                                          # 같은 버전 재수신 → 새 실행 없음(멱등)
         return GateResult("existing", existing_run_id=str(existing["run_id"]))
     # [TODO 3-1] 완료: 재게시 → 비실질 변경 → 옛 버전 → 해결됨 순서로 검사, 나머지는 Agent

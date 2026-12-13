@@ -68,6 +68,52 @@ function Get-LiveEnv {
        SS01_WORKSPACE_ROOT = $null; SS01_OUTBOX_DIR = $null }
 }
 
+function Test-PortFree([int]$p) {
+    # 127.0.0.1:p 에 잠깐 열어 보고 바로 닫는다(다른 프로세스는 건드리지 않음).
+    $l = $null
+    try { $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $p); $l.Start(); return $true }
+    catch { return $false }
+    finally { if ($l) { try { $l.Stop() } catch { } } }
+}
+
+function Get-PortOwner([int]$p) {
+    # 포트를 듣고 있는 프로세스(이름·PID). 알 수 없으면 $null. 종료하지 않는다.
+    try {
+        $c = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction Stop | Select-Object -First 1
+        if ($c) {
+            $proc = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue
+            return [pscustomobject]@{ Pid = $c.OwningProcess; Name = $(if ($proc) { $proc.ProcessName } else { '?' }) }
+        }
+    } catch { }
+    return $null
+}
+
+function Find-FreePort([int]$from, [int]$count = 20) {
+    for ($p = $from; $p -lt $from + $count; $p++) { if (Test-PortFree $p) { return $p } }
+    return $null
+}
+
+function Get-LiveViteLock {
+    # 이 프로젝트(frontend)의 Vite 개발 서버가 이미 떠 있으면 그 lock 기록을 돌려준다(Vite 8 command lock).
+    # 기록의 PID가 살아 있고 시작 시각도 같을 때만 '실행 중'으로 본다. lock 파일은 지우지 않는다(Vite가 스스로 정리).
+    $dir = Join-Path $Frontend 'node_modules\.vite\lock'
+    if (-not (Test-Path $dir)) { return $null }
+    $root = ($Frontend -replace '\\', '/').TrimEnd('/')
+    foreach ($f in Get-ChildItem $dir -Filter *.json -ErrorAction SilentlyContinue) {
+        try { $r = Get-Content $f.FullName -Raw -Encoding utf8 | ConvertFrom-Json } catch { continue }
+        if ($r.command -ne 'dev' -or ([string]$r.root).TrimEnd('/') -ine $root) { continue }
+        $proc = Get-Process -Id ([int]$r.pid) -ErrorAction SilentlyContinue
+        if (-not $proc) { continue }
+        if ($r.startTime -and ([string]$r.startTime).StartsWith('win32:')) {
+            try { if ("win32:$($proc.StartTime.ToUniversalTime().Ticks)" -ne [string]$r.startTime) { continue } } catch { }
+        }
+        $url = $null
+        if ($r.urls -and $r.urls.local) { $url = @($r.urls.local)[0] }
+        return [pscustomobject]@{ Pid = [int]$r.pid; Url = $url }
+    }
+    return $null
+}
+
 function Get-DotEnvValue([string]$key) {
     # .env에서 값 하나를 읽는다(출력하지 않음).
     if (-not (Test-Path $EnvFile)) { return $null }

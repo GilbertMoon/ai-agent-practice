@@ -123,6 +123,8 @@ def _submit(uid: str, event: EventIn, source: str | None) -> dict:
         return runs.submit_event(uid, event, source_file=source)
     except runs.QueueFull as exc:
         raise ApiError(429, "QUEUE_FULL", str(exc)) from exc
+    except runs.IndexNotReady as exc:
+        raise ApiError(409, "INDEX_NOT_READY", str(exc)) from exc
     except ValueError as exc:
         raise ApiError(409, "EVENT_VERSION_CONFLICT", str(exc)) from exc
 

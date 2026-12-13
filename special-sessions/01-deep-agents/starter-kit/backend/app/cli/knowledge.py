@@ -50,8 +50,18 @@ def search(query: str, k: int) -> list:
         print(f"  {i}. {h.score:.3f}  {h.chunk_id}  {h.title} p.{h.page}")
         print(f"       \"{' '.join(h.text.split())[:90]}…\"")
     if not hits:
-        print("  (결과 없음: 색인이 비었거나 하한 미만)")
+        print("  (결과 없음: 색인은 준비됐지만 이 질의와 관련도 하한 이상인 근거가 없습니다. 질의를 바꿔 보세요.)")
     return hits
+
+
+def _index_guard(label: str) -> int | None:
+    """색인이 비었으면 질의 임베딩(비용)을 쓰기 전에 원인과 해결 명령을 알려 주고 2를 돌려준다."""
+    from app.readiness import describe, index_status
+    st = index_status()
+    if st["ready"]:
+        return None
+    print(f"{label}: INDEX_NOT_READY — {describe(st)}")
+    return 2
 
 
 def live_check() -> int:
@@ -59,6 +69,9 @@ def live_check() -> int:
     if not s.live_ready:
         print("STEP 1 LIVE: FAIL — OPENAI_API_KEY·임베딩 모델 설정이 없습니다.")
         return 1
+    guard = _index_guard("STEP 1 LIVE")
+    if guard is not None:
+        return guard
     row = db.fetch_one("""SELECT count(*) FILTER (WHERE retired_at IS NULL) AS active,
                                  count(embedding) AS with_embedding,
                                  count(*) FILTER (WHERE embedding IS NULL AND retired_at IS NULL) AS missing,
@@ -88,8 +101,12 @@ def main() -> int:
             if not get_settings().live_ready:
                 print("SEARCH: FAIL — 질의 임베딩에 OPENAI_API_KEY가 필요합니다.")
                 return 1
+            guard = _index_guard("SEARCH")
+            if guard is not None:
+                return guard
             hits = search(a.query, a.k)
-            print(f"SEARCH: {'PASS' if hits else 'FAIL'} — {len(hits)}개")
+            print(f"SEARCH: {'PASS' if hits else 'NO_MATCH'} — {len(hits)}개"
+                  + ("" if hits else " (색인 정상, 이 질의의 관련 근거 없음)"))
             return 0 if hits else 1
         return live_check()
     finally:
