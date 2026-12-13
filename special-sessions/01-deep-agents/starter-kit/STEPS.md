@@ -42,7 +42,7 @@
 | 4 | S4-2 | SSE 스트리밍 | `backend\app\api.py` · TODO 4-2 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-2` | — | `TODO 4-2 PASS` | — |
 | 4 | S4-3 | 승인/거절 API(React 승인 버튼과 연결) | `backend\app\api.py` · TODO 4-3 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-3` | — | `TODO 4-3 PASS` | — |
 | 4 | S4-4 | Markdown 보고서 출처 절 | `backend\app\reports.py` · TODO 4-4 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-4` | — | `TODO 4-4 PASS` | — |
-| 4 | S4-5 | 통합 서비스 실행(FastAPI + React) | 없음 | 창 1 `.\scripts\start-backend.ps1 -Offline` 창 2 `.\scripts\start-frontend.ps1` → 브라우저 `http://127.0.0.1:5173` | 수신함에서 E01 재생 → 타임라인 실시간 갱신 → 승인 → Outbox 기록, 보고서 다운로드 | 화면에서 승인 후 상태 `승인 후 Mock Outbox 기록 완료` | — |
+| 4 | S4-5 | 통합 서비스 실행(FastAPI + React) | 없음 | 창 1 `.\scripts\start-backend.ps1 -Offline` 창 2 `.\scripts\start-frontend.ps1` → 브라우저 `http://127.0.0.1:5173` (서버를 끈 뒤 자동 점검: `.\scripts\check-ui.ps1`) | 수신함에서 E01 재생 → 타임라인 실시간 갱신 → 승인 → Outbox 기록, 보고서 다운로드 | 화면에서 승인 후 상태 메시지에 `Mock Outbox`, 자동 점검 `UI-CHECK: PASS` | — |
 | 4 | S4-6 | Deep Agent vs Single-call 비교 | `backend\app\baseline.py` · TODO 4-5 | `.\scripts\check-step.ps1 -Step 4` 그리고 **Live** `.\scripts\compare.ps1 -Event E01_scaffold_fall_v1.json` | 판단·모델 호출 수·토큰·시간 비교 표 | `STEP 4: PASS`, `COMPARE: PASS` | **cp04** |
 
 ## TODO 목록(파일별)

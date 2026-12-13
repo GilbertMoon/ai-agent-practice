@@ -55,7 +55,8 @@ def main() -> int:
     msgs = result.get("messages", [])
     calls = [tc for m in msgs if isinstance(m, AIMessage) for tc in (m.tool_calls or [])]
     tool_msgs = [m for m in msgs if isinstance(m, ToolMessage)]
-    answer = next((m.content for m in reversed(msgs) if isinstance(m, AIMessage) and m.content), "")
+    # 모델에 따라 content가 문자열 또는 블록 목록이다. .text는 둘 다 글자만 모아 준다.
+    answer = next((m.text for m in reversed(msgs) if isinstance(m, AIMessage) and m.text), "")
     if not isinstance(answer, str):
         answer = json.dumps(answer, ensure_ascii=False)
     print("== 계획(todos)")

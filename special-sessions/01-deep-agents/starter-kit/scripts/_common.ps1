@@ -37,15 +37,16 @@ function Invoke-Py {
     return
 }
 
-function Invoke-WithEnv([hashtable]$Vars, [scriptblock]$Body) {
+function Invoke-WithEnv([hashtable]$__EnvVars, [scriptblock]$__EnvBody) {
     # 환경변수를 잠시 바꿔 Body를 실행하고, 끝나면(오류·Ctrl+C 포함) 원래 값으로 되돌린다($null = 그동안 지움).
-    $saved = @{}
-    foreach ($k in $Vars.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k, 'Process') }
+    # 변수 이름을 특이하게 둔다: Body 안의 스크립트 변수(예: $K)를 이 함수의 지역 변수가 가리지 않게(PowerShell은 대소문자 무시).
+    $__envSaved = @{}
+    foreach ($__envName in $__EnvVars.Keys) { $__envSaved[$__envName] = [Environment]::GetEnvironmentVariable($__envName, 'Process') }
     try {
-        foreach ($k in $Vars.Keys) { [Environment]::SetEnvironmentVariable($k, $Vars[$k], 'Process') }
-        & $Body
+        foreach ($__envName in $__EnvVars.Keys) { [Environment]::SetEnvironmentVariable($__envName, $__EnvVars[$__envName], 'Process') }
+        & $__EnvBody
     } finally {
-        foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k], 'Process') }
+        foreach ($__envName in $__envSaved.Keys) { [Environment]::SetEnvironmentVariable($__envName, $__envSaved[$__envName], 'Process') }
     }
 }
 

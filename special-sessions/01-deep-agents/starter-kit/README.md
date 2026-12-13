@@ -114,7 +114,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 | 1 Build the Knowledge | 로딩 → 청킹·메타데이터 → 임베딩 → pgvector 저장 → 유사도 검색 → 검색 확인 | 1-1 ~ 1-5 | `fetch-corpus.ps1 -Sample` → `index-corpus.ps1 -Sample` → `knowledge.ps1 -Search` → `check-step -Step 1 -Live` |
 | 2 Build the Deep Agent | RAG Tool, Tool calling, `create_deep_agent`, write_todos, LangSmith | 2-1 ~ 2-4 | `ask.ps1 -Question "..."` |
 | 3 Build the Personal Agent | 이벤트 흐름, 프로필, 이전 판단, Subagent, 파일시스템, ACTION/SILENT/HOLD, 중복·정정 | 3-1 ~ 3-4 | `replay-event.ps1 -Offline -Reset -All` |
-| 4 Build the Product | FastAPI+React 연결, SSE, 승인/거절(HITL), Markdown 보고서, Deep Agent vs Single-call | 4-1 ~ 4-5 | `start-backend.ps1` + `start-frontend.ps1`, `compare.ps1` |
+| 4 Build the Product | FastAPI+React 연결, SSE, 승인/거절(HITL), Markdown 보고서, Deep Agent vs Single-call | 4-1 ~ 4-5 | `start-backend.ps1` + `start-frontend.ps1`, `check-ui.ps1`, `compare.ps1` |
 
 ### 놓쳤을 때: 체크포인트
 
@@ -144,19 +144,25 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 검증 환경은 Windows 10, PowerShell 5.1, Python 3.12, 로컬 pgvector, 국내 유선망이다.
 
-| 작업 | 시간 |
-|---|---|
-| `setup.ps1`(pip + npm, 캐시 없음) | MEASURE_SETUP |
-| `init-db.ps1` | MEASURE_INITDB |
-| `fetch-corpus.ps1 -Sample`(7종, 약 17MB) | MEASURE_FETCH |
-| `index-corpus.ps1 -Sample`(실제 임베딩) | MEASURE_INDEX |
-| `check-step.ps1 -Step N`(교시별 자동 검사) | MEASURE_CHECK |
-| `replay-event.ps1 -Offline -Reset -All` | MEASURE_REPLAY |
-| Live 에이전트 1회(이벤트 E01) | MEASURE_LIVE |
+| 작업 | 측정 시간 | 비고 |
+|---|---|---|
+| `setup.ps1`(venv + pip + pip check + npm ci) | 약 160초 | 패키지 캐시가 없는 PC·느린 망에서는 더 걸린다. **수업 전에** 끝낸다. |
+| `init-db.ps1`(DB 2개 생성·마이그레이션·시드) | 약 3초 | |
+| `check-env.ps1` / `-Live` | 약 1초 / 약 9초 | |
+| `fetch-corpus.ps1 -Sample`(7종, 약 17MB) | 약 3초 | 기관 서버 상태에 따라 다르다. |
+| `index-corpus.ps1 -Sample`(실제 임베딩) | 약 8초 | 청크 35개, 임베딩 토큰 약 19,000 |
+| `check-step.ps1 -Step N`(교시별 자동 검사) | 7~12초 | 1교시 7초, 2교시 7초, 3교시 11초, 4교시 12초 |
+| `check-step.ps1 -Step 1 -Live` | 약 10초 | |
+| `ask.ps1 -Offline` / Live | 약 7초 / 약 17초 | Live: 모델 메시지 8개, 검색 1회 |
+| `replay-event.ps1 -Offline -Reset -All`(7건) | 약 10초 | |
+| `check-ui.ps1`(브라우저 화면 점검) | 약 110초 | 서버 2개 시작과 Playwright 실행 포함 |
+| Live 에이전트 1회(E01, 승인 대기까지) | 약 65초 | 모델 호출 22회, 도구 호출 19회, Subagent 2회, 토큰 약 128,000 |
+| 승인 후 재개(Live) | 약 8초 | 모델 호출 1회 |
+| `compare.ps1`(Single-call 1회) | 약 13초 | 모델 호출 1회, 토큰 약 6,700 |
 
-Live 비용은 다음과 같다.
-- 표본 색인은 임베딩 수만 토큰 수준이다.
-- 에이전트 실행 1회는 모델 호출 10~20회다. 정확한 값은 각 명령이 출력하는 사용량을 본다.
+Live 에이전트는 실행 1회에 토큰 약 13만 개를 쓴다. 이 측정에서 Single-call은 같은 판단(ACTION)을 냈고, 토큰은 약 1/20이었다.
+비용 차이가 무엇을 사는지가 4교시 분석의 주제다. 계획, 위임, 중간 산출물, 근거 수, 승인 후 재개가 그 후보다.
+수강생 전원이 Live 에이전트를 여러 번 돌리면 비용과 속도 제한(rate limit)이 문제가 될 수 있다. 3교시 반복 실습은 오프라인으로 하고, Live는 1~2회만 권장한다.
 
 ## 5. 폴더 구조
 

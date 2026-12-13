@@ -7,6 +7,7 @@
 #>
 param([switch]$Stop)
 . "$PSScriptRoot\_common.ps1"
+$ErrorActionPreference = 'Continue'   # docker는 진행 상황·경고를 stderr로 쓴다. 성공 여부는 종료 코드로 판단한다.
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "Docker가 없습니다. Docker Desktop을 설치·실행하거나 옵션 A(기존 PostgreSQL)를 쓰세요." }
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { throw "Docker 엔진에 연결할 수 없습니다. Docker Desktop을 실행한 뒤 다시 시도하세요." }

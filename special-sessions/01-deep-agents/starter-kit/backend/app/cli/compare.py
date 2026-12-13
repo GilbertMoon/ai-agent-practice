@@ -27,7 +27,7 @@ def main() -> int:
     configure_tracing_env()
     ev = load_event_file(DATA_DIR / "events" / a.event)
     register(ev, a.event)
-    run = db.fetch_one("""SELECT run_id, decision, reason_code, usage, extract(epoch FROM finished_at - started_at) AS sec,
+    run = db.fetch_one("""SELECT run_id, decision, reason_code, usage,
                                  (SELECT count(*) FROM evidence e WHERE e.run_id = r.run_id) AS evidence
                           FROM runs r WHERE user_id=%s AND event_id=%s AND event_version=%s AND path='agent'""",
                        (a.user, ev.event_id, ev.version))
@@ -44,7 +44,8 @@ def main() -> int:
     rows = [("판단", run["decision"], b["decision"]), ("사유 코드", run["reason_code"], b["reason_code"]),
             ("모델 호출", agent_calls, b["usage"]["model_calls"]), ("도구 호출", agent_tools, b["usage"]["tool_calls"]),
             ("검색 근거 수", run["evidence"], b["retrieved"]), ("총 토큰", agent_tokens, b["usage"]["total_tokens"]),
-            ("시간(초, 승인 대기 제외 아님)", round(float(run["sec"] or 0), 1), b["latency_s"])]
+            ("처리 시간(초, 승인 대기 제외)", round(sum(float(p.get("elapsed_s") or 0) for p in phases), 1),
+             b["latency_s"])]
     print(f"== {ev.event_id} v{ev.version} / 사용자 {a.user}")
     print(f"  {'항목':<26} {'Deep Agent':>14} {'Single-call':>14}")
     for name, x, y in rows:
