@@ -48,7 +48,7 @@ if (Test-Path $EnvFile) {
     $text = [IO.File]::ReadAllText((Join-Path $Kit '.env.example'), [Text.Encoding]::UTF8)
     $text = $text.Replace('<임의의-긴-비밀번호>', $pw).Replace('<SS01_PG_PASSWORD와-같은-값>', $pw)
     [IO.File]::WriteAllText($EnvFile, $text, (New-Object Text.UTF8Encoding $false))
-    Write-Ok ".env 생성(DB 비밀번호는 무작위, 화면에 표시하지 않음). Live 실습을 하려면 .env의 OPENAI_API_KEY·CHAT_MODEL을 채우세요."
+    Write-Ok ".env 생성(DB 비밀번호는 무작위, 화면에 표시하지 않음). Live 실습을 하려면 .env의 OPENAI_API_KEY에 본인 키를 넣으세요(CHAT_MODEL은 gpt-6-luna로 들어 있음)."
     # 옵션 B 볼륨이 이미 있으면 그 DB는 이전 .env의 비밀번호로 만들어졌다 → 새 비밀번호로는 접속할 수 없다.
     if (Get-Command docker -ErrorAction SilentlyContinue) {
         $oldVolume = $null
