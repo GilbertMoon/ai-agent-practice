@@ -312,6 +312,39 @@ def test_interrupted_after_send_is_not_retried(clean):
     assert again["created"] is False and again["run_id"] == rid and _count_runs(e) == 1 and _outbox() == 1
 
 
+def test_repost_of_failed_run_after_send_is_still_duplicate(clean):
+    from app.events import pre_gate, register
+    e = event(E01)
+    rid = running_run(U, e)
+    db.execute("UPDATE runs SET status='FAILED' WHERE run_id=%s", (rid,))
+
+    def gate():
+        reg = register(event("E03_scaffold_fall_duplicate_post.json"))
+        with db.transaction() as c:
+            return pre_gate(c, U, reg)
+    assert gate().path == "agent"                       # 아무것도 보내지 못한 실패 실행: 재게시는 다시 판단
+    aid = db.fetch_one("""INSERT INTO approvals (approval_id, run_id, user_id, event_id, event_version, action_name,
+                                                 action_args, payload_hash, status)
+                          VALUES (gen_random_uuid(), %s, %s, %s, %s, 'send_review_request', '{}'::jsonb, 't', 'EXECUTED')
+                          RETURNING approval_id""", (rid, U, e.event_id, e.version))["approval_id"]
+    db.execute("""INSERT INTO outbox (outbox_id, approval_id, run_id, user_id, channel, payload)
+                  VALUES (gen_random_uuid(), %s, %s, %s, 'email', '{}'::jsonb)""", (aid, rid, U))
+    g = gate()                                          # 이미 보낸 실패 실행: 같은 본문 재게시는 중복(두 번 보내지 않음)
+    assert (g.path, g.reason_code) == ("deterministic", "DUPLICATE_EVENT")
+
+
+def test_claim_if_idle_treats_connection_failure_as_live(monkeypatch):
+    def boom():
+        raise psycopg.OperationalError("too many connections")
+    monkeypatch.setattr(runs, "_lease_conn", boom)
+    with runs.claim_if_idle("00000000-0000-0000-0000-000000000000") as idle:
+        assert idle is False
+    assert runs.run_is_live("00000000-0000-0000-0000-000000000000") is True
+    with pytest.raises(runs.LeaseUnavailable):
+        with runs.run_lease("00000000-0000-0000-0000-000000000000"):
+            pass
+
+
 def test_recover_protects_fresh_queued_and_cleans_old_queued(clean):
     e = event(E01)
     rid = running_run(U, e)

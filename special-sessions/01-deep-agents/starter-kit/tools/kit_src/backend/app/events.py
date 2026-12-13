@@ -145,7 +145,8 @@ def _duplicate_of(conn, user_id: str, reg: Registration) -> dict | None:
     return conn.execute("""SELECT r.run_id, r.event_id FROM runs r JOIN events ev
                              ON ev.event_id = r.event_id AND ev.version = r.event_version
                            WHERE r.user_id=%s AND ev.content_hash=%s AND r.event_id <> %s AND r.path <> 'baseline'
-                             AND r.status <> 'FAILED'
+                             AND (r.status <> 'FAILED'
+                                  OR EXISTS (SELECT 1 FROM outbox o WHERE o.run_id = r.run_id))
                            ORDER BY r.created_at LIMIT 1""", (user_id, reg.content_hash, reg.event.event_id)).fetchone()
 
 

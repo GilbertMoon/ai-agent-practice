@@ -17,8 +17,9 @@ function Test-PortBusy([int]$port) {
     $c = New-Object Net.Sockets.TcpClient
     try { $c.Connect('127.0.0.1', $port); return $true } catch { return $false } finally { $c.Close() }
 }
-function Wait-Http([string]$url, [int]$seconds) {
+function Wait-Http([string]$url, [int]$seconds, $proc) {
     for ($i = 0; $i -lt $seconds; $i++) {
+        if ($proc -and $proc.HasExited) { return $false }   # 띄운 스크립트가 바로 끝났으면(포트·DB 문제) 기다리지 않는다
         try { Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 2 | Out-Null; return $true } catch { Start-Sleep 1 }
     }
     return $false

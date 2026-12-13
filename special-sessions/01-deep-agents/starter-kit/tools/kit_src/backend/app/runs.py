@@ -128,10 +128,16 @@ def _lease_conn():
 @contextmanager
 def run_lease(run_id: str):
     """이 프로세스가 run_id를 처리하는 동안 쥐는 표지. 다른 프로세스가 쥐고 있으면 풀릴 때까지 기다린다."""
+    conn = None
     try:
         conn = _lease_conn()
         conn.execute("SELECT pg_advisory_lock(%s, hashtext(%s))", (_LEASE_CLASS, run_id))
     except Exception as exc:  # noqa: BLE001
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:  # noqa: BLE001
+                pass
         raise LeaseUnavailable(f"LEASE_UNAVAILABLE: {type(exc).__name__}") from exc
     try:
         yield
@@ -144,8 +150,14 @@ def run_lease(run_id: str):
 
 @contextmanager
 def claim_if_idle(run_id: str):
-    """아무 프로세스도 처리하지 않으면 표지를 잡아 True(잡은 동안 다른 프로세스가 처리를 시작하지 못함), 아니면 False."""
-    conn = _lease_conn()
+    """아무 프로세스도 처리하지 않으면 표지를 잡아 True(잡은 동안 다른 프로세스가 처리를 시작하지 못함), 아니면 False.
+    표지 연결을 만들 수 없으면 '처리 중'으로 간주해 False(안전한 쪽: 아무것도 FAILED로 바꾸지 않는다)."""
+    try:
+        conn = _lease_conn()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("claim_if_idle: lease connection failed (%s); treating run %s as live", type(exc).__name__, run_id)
+        yield False
+        return
     try:
         yield bool(conn.execute("SELECT pg_try_advisory_lock(%s, hashtext(%s))",
                                 (_LEASE_CLASS, run_id)).fetchone()[0])
