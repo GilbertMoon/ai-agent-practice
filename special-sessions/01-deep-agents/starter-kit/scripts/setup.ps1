@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS  [S0-1] 최초 설치: Python 3.12 가상환경 + 고정 버전 패키지 + pip check + npm ci + .env 생성.
 .NOTES     기존 .env는 덮어쓰지 않는다. 새 .env는 .env.example을 복사하고 DB 비밀번호만 무작위로 채운다(화면에 표시 안 함).
-           DB는 만들지 않는다. 다음 단계: (옵션 B) .\scripts\start-db-docker.ps1 → .\scripts\init-db.ps1
+           DB는 만들지 않는다. 다음 단계: .\scripts\init-db.ps1 (옵션 B Docker는 .\scripts\start-db-docker.ps1 먼저)
 .EXAMPLE   .\scripts\setup.ps1
 .EXAMPLE   .\scripts\setup.ps1 -SkipFrontend      # 백엔드만 다시 설치
 #>
@@ -65,6 +65,6 @@ if (Test-Path $EnvFile) {
 
 Write-Host ""
 Write-Host "다음 단계:" -ForegroundColor Cyan
-Write-Host "  옵션 B(Docker): .\scripts\start-db-docker.ps1 ; .\scripts\init-db.ps1"
-Write-Host "  옵션 A(기존 PostgreSQL+pgvector): .env의 SS01_DATABASE_URL 수정 후 .\scripts\init-db.ps1"
+Write-Host "  옵션 A(기본, 내 PC의 PostgreSQL+pgvector 0.8 이상): .env의 SS01_DATABASE_URL 수정 후 .\scripts\init-db.ps1"
+Write-Host "  옵션 B(로컬 PostgreSQL이 없을 때 Docker): .\scripts\start-db-docker.ps1 ; .\scripts\init-db.ps1"
 Write-Result 'SETUP' $true ("({0:N0}초)" -f $sw.Elapsed.TotalSeconds)

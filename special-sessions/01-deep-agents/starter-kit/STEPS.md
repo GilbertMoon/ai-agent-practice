@@ -5,7 +5,7 @@
 
 ## 공통 규칙
 
-- 작업 위치(이하 `<kit>`): 저장소의 `special-sessions\01-deep-agents\starter-kit` 폴더. 모든 명령은 **Windows PowerShell 5.1**에서 `<kit>`를 현재 폴더로 두고 실행한다.
+- 작업 위치(이하 `<kit>`): 저장소의 `special-sessions\01-deep-agents\starter-kit` 폴더. 모든 명령은 Windows 10/11의 **Windows PowerShell 5.1**에서 `<kit>`를 현재 폴더로 두고 실행한다.
 - 스크립트 실행이 막히면 창마다 한 번: `Set-ExecutionPolicy -Scope Process Bypass`
 - 자동 검사: `.\scripts\check-step.ps1 -Step N` (N=1~4). 특정 TODO만: `.\scripts\check-step.ps1 -Step 1 -Todo 1-3`.
   결과는 TODO별 `PASS`/`FAIL`/`TODO`(아직 구현 안 함) 표와 마지막 줄 `STEP N: PASS` 또는 `STEP N: FAIL`로 나온다.
@@ -25,7 +25,7 @@
 | Period | Step ID | 목표 | 학생 파일 · TODO | 명령(작업 위치 `<kit>`) | 기대 출력 | PASS 기준 | 체크포인트 |
 |---|---|---|---|---|---|---|---|
 | 0 준비 | S0-1 | 설치 | 없음 | `.\scripts\setup.ps1` | `OK 백엔드 패키지 설치`, `OK pip check`, `OK npm 패키지 설치`, `OK .env 생성` | 마지막 줄 `SETUP: PASS` | — |
-| 0 준비 | S0-2 | DB 준비(A 또는 B) | 없음 | A) `.env`의 `SS01_DATABASE_URL`을 기존 PostgreSQL(pgvector 0.8 이상 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
+| 0 준비 | S0-2 | DB 준비(A 기본, B 대안) | 없음 | A(기본) `.env`의 `SS01_DATABASE_URL`을 내 PC의 PostgreSQL(pgvector 0.8 이상 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B(로컬 PostgreSQL이 없을 때) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
 | 0 준비 | S0-3 | 환경 점검 | 없음 | `.\scripts\check-env.ps1` (키가 있으면 `-Live`) | 항목별 PASS/FAIL 표(키 값은 set/missing만) | 마지막 줄 `CHECK-ENV: PASS` (`-Live`는 LLM·Embedding까지 PASS) | — |
 | 1 Build the Knowledge | S1-1 | 공공 PDF 원문 받기(재배포 대신 공식 출처에서 직접) | 없음 | `.\scripts\fetch-corpus.ps1 -Sample` | 문서별 `DOWNLOADED`/`EXISTS`와 `sha256 OK`(SHA-256이 없는 수동 문서 D18만 `sha256 미등록 — 대조 생략`) | 7개 문서 모두 `sha256 OK`, 마지막 줄 `FETCH: PASS` | — |
 | 1 | S1-2 | 문서 로딩(페이지 텍스트 추출·정규화·개인정보 가림) | `backend\app\indexing\loader.py` · TODO 1-1 | `.\scripts\check-step.ps1 -Step 1 -Todo 1-1` 그리고 `.\scripts\knowledge.ps1 -Inspect D05` | 페이지 수, 페이지별 글자 수, 청크 수 | `TODO 1-1 PASS` | — |

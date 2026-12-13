@@ -14,12 +14,12 @@
 
 | 항목 | 버전 | 확인 명령 |
 |---|---|---|
-| Windows PowerShell | 5.1(Windows 10/11 기본) | `$PSVersionTable.PSVersion` |
+| 운영체제 · 셸 | Windows 10/11, **Windows PowerShell 5.1**(Windows 기본 셸) | `$PSVersionTable.PSVersion` |
 | Python | **3.12** | `py -3.12 --version` |
 | Node.js | 20 LTS 이상(npm 포함) | `node --version` |
-| PostgreSQL + pgvector | 옵션 A: PostgreSQL 16/17에 pgvector **0.8 이상**(검색이 `hnsw.iterative_scan`을 씀) · 옵션 B: Docker Desktop | 아래 1-2 참고 |
-| OpenAI API 키 | Live 실습용(없으면 오프라인 모드로 진행) | — |
-| LangSmith API 키 | 선택(Trace 보기) | — |
+| PostgreSQL + pgvector | 옵션 A(기본): 내 PC의 PostgreSQL 16/17에 pgvector **0.8 이상**(검색이 `hnsw.iterative_scan`을 씀) · 옵션 B(로컬 PostgreSQL이 없을 때): Docker Desktop | 아래 1-2 참고 |
+| OpenAI API 키 | Live 실습용. **각자 본인 키**(비용 본인 부담). 없으면 오프라인 데모로 진행 | — |
+| LangSmith API 키 | 선택(Trace 보기). 각자 본인 LangSmith 계정의 키 | — |
 
 PowerShell 창을 열고 Kit 폴더로 이동한 뒤, 창마다 한 번 실행 정책을 풀어 준다.
 
@@ -43,21 +43,21 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 마지막 줄에 `SETUP: PASS`가 나오면 된다.
 
-### 1-2. DB 준비: 옵션 A 또는 B 중 하나
+### 1-2. DB 준비: 옵션 A(기본) 또는 B
 
-**옵션 B: Docker(가장 간단)**
-```powershell
-.\scripts\start-db-docker.ps1      # pgvector/pgvector:pg17 컨테이너(digest 고정, pgvector 1.0.0), 127.0.0.1:5433
-.\scripts\init-db.ps1
-```
-
-**옵션 A: 이미 설치한 PostgreSQL(Docker 불필요)**
+**옵션 A(기본): 내 PC에 설치한 PostgreSQL + pgvector(Docker 불필요)**
 1. pgvector 확장(**0.8 이상**)을 설치한다. Windows에서는 PostgreSQL 설치 관리자(Stack Builder)나 pgvector 릴리스를 쓴다.
    확장을 만들 권한이 있는 계정이어야 한다. 0.8 미만이면 `init-db.ps1`과 `check-env.ps1`이 FAIL로 알려 준다.
 2. `.env`의 `SS01_DATABASE_URL`을 내 서버에 맞게 고친다. 예: `postgresql://postgres:<비밀번호>@127.0.0.1:5432/ss01_student`
    - DB 이름은 `ss01_` 로 시작하고, 소문자·숫자·밑줄만 쓴다.
    - DB가 없으면 `init-db.ps1`이 만든다(계정에 CREATEDB 권한 필요).
 3. `.\scripts\init-db.ps1`
+
+**옵션 B: 로컬 PostgreSQL이 없을 때 Docker**(`.env`의 DB 줄은 setup.ps1이 만든 그대로 둔다)
+```powershell
+.\scripts\start-db-docker.ps1      # pgvector/pgvector:pg17 컨테이너(digest 고정, pgvector 1.0.0), 127.0.0.1:5433
+.\scripts\init-db.ps1
+```
 
 `init-db.ps1`은 DB 3개를 준비한다. 모두 `INIT-DB: PASS`가 나와야 한다.
 
@@ -79,9 +79,9 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 | 키 | 필수 여부 |
 |---|---|
-| `OPENAI_API_KEY` | Live 실습에 필요 |
-| `CHAT_MODEL` | Live 실습에 필요(강사가 안내한 모델 ID) |
-| `LANGSMITH_API_KEY` | 선택 |
+| `OPENAI_API_KEY` | Live 실습에 필요. **각자 본인의 OpenAI 키**(비용 본인 부담, Live 에이전트 1회 약 12만~15만 토큰). 키가 없으면 오프라인 데모로 진행 |
+| `CHAT_MODEL` | `.env.example`에 `gpt-6-luna`로 들어 있다(바꾸지 않는다) |
+| `LANGSMITH_API_KEY` | 선택. 각자 본인 LangSmith 계정의 키. Trace를 보려면 `LANGSMITH_TRACING=true`로 바꾼다 |
 
 여러 프로젝트가 같은 키 파일을 쓴다면 `.env`에 `SS01_SHARED_ENV_FILE=<키 파일 경로>`를 적어도 된다.
 **`.env`는 Git에 올리지 않는다**(`.gitignore`에 포함).

@@ -106,7 +106,9 @@ def main() -> int:
         return 1
     except psycopg.Error as exc:
         msg = str(exc)
-        if "vector" in msg and ("extension" in msg or "control file" in msg or "확장" in msg):
+        # 권한 오류를 먼저 본다('permission denied to create extension "vector"'를 미설치로 잘못 안내하지 않게).
+        if "vector" in msg and "permission denied" not in msg and "권한" not in msg and (
+                "extension" in msg or "control file" in msg or "확장" in msg):
             print("INIT-DB: FAIL — pgvector 확장이 설치되지 않은 PostgreSQL입니다. 옵션 B(Docker pgvector)를 쓰거나 pgvector를 설치하세요.")
         elif "permission denied" in msg or "권한" in msg:
             print(f"INIT-DB: FAIL — 권한 부족({type(exc).__name__}). DB 생성(CREATEDB)·확장 생성 권한이 있는 계정을 쓰거나, "
