@@ -57,7 +57,7 @@ class BaselineOutput(DecisionProposal):
 
 def _context(user_id: str, event_id: str, version: int) -> dict:
     ev = db.fetch_one("SELECT payload FROM events WHERE event_id=%s AND version=%s", (event_id, version))
-    # 에이전트 도구(get_event_details)와 같은 범위: 이 사용자의 실행이 있는 이전 버전만(R01 E-01)
+    # 에이전트 도구(get_event_details)와 같은 범위: 이 사용자의 실행이 있는 이전 버전만
     prev_versions = db.fetch_all("""SELECT e.version, e.payload->>'summary' AS summary, e.payload->>'details' AS details
                                     FROM events e WHERE e.event_id=%s AND e.version < %s
                                       AND EXISTS (SELECT 1 FROM runs r WHERE r.user_id=%s AND r.event_id=e.event_id

@@ -97,7 +97,7 @@ def _hold_body(decision: dict) -> str:
 
 
 def save(run_id: str, markdown: str, validation: dict, agent_body: str | None, conn=None) -> None:
-    """conn이 주어지면 호출자의 트랜잭션 안에서 저장한다(상태 확인과 원자적으로, R03 V-05)."""
+    """conn이 주어지면 호출자의 트랜잭션 안에서 저장한다(상태 확인과 원자적으로)."""
     (conn.execute if conn is not None else db.execute)("""INSERT INTO reports (run_id, markdown, validation, agent_body) VALUES (%s,%s,%s,%s)
                   ON CONFLICT (run_id) DO UPDATE SET markdown=EXCLUDED.markdown, validation=EXCLUDED.validation,
                     agent_body=EXCLUDED.agent_body, updated_at=now()""",

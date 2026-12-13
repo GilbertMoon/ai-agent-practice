@@ -110,7 +110,7 @@ export function RunDetailView({ user, runId, onChanged }: { user: string; runId:
     onChanged();
   }, [load, onChanged]);
 
-  // 실행 정보를 받기 전에는 live 여부를 모른다(null) → 구독을 미뤄 초기 이중 조회를 없앤다(R01 D-09)
+  // 실행 정보를 받기 전에는 live 여부를 모른다(null) → 구독을 미뤄 초기 이중 조회를 없앤다
   const live = run ? LIVE.has(run.status) : null;
   const { events, state, reconnects } = useRunStream(user, runId, live, refresh, streamNonce);
   // 승인·거절 후: 재개된 실행의 이벤트를 다시 받는다(동기 재개로 이미 끝났어도 REST로 따라잡음)

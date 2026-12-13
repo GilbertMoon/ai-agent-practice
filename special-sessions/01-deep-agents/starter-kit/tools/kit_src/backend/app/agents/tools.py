@@ -72,7 +72,7 @@ def build_tools(ctx: RunContext, execute_review_request) -> dict:
         if not cur:
             return _json({"error": "EVENT_NOT_FOUND"})
         # 이벤트 테이블은 사용자 간 공유된다. 다른 사용자가 등록한 버전이 이 사용자의 Agent 문맥에
-        # 섞이지 않도록(교차 사용자 프롬프트 주입 방지, R01 E-01) 이 사용자의 실행이 있는 버전만 준다.
+        # 섞이지 않도록(교차 사용자 프롬프트 주입 방지) 이 사용자의 실행이 있는 버전만 준다.
         versions = db.fetch_all("""SELECT e.version, e.payload->>'summary' AS summary, e.payload->>'details' AS details
                                    FROM events e
                                    WHERE e.event_id=%s AND e.version < %s

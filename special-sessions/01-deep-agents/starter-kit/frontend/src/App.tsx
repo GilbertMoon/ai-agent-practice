@@ -43,7 +43,7 @@ export default function App() {
     if (profiles && user && !profiles.some((p) => p.user_id === user)) setUser(null);
   }, [profiles, user]);
 
-  // 프로필을 바꾼 뒤 늦게 도착한 이전 사용자의 응답은 버린다(R01 D-06).
+  // 프로필을 바꾼 뒤 늦게 도착한 이전 사용자의 응답은 버린다.
   const userRef = useRef(user);
   userRef.current = user;
   const loadRuns = useCallback(() => {

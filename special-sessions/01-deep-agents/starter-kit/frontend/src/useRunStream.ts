@@ -40,13 +40,13 @@ export function useRunStream(user: string | null, runId: string | null, live: bo
     setState(runId ? "loading" : "idle");
   }, [user, runId]);
 
-  // 사용자가 다시 시도하면 이전 재연결 횟수 표시는 지운다(R04 C4-08)
+  // 사용자가 다시 시도하면 이전 재연결 횟수 표시는 지운다
   useEffect(() => {
     if (nonce > 0) setReconnects(0);
   }, [nonce]);
 
   useEffect(() => {
-    // live === null: 실행 상태를 아직 모름. 상태를 받은 뒤 한 번만 조회·구독한다(R01 D-09 초기 이중 조회).
+    // live === null: 실행 상태를 아직 모름. 상태를 받은 뒤 한 번만 조회·구독한다(초기 이중 조회).
     if (!user || !runId || live === null) return;
     let cancelled = false;
     let es: EventSource | null = null;

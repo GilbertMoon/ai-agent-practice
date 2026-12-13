@@ -5,16 +5,19 @@
 .EXAMPLE   .\scripts\check-step.ps1 -Step 1
 .EXAMPLE   .\scripts\check-step.ps1 -Step 1 -Todo 1-3
 .EXAMPLE   .\scripts\check-step.ps1 -Step 1 -Live
+.EXAMPLE   .\scripts\check-step.ps1 -Step 3 -Todo 3-1 -Detail   # 실패 위치(파일·줄)와 오류 내용을 자세히
 #>
 param(
     [Parameter(Mandatory = $true)][ValidateRange(1, 4)][int]$Step,
     [string]$Todo,
-    [switch]$Live
+    [switch]$Live,
+    [switch]$Detail
 )
 . "$PSScriptRoot\_common.ps1"
 Assert-Python
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$a = @('-m', 'pytest', '-m', "step$Step", '--tb=line')
+$a = @('-m', 'pytest', '-m', "step$Step", '--tb=no', '--show-capture=no', '-rN')
+if ($Detail) { $a = @('-m', 'pytest', '-m', "step$Step", '--tb=short') }
 if ($Todo) {
     if ($Todo -notmatch '^[1-4]-[1-5]$') { throw "-Todo 형식은 1-3 처럼 '교시-번호'입니다." }
     if ([int]$Todo.Substring(0, 1) -ne $Step) { throw "TODO $Todo 는 $($Todo.Substring(0,1))교시 항목입니다. -Step $($Todo.Substring(0,1)) 로 실행하세요." }

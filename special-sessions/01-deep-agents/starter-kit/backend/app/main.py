@@ -98,7 +98,7 @@ app = FastAPI(title="SafetyMate API (SS01)", version="1.0.0", lifespan=lifespan,
               description="산업안전 Personal Agent 교육용 Reference API. 이벤트·프로필은 합성 데이터.")
 app.add_middleware(CORSMiddleware, allow_origins=list(get_settings().cors_origins), allow_methods=["GET", "POST"],
                    allow_headers=["X-User-Id", "Content-Type", "Last-Event-ID"], expose_headers=["Content-Disposition"])
-# DNS 리바인딩 방지(R01 E-03): 로컬 호스트 이름으로 온 요청만 받는다. testserver는 FastAPI TestClient용.
+# DNS 리바인딩 방지: 로컬 호스트 이름으로 온 요청만 받는다. testserver는 FastAPI TestClient용.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 app.include_router(router)
 
@@ -114,6 +114,12 @@ async def validation_error(request: Request, exc: RequestValidationError):
     errors = [{"loc": list(e.get("loc", [])), "msg": e.get("msg")} for e in exc.errors()]
     return JSONResponse({"error": {"code": "VALIDATION_ERROR", "message": "요청 형식이 올바르지 않습니다.",
                                    "details": errors}}, status_code=422)
+
+
+@app.exception_handler(NotImplementedError)
+async def todo_not_done(request: Request, exc: NotImplementedError):
+    # Starter Kit: 아직 구현하지 않은 [TODO x-y]를 화면·응답에 그대로 알려 준다.
+    return JSONResponse({"error": {"code": "TODO_NOT_IMPLEMENTED", "message": str(exc)}}, status_code=501)
 
 
 @app.exception_handler(Exception)

@@ -208,7 +208,7 @@ async def stream(request: Request, run_id: Annotated[str, Depends(stream_owner)]
     """SSE. 브라우저 EventSource는 헤더를 못 보내므로 user 쿼리로 사용자를 받는다.
     재연결은 after(마지막으로 받은 seq) 또는 Last-Event-ID 다음부터 이어서 보낸다.
 
-    종료 판정(R01 C-03): 서버는 상태를 커밋한 뒤 종료 이벤트(run_completed·run_failed·approval_required)를
+    종료 판정: 서버는 상태를 커밋한 뒤 종료 이벤트(run_completed·run_failed·approval_required)를
     기록한다. 그래서 상태만 보고 끝내지 않고, 해당 종료 이벤트까지 보냈거나 상태 변경 후 유예(GRACE_POLLS)가
     지났을 때 끝낸다. 연결 1회 최대 유지 시간(sse_max_seconds)이 지나면 닫으며, 클라이언트는 after=seq로 재연결한다."""
     try:

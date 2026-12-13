@@ -40,7 +40,7 @@ _registered: set[str] = set()
 
 def register_profile(model) -> None:
     """모델별 HarnessProfile: general-purpose 서브에이전트 비활성화, 위험 built-in 제외(beta API)."""
-    # 비공개 모듈 의존(R01 F-12): HarnessProfile 키를 deepagents와 같은 규칙으로 만들기 위해 쓴다. requirements.txt에서
+    # 비공개 모듈 의존: HarnessProfile 키를 deepagents와 같은 규칙으로 만들기 위해 쓴다. requirements.txt에서
     # deepagents 버전을 고정했고, 버전이 바뀌어 사라지면 안전 설정(general-purpose 비활성화)을 조용히 건너뛰지 않고 멈춘다.
     try:
         from deepagents._models import get_model_identifier, get_model_provider

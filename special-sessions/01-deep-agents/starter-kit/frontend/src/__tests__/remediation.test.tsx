@@ -1,4 +1,4 @@
-// R01 수정 사항 회귀 테스트(D-01·D-02·D-07, report_saved 이벤트)
+// 화면 회귀 테스트(프로필 전환, 실행 상태 표시, report_saved 이벤트)
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ModeBadge } from "../components/Badges";
@@ -66,7 +66,7 @@ describe("실행 상세 (D-02·D-07)", () => {
     expect(screen.getByTestId("mode-badge")).toHaveTextContent("오프라인 Fixture");
   });
 
-  it("fixture 실행의 토큰은 합성 값으로 표시한다(R03 F2-08)", async () => {
+  it("fixture 실행의 토큰은 합성 값으로 표시한다", async () => {
     mount();
     expect(await screen.findByTestId("usage")).toHaveTextContent("합성 토큰");
     expect(screen.getByTestId("usage")).toHaveTextContent("실제 사용량 아님");

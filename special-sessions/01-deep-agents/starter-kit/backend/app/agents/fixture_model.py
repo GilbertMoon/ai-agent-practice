@@ -7,9 +7,9 @@ usage_metadata는 문자 수 기반 합성 값이며 실제 토큰이 아니다.
 script: demo | action | double_review | silent | hold | hold_info | bad_source | no_submit | model_error | bad_tool | injection
         | law_body | law_core | law_message
 
-double_review: action과 같되 마지막 응답에서 send_review_request를 두 번 호출한다(병렬 HITL 요청 처리 시험, R03 C2-04).
+double_review: action과 같되 마지막 응답에서 send_review_request를 두 번 호출한다(병렬 HITL 요청 처리 시험).
 
-demo(오프라인 서버 기본값, R01 F-02): 이벤트별로 정해 둔 대본을 고른다(DEMO_SCRIPTS). 강의 시연에서 ACTION·SILENT·HOLD
+demo(오프라인 서버 기본값): 이벤트별로 정해 둔 대본을 고른다(DEMO_SCRIPTS). 강의 시연에서 ACTION·SILENT·HOLD
 경로를 모두 오프라인으로 보여 주기 위한 것이며, 판단은 이벤트로만 정해진다(사용자 프로필별 개인화 판단은 live 모드에서만).
 대본이 없는 이벤트는 '오프라인 대본 없음' HOLD로 끝난다.
 """

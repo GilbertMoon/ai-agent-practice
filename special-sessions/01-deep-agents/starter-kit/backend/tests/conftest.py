@@ -107,7 +107,10 @@ def pytest_runtest_logreport(report):
         if report.outcome == "skipped":
             return
         state, why = ("PASS", "") if report.outcome == "passed" else _reason(report)
-        _results.setdefault(_key(report.nodeid), []).append((report.nodeid.split("::")[-1], state, why))
+        key = _key(report.nodeid)
+        if state == "TODO" and key.startswith("TODO ") and f"[{key}]" not in why:
+            why = f"먼저 필요 → {why}"   # 이 검사는 앞 TODO의 코드도 쓴다. 앞 TODO부터 PASS로.
+        _results.setdefault(key, []).append((report.nodeid.split("::")[-1], state, why))
 
 
 def pytest_terminal_summary(terminalreporter):

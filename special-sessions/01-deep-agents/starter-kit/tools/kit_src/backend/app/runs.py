@@ -270,7 +270,7 @@ def _execute(run_id: str, reg: Registration | None) -> None:
     ctx = _context(run)
     budget = Budget(_limits())
     agent, ws, model = _agent_for(run, ctx, budget)
-    # 실행 모드는 시작 시점에 기록한다(실행 중에도 화면 배지 표시, R03 D2-01). 사용량은 단계가 끝날 때 합친다.
+    # 실행 모드는 시작 시점에 기록한다(실행 중에도 화면 배지 표시). 사용량은 단계가 끝날 때 합친다.
     db.execute("UPDATE runs SET usage = coalesce(usage,'{}'::jsonb) || %s WHERE run_id=%s",
                (db.json_param({"agent_mode": model_mode(model)}), run_id))
     emit(run_id, "run_started", {"path": "agent", "event_id": run["event_id"], "version": run["event_version"]})
@@ -367,7 +367,7 @@ def _handle_interrupt(run: dict, final: dict, interrupts, agent_body, agent, bud
                 md, validation = reports.compose(run, final, agent_body, approval)
                 reports.save(run_id, md, validation, agent_body, conn=c)
         if newer:
-            # 보고서를 Agent 본문과 함께 먼저 저장한다. finish_superseded는 저장된 본문으로 10절만 다시 쓴다(R03 V-01).
+            # 보고서를 Agent 본문과 함께 먼저 저장한다. finish_superseded는 저장된 본문으로 10절만 다시 쓴다.
             approval = db.fetch_one("SELECT * FROM approvals WHERE approval_id=%s", (approval_id,))
             md, validation = reports.compose(run, final, agent_body, approval)
             reports.save(run_id, md, validation, agent_body)
@@ -376,7 +376,7 @@ def _handle_interrupt(run: dict, final: dict, interrupts, agent_body, agent, bud
         cur = db.fetch_one("SELECT status FROM approvals WHERE approval_id=%s", (approval_id,))
         if not cur or cur["status"] in ("FAILED", "SUPERSEDED"):
             # 커밋 직후 복구 실패 처리 등으로 승인 요청이 무효가 됐다 → 결정할 수 없는 승인 알림을 보내지 않는다.
-            # 빠르게 승인·거절된 경우에도 요청 이벤트는 남긴다(R05 R5C-04). 다만 이벤트는 커밋 뒤에 기록하므로, 커밋과 이
+            # 빠르게 승인·거절된 경우에도 요청 이벤트는 남긴다. 다만 이벤트는 커밋 뒤에 기록하므로, 커밋과 이
             # 기록 사이에 결정이 들어오면 타임라인에서 요청이 결정 뒤에 보일 수 있다(표시 순서만의 한계, 승인 가능 여부는
             # DB 상태로 판단하고 decide가 PENDING이 아닌 승인을 거부한다. R05b #4)
             log.warning("approval %s is %s after commit; events not emitted", approval_id, cur and cur["status"])
@@ -424,7 +424,7 @@ def _complete(run: dict, final: dict, agent_body: str | None) -> None:
         approval = db.fetch_one("SELECT * FROM approvals WHERE run_id=%s", (run_id,))
         md, validation = reports.compose(run, final, agent_body, approval)
     # 보고서 저장과 완료 전이를 실행 행 잠금 아래 한 트랜잭션으로 묶는다. 그 사이 다른 프로세스가 실패 처리했다면
-    # 보고서도 쓰지 않는다(R03 V-05).
+    # 보고서도 쓰지 않는다.
     with db.transaction() as c:
         cur = c.execute("SELECT status FROM runs WHERE run_id=%s FOR UPDATE", (run_id,)).fetchone()
         if not cur or cur["status"] != "RUNNING":

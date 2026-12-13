@@ -79,6 +79,7 @@ def prepare(fixture_corpus: bool = False) -> dict:
     out = {"database": name, "created": created, "migrations": migrations, "seed": seeded, **info}
     if fixture_corpus:
         out["fixture_corpus"] = load_fixture_corpus()
+        out["active_chunks"] = out["fixture_corpus"]["active_chunks"]
     return out
 
 
@@ -92,8 +93,15 @@ def main() -> int:
         print(f"INIT-DB: FAIL — DB에 연결할 수 없습니다({type(exc).__name__}). DB 서버가 실행 중인지, .env의 "
               "SS01_DATABASE_URL(호스트·포트·사용자·비밀번호)이 맞는지 확인하세요.")
         return 1
-    except psycopg.errors.FeatureNotSupported:
-        print("INIT-DB: FAIL — pgvector 확장이 설치되지 않은 PostgreSQL입니다. 옵션 B(Docker pgvector)를 쓰거나 pgvector를 설치하세요.")
+    except psycopg.Error as exc:
+        msg = str(exc)
+        if "vector" in msg and ("extension" in msg or "control file" in msg or "확장" in msg):
+            print("INIT-DB: FAIL — pgvector 확장이 설치되지 않은 PostgreSQL입니다. 옵션 B(Docker pgvector)를 쓰거나 pgvector를 설치하세요.")
+        elif "permission denied" in msg or "권한" in msg:
+            print(f"INIT-DB: FAIL — 권한 부족({type(exc).__name__}). DB 생성(CREATEDB)·확장 생성 권한이 있는 계정을 쓰거나, "
+                  "관리자가 DB와 vector 확장을 먼저 만들어 주세요.")
+        else:
+            print(f"INIT-DB: FAIL — {type(exc).__name__}: {msg.splitlines()[0] if msg else ''}")
         return 1
     finally:
         db.close_pool()
