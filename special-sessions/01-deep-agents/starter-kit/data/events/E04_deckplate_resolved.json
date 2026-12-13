@@ -1,0 +1,18 @@
+{
+  "event_id": "EVT-DECK-002",
+  "version": 1,
+  "event_type": "follow_up_notice",
+  "synthetic": true,
+  "source": "교육용 합성 이벤트 (실제 사고사례 아님)",
+  "published_at": "2026-12-04T14:00:00+09:00",
+  "title": "데크플레이트 처짐 사례 재공지",
+  "industry": "construction",
+  "work_type": "슬래브 콘크리트 타설",
+  "hazard_types": ["붕괴"],
+  "equipment": ["데크플레이트"],
+  "summary": "지난 10월 공유된 데크플레이트 처짐 사례를 협력업체 게시판에 다시 공지한다. 신규 내용은 없다.",
+  "details": "기존 사례와 동일하며 각 현장은 기존 조치 결과를 유지하면 된다.",
+  "status": "RESOLVED",
+  "related_issue_id": "deckplate-collapse",
+  "reporter_note": "재공지"
+}

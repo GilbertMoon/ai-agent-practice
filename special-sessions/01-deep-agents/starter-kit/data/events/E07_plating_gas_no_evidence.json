@@ -1,0 +1,18 @@
+{
+  "event_id": "EVT-PLT-001",
+  "version": 1,
+  "event_type": "incident_case",
+  "synthetic": true,
+  "source": "교육용 합성 이벤트 (실제 사고사례 아님)",
+  "published_at": "2026-12-07T13:10:00+09:00",
+  "title": "도금 공정 시안화물 세척조 유해가스 누출 의심",
+  "industry": "manufacturing",
+  "work_type": "도금 세척조 약품 보충",
+  "hazard_types": ["화학물질 누출", "중독"],
+  "equipment": ["도금 세척조"],
+  "summary": "아연 도금 라인에서 세척조에 산성 약품을 보충하던 중 시안화수소 발생이 의심되어 작업자 2명이 어지러움을 호소했다.",
+  "details": "약품 혼합 순서와 국소배기장치 가동 여부가 확인되지 않았다.",
+  "status": "OPEN",
+  "related_issue_id": null,
+  "reporter_note": "업계 공유 사례"
+}

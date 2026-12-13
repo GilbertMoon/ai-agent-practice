@@ -1,0 +1,29 @@
+# 로컬 설정·비밀(커밋 금지)
+.env
+.env.*
+!.env.example
+
+# 가상환경·캐시
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 프런트엔드 빌드·의존성
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/*.tsbuildinfo
+
+# 실행 산출물(Agent 작업공간·Mock Outbox·inbox)과 체크포인트 복구 백업
+outputs/
+backups/
+
+# 공공 PDF 원문(재배포하지 않음 — scripts/fetch-corpus.ps1로 각자 받는다)
+data/corpus/pdf/
+*.pdf
+*.part
+
+# 실행 로그(서버·검사 출력)
+*.log
