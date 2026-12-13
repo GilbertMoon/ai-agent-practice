@@ -11,6 +11,8 @@ import argparse
 import json
 import platform
 import re
+import shutil
+import subprocess
 import sys
 import time
 from importlib.metadata import PackageNotFoundError, version
@@ -90,6 +92,23 @@ def check_langsmith(s) -> dict:
         return {"status": "FAIL", "error": type(exc).__name__, "detail": _detail(exc)}
 
 
+def frontend_rows(app_root) -> list[tuple[str, str, str]]:
+    """4교시 화면 실행에 필요한 Node.js와 프런트엔드 패키지(npm ci 결과)."""
+    node = shutil.which("node")
+    if node:
+        try:
+            ver = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=10).stdout.strip()
+        except Exception as exc:  # noqa: BLE001
+            ver = f"실행 실패 {type(exc).__name__}"
+        node_row = ("Node.js", "PASS" if ver.startswith("v") else "FAIL", ver)
+    else:
+        node_row = ("Node.js", "FAIL", "없음 → Node.js 20 LTS 이상 설치(4교시 화면 실행에 필요)")
+    nm = app_root / "frontend" / "node_modules"
+    npm_row = ("npm 패키지", "PASS" if nm.is_dir() else "FAIL",
+               "frontend\\node_modules" if nm.is_dir() else "없음 → .\\scripts\\setup.ps1")
+    return [node_row, npm_row]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--live", action="store_true")
@@ -100,7 +119,8 @@ def main() -> int:
     from app.config import APP_ROOT
     py_ok = platform.python_version().startswith("3.12.")
     pkgs = _versions()
-    rows = [("Python 3.12", "PASS" if py_ok else "FAIL", platform.python_version()),
+    rows = [*frontend_rows(APP_ROOT),
+            ("Python 3.12", "PASS" if py_ok else "FAIL", platform.python_version()),
             ("패키지 설치", "PASS" if all(pkgs.values()) else "FAIL",
              ", ".join(k for k, v in pkgs.items() if not v) or f"deepagents {pkgs.get('deepagents')}"),
             (".env 파일", "PASS" if (APP_ROOT / ".env").exists() else "FAIL", "starter-kit\\.env"),
@@ -132,7 +152,10 @@ def main() -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
     for name, st, detail in rows:
         print(f"  {st:<5} {name:<22} {detail}")
+    # FAIL 줄이 하나라도 있으면 전체 FAIL(선택 항목 LangSmith만 예외).
     required = [r for r in rows if r[1] == "FAIL" and not (r[0] == "LangSmith(선택)")]
+    if required:
+        print("  실패 항목: " + ", ".join(r[0] for r in required))
     if not args.live and any(r[0] == "DB 연결" and r[1] == "FAIL" for r in rows):
         print("  힌트: DB가 아직 없다면 .\\scripts\\init-db.ps1 을 먼저 실행하세요(옵션 B는 start-db-docker.ps1 먼저).")
     print(f"CHECK-ENV{' (Live)' if args.live else ''}: {'PASS' if not required else 'FAIL'}")

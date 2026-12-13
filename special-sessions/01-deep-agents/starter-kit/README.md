@@ -6,7 +6,8 @@
 (ACTION / SILENT / HOLD) 판단하고, 사람 승인(HITL)을 거쳐 Markdown 보고서를 만드는 **개인 맞춤 안전 에이전트**를 만든다.
 
 - UI(React), FastAPI, DB 스키마·마이그레이션, SSE 배관, 이벤트 재생, 프로필, 승인 화면은 **미리 제공**한다.
-- 학생은 **에이전트의 핵심부**(지식 베이스 → Deep Agent → 개인 에이전트 → 서비스 연결)를 TODO 19개로 채운다.
+- 학생은 **에이전트의 핵심부**(지식 베이스 → Deep Agent → 개인 에이전트 → 서비스 연결)를 **TODO 18개**(ID 기준: 1교시 5, 2교시 4, 3교시 4, 4교시 5)로 채운다.
+  TODO 1-5와 4-3은 코드 블록이 두 곳(1-5a·1-5b, 4-3a·4-3b)이라, 학생 파일 안의 TODO 코드 블록은 모두 20개다.
 - 단계·파일·명령·통과 기준의 정본은 [STEPS.md](STEPS.md), 데이터 라이선스와 완성 코드 공개 정책은 [DATA.md](DATA.md)에 있다.
 
 ## 0. 준비물
@@ -114,7 +115,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 | 1 Build the Knowledge | 로딩 → 청킹·메타데이터 → 임베딩 → pgvector 저장 → 유사도 검색 → 검색 확인 | 1-1 ~ 1-5 | `fetch-corpus.ps1 -Sample` → `index-corpus.ps1 -Sample` → `knowledge.ps1 -Search` → `check-step -Step 1 -Live` |
 | 2 Build the Deep Agent | RAG Tool, Tool calling, `create_deep_agent`, write_todos, LangSmith | 2-1 ~ 2-4 | `ask.ps1 -Question "..."` |
 | 3 Build the Personal Agent | 이벤트 흐름, 프로필, 이전 판단, Subagent, 파일시스템, ACTION/SILENT/HOLD, 중복·정정 | 3-1 ~ 3-4 | `replay-event.ps1 -Offline -Reset -All` |
-| 4 Build the Product | FastAPI+React 연결, SSE, 승인/거절(HITL), Markdown 보고서, Deep Agent vs Single-call | 4-1 ~ 4-5 | `start-backend.ps1` + `start-frontend.ps1`, `check-ui.ps1`, `compare.ps1` |
+| 4 Build the Product | FastAPI+React 연결, SSE, 승인/거절(HITL), Markdown 보고서, Deep Agent vs Single-call | 4-1 ~ 4-5 | `init-db.ps1 -ResetRuntime -Offline` → `start-backend.ps1 -Offline` + `start-frontend.ps1`, `check-ui.ps1`, `compare.ps1` |
 
 ### 놓쳤을 때: 체크포인트
 
@@ -198,6 +199,7 @@ starter-kit/
 | `check-step` 표에 `TODO` | 그 TODO의 `NotImplementedError`가 아직 남아 있다. 블록 주석의 코드를 쓴다. |
 | 앞 TODO 메시지가 뒤 TODO 검사에서 보임 | 뒤 TODO가 앞 TODO 코드를 쓰기 때문이다. 앞 TODO부터 PASS로 만든다. |
 | 프런트엔드 포트 충돌 | `.\scripts\start-frontend.ps1 -Port 5174` |
+| 화면에서 E01을 수신했는데 승인 버튼이 없음(`이미 처리한 같은 버전`, `대체되었습니다`) | 3교시 재생에서 E01이 이미 처리되었다. 서버를 끄고 `.\scripts\init-db.ps1 -ResetRuntime -Offline` 후 다시 시작한다. |
 | 백엔드 포트 충돌 | `start-backend.ps1 -Port 8002` 와 `start-frontend.ps1 -BackendPort 8002` |
 | Live 명령이 키 오류 | `.\scripts\check-env.ps1 -Live`로 확인한다. 키가 없으면 같은 명령에 `-Offline`을 붙여 흐름만 따라간다. |
 

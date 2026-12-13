@@ -22,7 +22,7 @@
 | Period | Step ID | 목표 | 학생 파일 · TODO | 명령(작업 위치 `<kit>`) | 기대 출력 | PASS 기준 | 체크포인트 |
 |---|---|---|---|---|---|---|---|
 | 0 준비 | S0-1 | 설치 | 없음 | `.\scripts\setup.ps1` | `OK 백엔드 패키지 설치`, `OK pip check`, `OK npm 패키지 설치`, `OK .env 생성` | 마지막 줄 `SETUP: PASS` | — |
-| 0 준비 | S0-2 | DB 준비(A 또는 B) | 없음 | A) `.env`의 `SS01_DATABASE_URL`을 기존 PostgreSQL(pgvector 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | `OK DB 준비됨`, `migrations: [...]`, `seed: {profiles: 3, assessments: 7}` | 마지막 줄 `INIT-DB: PASS` | — |
+| 0 준비 | S0-2 | DB 준비(A 또는 B) | 없음 | A) `.env`의 `SS01_DATABASE_URL`을 기존 PostgreSQL(pgvector 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
 | 0 준비 | S0-3 | 환경 점검 | 없음 | `.\scripts\check-env.ps1` (키가 있으면 `-Live`) | 항목별 PASS/FAIL 표(키 값은 set/missing만) | 마지막 줄 `CHECK-ENV: PASS` (`-Live`는 LLM·Embedding까지 PASS) | — |
 | 1 Build the Knowledge | S1-1 | 공공 PDF 원문 받기(재배포 대신 공식 출처에서 직접) | 없음 | `.\scripts\fetch-corpus.ps1 -Sample` | 문서별 `DOWNLOADED`/`EXISTS`와 `sha256 OK` | 7개 문서 모두 `sha256 OK`, 마지막 줄 `FETCH: PASS` | — |
 | 1 | S1-2 | 문서 로딩(페이지 텍스트 추출·정규화·개인정보 가림) | `backend\app\indexing\loader.py` · TODO 1-1 | `.\scripts\check-step.ps1 -Step 1 -Todo 1-1` 그리고 `.\scripts\knowledge.ps1 -Inspect D05` | 페이지 수, 페이지별 글자 수, 청크 수 | `TODO 1-1 PASS` | — |
@@ -37,15 +37,18 @@
 | 3 Build the Personal Agent | S3-1 | 이벤트 사전 판단(중복·정정·이전 버전·해결됨) | `backend\app\events.py` · TODO 3-1 | `.\scripts\check-step.ps1 -Step 3 -Todo 3-1` | — | `TODO 3-1 PASS` | — |
 | 3 | S3-2 | 사용자 프로필 Tool | `backend\app\agents\tools.py` · TODO 3-2 | `.\scripts\check-step.ps1 -Step 3 -Todo 3-2` | — | `TODO 3-2 PASS` | — |
 | 3 | S3-3 | Subagent 위임과 파일시스템 | `backend\app\agents\builder.py` · TODO 3-3 | `.\scripts\check-step.ps1 -Step 3 -Todo 3-3` | — | `TODO 3-3 PASS` | — |
-| 3 | S3-4 | ACTION/SILENT/HOLD 서버 확정 규칙 | `backend\app\decisions.py` · TODO 3-4 | `.\scripts\check-step.ps1 -Step 3` 그리고 `.\scripts\replay-event.ps1 -Offline -All` (선택 **Live** `.\scripts\replay-event.ps1 -Event E01_scaffold_fall_v1.json`) | 이벤트별 `path`·`decision`·`reason_code` 표 | `STEP 3: PASS`, 재생 표가 기대값과 일치(`REPLAY: PASS`) | **cp03** |
+| 3 | S3-4 | ACTION/SILENT/HOLD 서버 확정 규칙 | `backend\app\decisions.py` · TODO 3-4 | `.\scripts\check-step.ps1 -Step 3` 그리고 `.\scripts\replay-event.ps1 -Offline -Reset -All` (선택 **Live** `.\scripts\replay-event.ps1 -Event E01_scaffold_fall_v1.json`) | 이벤트별 `path`·`decision`·`reason_code` 표 | `STEP 3: PASS`, 재생 표가 기대값과 일치(`REPLAY: PASS`) | **cp03** |
 | 4 Build the Product | S4-1 | HITL 재개 명령(approve/reject) | `backend\app\runs.py` · TODO 4-1 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-1` | — | `TODO 4-1 PASS` | — |
 | 4 | S4-2 | SSE 스트리밍 | `backend\app\api.py` · TODO 4-2 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-2` | — | `TODO 4-2 PASS` | — |
 | 4 | S4-3 | 승인/거절 API(React 승인 버튼과 연결) | `backend\app\api.py` · TODO 4-3 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-3` | — | `TODO 4-3 PASS` | — |
 | 4 | S4-4 | Markdown 보고서 출처 절 | `backend\app\reports.py` · TODO 4-4 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-4` | — | `TODO 4-4 PASS` | — |
-| 4 | S4-5 | 통합 서비스 실행(FastAPI + React) | 없음 | 창 1 `.\scripts\start-backend.ps1 -Offline` 창 2 `.\scripts\start-frontend.ps1` → 브라우저 `http://127.0.0.1:5173` (서버를 끈 뒤 자동 점검: `.\scripts\check-ui.ps1`) | 수신함에서 E01 재생 → 타임라인 실시간 갱신 → 승인 → Outbox 기록, 보고서 다운로드 | 화면에서 승인 후 상태 메시지에 `Mock Outbox`, 자동 점검 `UI-CHECK: PASS` | — |
+| 4 | S4-5 | 통합 서비스 실행(FastAPI + React) | 없음 | 창 1 **먼저** `.\scripts\init-db.ps1 -ResetRuntime -Offline` (S3-4 재생으로 E01이 이미 처리·대체되어 있으므로 오프라인 실행 이력을 비운다. 색인·프로필은 유지) 다음 `.\scripts\start-backend.ps1 -Offline` 창 2 `.\scripts\start-frontend.ps1` → 브라우저 `http://127.0.0.1:5173` (서버를 끈 뒤 자동 점검: `.\scripts\check-ui.ps1`) | 수신함에서 E01 재생 → 타임라인 실시간 갱신 → 승인 → Outbox 기록, 보고서 다운로드 | 화면에서 승인 후 상태 메시지에 `Mock Outbox`, 자동 점검 `UI-CHECK: PASS` | — |
 | 4 | S4-6 | Deep Agent vs Single-call 비교 | `backend\app\baseline.py` · TODO 4-5 | `.\scripts\check-step.ps1 -Step 4` 그리고 **Live** `.\scripts\compare.ps1 -Event E01_scaffold_fall_v1.json` | 판단·모델 호출 수·토큰·시간 비교 표 | `STEP 4: PASS`, `COMPARE: PASS` | **cp04** |
 
 ## TODO 목록(파일별)
+
+TODO ID는 **18개**다(1교시 5, 2교시 4, 3교시 4, 4교시 5). 1-5(1-5a `search_sql`, 1-5b `to_evidence`)와
+4-3(4-3a `approve`, 4-3b `reject`)은 코드 블록이 두 곳이어서, 학생 파일 14개 안의 TODO 코드 블록은 모두 **20개**다.
 
 | TODO | 파일 | 함수 | 한 줄 설명 |
 |---|---|---|---|
