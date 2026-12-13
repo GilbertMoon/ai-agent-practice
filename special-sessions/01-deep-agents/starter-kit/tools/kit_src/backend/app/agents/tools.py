@@ -227,8 +227,13 @@ def build_tools(ctx: RunContext, execute_review_request) -> dict:
         """현재 이벤트 원문(이 사용자가 처리한 이전 버전 포함), 담당자 프로필, 이 이벤트의 이전 처리 상태를 한 번에 반환한다.
         작업 시작 시 한 번만 호출한다."""
         # 병렬 도구 호출을 끈 상태에서는 조회 도구 3개가 모델 호출 3회가 된다. 같은 내용을 한 번에 준다.
+        try:
+            profile = json.loads(get_user_profile.invoke({}))
+        except NotImplementedError:
+            # 2교시(cp02)까지는 프로필 Tool(TODO 3-2)이 비어 있다. 개인화 없이 진행하고, 3교시에 프로필을 붙인다.
+            profile = {"note": "프로필 Tool 미구현(TODO 3-2 전): 담당자 정보 없이 판단한다."}
         return _json({"event_details": json.loads(get_event_details.invoke({})),
-                      "user_profile": json.loads(get_user_profile.invoke({})),
+                      "user_profile": profile,
                       "previous_state": json.loads(get_previous_state.invoke({}))})
 
     return {t.name: t for t in (get_event_details, get_user_profile, get_previous_state, get_case_context,
