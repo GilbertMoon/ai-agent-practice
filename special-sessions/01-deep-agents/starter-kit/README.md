@@ -298,7 +298,7 @@ CLI(`replay-event.ps1`, `compare.ps1`)와 백엔드(`start-backend.ps1`)는 Live
   3교시 승인 대기 건과 4교시 비교에 쓸 E01 기록이 사라진다. 색인·프로필은 남는다. Offline 초기화는 항상 `-Offline`을 함께 붙인다.
 - Live CLI 실행(`replay-event.ps1` 등)이 끝나기 전에 Ctrl+C로 끊지 않는다. 끊으면 다음 명령이 그 실행을 `FAILED`(중단)로 닫고 `REPLAY: FAIL`(`EXISTING_INTERRUPTED`)을 보여 준다. 그때는 같은 명령에 `-RetryFailed`를 붙여 다시 실행한다(Live 비용이 한 번 더 든다). CLI 실행이 끝난 뒤에 `start-backend.ps1`을 켠다(백엔드는 다른 창이 처리 중인 실행은 건드리지 않지만, 처리하던 프로세스가 사라진 실행은 시작할 때 `FAILED`로 닫는다).
 - **실행이 `RUNNING`(또는 `QUEUED`)인 동안 백엔드를 끄거나 다시 켜지 않는다.** 백엔드는 자동 재시작(`--reload`)이 없어서 4교시 TODO를 고친 뒤 다시 켜야 하는데, 그때 진행 중인 실행(예: E08 수신 직후, 승인 후 재개 중)이 있으면 다시 켜는 순간 그 실행이 `FAILED`(`INTERRUPTED_BY_RESTART`)가 된다(`-RetryFailed`로 다시 실행할 수 있지만 1~3분·비용이 더 든다). 화면에서 `WAITING_APPROVAL`이나 `COMPLETED`가 된 것을 보고 끈다.
-- **TODO 4-1 전에는 승인도 거절도 누르지 않는다**(TODO 4-1이 PASS가 될 때까지). 재개가 실패해 실행이 `FAILED`가 되고 그 승인 요청은 되살릴 수 없다(승인이면 승인 상태도 `FAILED`, 거절이면 `REJECTED`로 남는다. `-RetryFailed`로 그 이벤트를 처음부터 다시 실행할 수는 있다).
+- **TODO 4-1 전에는 승인도 거절도 누르지 않는다**(TODO 4-1이 PASS가 될 때까지). 재개가 실패해 실행이 `FAILED`가 되고 그 승인 요청은 되살릴 수 없다(승인이면 승인 상태도 `FAILED`, 거절이면 `REJECTED`로 남는다. E08을 받기 전이면 `-RetryFailed`로 그 이벤트를 처음부터 다시 실행할 수는 있다).
 - E08(`EVT-SCF-001 v2`, 같은 사건의 실질 정정)은 **E01 승인을 끝낸 뒤** 수신한다. E01이 승인 대기인 채로 E08이 도착하면 E01 승인 요청은 새 버전에 의해 무효화(`SUPERSEDED`)된다.
 - 같은 사건을 다시 돌리려고 이벤트 파일을 복사해 version이나 event_id를 바꾸지 않는다. 뒤의 E08·E09가 `EVENT_VERSION_CONFLICT`, `STALE_VERSION`, `DUPLICATE_EVENT` 등으로 막혀 4교시 흐름이 깨진다.
 
@@ -317,7 +317,7 @@ CLI(`replay-event.ps1`, `compare.ps1`)와 백엔드(`start-backend.ps1`)는 Live
 9. 강사 확인과 학생 본인의 명시적 동의 후에만 제한적으로 초기화
 
 - **실행 1건만 지우거나 되돌리는 기능은 Kit에 없다**(CLI·API·스크립트 모두 없음). 초기화는 메인 DB 실행 기록 전체 단위다.
-- `FAILED`가 된 버전은 **자동으로는** 다시 실행되지 않는다(같은 명령을 다시 쳐도 비용이 새로 들지 않게). 화면 수신은 안내만 보여 준다. 다시 실행하려면 원인(키·한도·네트워크)을 고친 뒤 같은 재생 명령에 `-RetryFailed`를 붙인다. 실패 기록과 다른 실행의 승인·Mock Outbox 기록은 그대로 남고, 초기화는 필요 없다.
+- `FAILED`가 된 버전은 **자동으로는** 다시 실행되지 않는다(같은 명령을 다시 쳐도 비용이 새로 들지 않게). 화면 수신은 안내만 보여 준다. 다시 실행하려면 원인(키·한도·네트워크)을 고친 뒤 같은 재생 명령에 `-RetryFailed`를 붙인다. 실패 기록과 다른 실행의 승인·Mock Outbox 기록은 그대로 남고, 초기화는 필요 없다. E08(같은 이벤트의 v2)을 이미 받은 뒤에는 E01을 `-RetryFailed`로 다시 실행해도 `STALE_VERSION`(SILENT)으로 끝나 새 판단이 나오지 않는다. 그때는 E08로 승인·비교한다.
 
   ```powershell
   .\scripts\replay-event.ps1 -Event E01_scaffold_fall_v1.json -RetryFailed
@@ -329,7 +329,7 @@ CLI(`replay-event.ps1`, `compare.ps1`)와 백엔드(`start-backend.ps1`)는 Live
    ```powershell
    .\scripts\compare.ps1 -Event E08_scaffold_fall_v2_material_correction.json
    ```
-   (E01이 **판단 전에** `FAILED`가 됐으면 E01 비교는 Single-call을 실행하기 전에 `COMPARE: FAIL — Deep Agent 실행이 FAILED 상태라 …`로 멈춘다(비용 없음). 판단 뒤 재개 단계에서 실패했다면 E01로도 비교할 수 있다.)
+   (E01이 **판단 전에** `FAILED`가 됐으면 E01 비교는 Single-call을 실행하기 전에 `COMPARE: FAIL — Deep Agent 실행이 FAILED 상태라 …`로 멈춘다(비용 없음). 판단 뒤 재개 단계에서 실패한 경우도 실행 상태가 `FAILED`이므로 같은 이유로 멈춘다. E01이 `FAILED`면 어느 경우든 E08로 비교한다.)
 3. Live E01은 `LIVE_PENDING`으로 적는다. 이때 Live로 거절할 대상이 남지 않으므로 거절 흐름은 `LIVE_PENDING`(또는 Offline 화면에서 확인했다면 `OFFLINE_PASS`)으로 적는다.
 
 **비교 해석 주의**: Deep Agent 실행은 시작할 때 판단 입력(이벤트 본문·프로필·기존 문서·색인·모델 설정·이전 처리 상태)을 기록한다(입력 스냅샷). `compare.ps1`은 Single-call에 지금 DB 상태가 아니라 이 기록을 넣고, `[1] 입력 조건` 표에 두 시점 값을 나란히 보여 준다. 그래서 E08을 받은 뒤(S4-5 이후)에 E01을 비교해도 같은 입력으로 비교된다(`참고: 지금 DB의 이전 처리 상태`는 정보 행).
@@ -523,7 +523,7 @@ starter-kit/
 | `ask.ps1`·`knowledge.ps1 -Search` | 색인이 비어 있으면 `ASK:`/`SEARCH: INDEX_NOT_READY` → 2(모델 호출 0) |
 | `start-frontend.ps1`·`start-backend.ps1` | `ALREADY_RUNNING`(화면만)·`PORT_IN_USE`·`FAIL` → 1 · Ctrl+C로 정상 중지 → 0. 모르는 인자를 주면 오류로 멈춘다 |
 
-재생 표의 `결과` 칸: `NEW_…`(이번에 새로 실행) · `EXISTING_COMPLETED`·`EXISTING_WAITING_APPROVAL`(이미 처리됨) · `EXISTING_IN_PROGRESS`(처리 중) · `EXISTING_FAILED`·`EXISTING_INTERRUPTED`(실패·중단 → `-RetryFailed`). `EXISTING_…`은 새 실행의 증거가 아니다. 사유 코드가 `DUPLICATE_EVENT`·`NON_MATERIAL_CHANGE`·`STALE_VERSION`·`ALREADY_RESOLVED`이면 LLM 없이 코드(Gate)가 끝낸 것이다.
+재생 표의 `결과` 칸: `NEW_…`(이번에 새로 실행) · `EXISTING_COMPLETED`·`EXISTING_WAITING_APPROVAL`(이미 처리됨) · `EXISTING_IN_PROGRESS`(처리 중) · `NEW_FAILED`(이번 실행 실패)·`EXISTING_FAILED`·`EXISTING_INTERRUPTED`(실패·중단 → `-RetryFailed`) · `EXISTING_FAILED_AFTER_SEND`(검토 요청 기록 뒤 실패 → `-RetryFailed` 불가, 강사에게). `EXISTING_…`은 새 실행의 증거가 아니다. 사유 코드가 `DUPLICATE_EVENT`·`NON_MATERIAL_CHANGE`·`STALE_VERSION`·`ALREADY_RESOLVED`이면 LLM 없이 코드(Gate)가 끝낸 것이다.
 
 | 증상 | 조치 |
 |---|---|
