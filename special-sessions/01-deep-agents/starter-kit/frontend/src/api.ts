@@ -1,5 +1,5 @@
 import type {
-  Approval, CatalogItem, EvidenceRow, Me, OutboxItem, Profile, Ready, Report, RunDetail, RunEvent, RunSummary,
+  Approval, ApprovalDetail, CatalogItem, EvidenceRow, Me, OutboxItem, Profile, Ready, Report, RunDetail, RunEvent, RunSummary,
   SubmitResult, WorkspaceFile,
 } from "./types";
 
@@ -51,12 +51,16 @@ export const api = {
   report: (u: string, id: string) => request<Report>(`/runs/${encodeURIComponent(id)}/report`, u),
   approvals: (u: string, status?: string) =>
     request<Approval[]>("/approvals" + (status ? `?status=${encodeURIComponent(status)}` : ""), u),
-  approve: (u: string, approvalId: string, comment?: string) =>
+  approval: (u: string, approvalId: string) =>
+    request<ApprovalDetail>(`/approvals/${encodeURIComponent(approvalId)}`, u),
+  lookupApproval: (u: string, ref: string) =>
+    request<{ approval_id: string }>(`/approvals/lookup/${encodeURIComponent(ref.trim().toUpperCase())}`, u),
+  approve: (u: string, approvalId: string, comment?: string, pin?: string) =>
     request<{ status: string }>(`/approvals/${encodeURIComponent(approvalId)}/approve`, u,
-      { method: "POST", body: JSON.stringify({ comment: comment || null }) }),
-  reject: (u: string, approvalId: string, comment?: string) =>
+      { method: "POST", body: JSON.stringify({ comment: comment || null }), headers: pin ? { "X-Approver-Pin": pin } : {} }),
+  reject: (u: string, approvalId: string, comment?: string, pin?: string) =>
     request<{ status: string }>(`/approvals/${encodeURIComponent(approvalId)}/reject`, u,
-      { method: "POST", body: JSON.stringify({ comment: comment || null }) }),
+      { method: "POST", body: JSON.stringify({ comment: comment || null }), headers: pin ? { "X-Approver-Pin": pin } : {} }),
   outbox: (u: string) => request<OutboxItem[]>("/outbox", u),
 };
 

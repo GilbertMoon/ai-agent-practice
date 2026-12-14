@@ -91,8 +91,9 @@ CREATE TABLE IF NOT EXISTS runs (
   FOREIGN KEY (event_id, event_version) REFERENCES events(event_id, version)
 );
 -- 같은 사용자·이벤트 버전에 대한 동시/중복 실행 방지(비교 실험용 baseline 실행은 제외).
-CREATE UNIQUE INDEX IF NOT EXISTS runs_one_per_event_version
-  ON runs (user_id, event_id, event_version) WHERE path <> 'baseline';
+-- 실패(FAILED)한 실행은 기록으로 남기고, 명시적 재시도(-RetryFailed)로 같은 버전의 새 실행을 만들 수 있게 제외한다.
+-- (이 규칙의 인덱스는 005_approval_validity_notify.sql의 runs_one_active_per_event_version_v2가 만든다:
+--  만료된 승인 요청으로 닫힌 실행도 '새 사례 만들기'를 위해 제외한다.)
 CREATE INDEX IF NOT EXISTS runs_user_idx ON runs (user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS run_events (

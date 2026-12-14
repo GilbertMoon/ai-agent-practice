@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 교육용 합성 Atom 피드(형식 시험용). 실제 공지가 아니다. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>[합성] SafetyMate 교육용 Atom 피드</title>
+  <id>urn:example:safetymate:atom</id>
+  <updated>2026-12-12T09:00:00+09:00</updated>
+  <entry>
+    <id>urn:example:safetymate:atom:a-001</id>
+    <title>[합성] 제조공장 프레스 금형 교체 중 끼임 주의</title>
+    <link rel="alternate" href="https://example.invalid/atom/a-001"/>
+    <published>2026-12-11T09:00:00+09:00</published>
+    <updated>2026-12-12T09:00:00+09:00</updated>
+    <category term="제조"/>
+    <summary type="html">&lt;p&gt;교육용 합성 공지입니다(실제 공지 아님). 프레스 금형 교체 중 안전블록 없이 손을 넣어 끼이는 사례가 있었습니다.&lt;/p&gt;</summary>
+  </entry>
+  <entry>
+    <id>urn:example:safetymate:atom:a-002</id>
+    <title>[합성] 교육 일정 안내</title>
+    <link href="https://example.invalid/atom/a-002"/>
+    <updated>2026-12-10T09:00:00Z</updated>
+    <content type="text">교육용 합성 공지입니다(실제 공지 아님). 정기 교육 일정 안내입니다.</content>
+  </entry>
+</feed>

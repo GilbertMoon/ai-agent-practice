@@ -61,7 +61,7 @@ export function EventInbox({ user, onSubmitted }: { user: string; onSubmitted: (
         <p className="notice small" role="status">
           {last.file}:{" "}
           {last.r.path === "existing"
-            ? "이미 처리한 같은 버전입니다(기존 실행을 표시)."
+            ? (last.r.message ?? "이미 처리한 같은 버전입니다(기존 실행을 표시).")
             : last.r.path === "deterministic"
               ? `사전 판정으로 종료 — ${label(REASON_LABEL, last.r.reason_code)} (모델 호출 없음)`
               : "에이전트 실행을 시작했습니다."}

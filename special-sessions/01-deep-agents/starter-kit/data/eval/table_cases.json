@@ -1,0 +1,29 @@
+{
+ "note": "표 질의 정답 사례(심화·선택 실습). 정답은 원문 PDF 쪽 이미지를 눈으로 보고 확인했다. answer는 값+단위를 원문 표기대로 적은 것이고, 비교는 공백을 무시한 포함 여부로 한다. row_key는 그 행을 가리키는 값(row_key_column 열의 값)이다. 질문에는 정답 값을 넣지 않았다.",
+ "cases": [
+  {"case_id": "T01", "question": "김천 지붕판넬 설치 중 추락 사망사고 현장의 공사금액은?",
+   "document_id": "D08", "page": 1, "row_key_column": "지역", "row_key": "김천", "column": "공사금액",
+   "value": "1~50", "unit": "억", "answer": "1~50억", "search_docs": ["D08"]},
+  {"case_id": "T02", "question": "김천 지붕 철골 위에서 발을 헛디딘 작업자는 몇 m 아래로 추락했나?",
+   "document_id": "D08", "page": 1, "row_key_column": "지역", "row_key": "김천", "column": "재해개요",
+   "value": "5.5", "unit": "m", "answer": "5.5m", "search_docs": ["D08"]},
+  {"case_id": "T03", "question": "담양 전주 안전대 추락 사망사고 현장의 공사금액은?",
+   "document_id": "D08", "page": 1, "row_key_column": "지역", "row_key": "담양", "column": "공사금액",
+   "value": "1", "unit": "억 미만", "answer": "1억 미만", "search_docs": ["D08"]},
+  {"case_id": "T04", "question": "구리 교량 상판 자재반출용 개구부 추락 사고의 공사금액은?",
+   "document_id": "D08", "page": 1, "row_key_column": "지역", "row_key": "구리", "column": "공사금액",
+   "value": "120", "unit": "억 이상", "answer": "120억 이상", "search_docs": ["D08"]},
+  {"case_id": "T05", "question": "춘천 이동식 비계 작업발판 콘크리트 할석 작업 추락 사고 현장의 공사금액은?",
+   "document_id": "D08", "page": 2, "row_key_column": "지역", "row_key": "춘천", "column": "공사금액",
+   "value": "50~120", "unit": "억", "answer": "50~120억", "search_docs": ["D08"]},
+  {"case_id": "T06", "question": "논산 철거공사 굴착기 클램프 사고에서 트럭 기사가 추락한 높이는?",
+   "document_id": "D08", "page": 2, "row_key_column": "지역", "row_key": "논산", "column": "재해개요",
+   "value": "2.5", "unit": "m", "answer": "2.5m", "search_docs": ["D08"]},
+  {"case_id": "T07", "question": "사다리작업 시의 추락방지 점검에서 사용금지를 확인하는 작업높이 기준은?",
+   "document_id": "D15", "page": 2, "row_key_column": "구분", "row_key": "사다리작업 시의 추락방지", "column": "점검내용",
+   "value": "3.5", "unit": "미터 초과", "answer": "3.5미터 초과", "search_docs": ["D15"]},
+  {"case_id": "T08", "question": "지붕작업 시의 추락방지 점검표에서 작업발판 폭 기준은?",
+   "document_id": "D15", "page": 2, "row_key_column": "구분", "row_key": "지붕작업 시의 추락방지", "column": "점검내용",
+   "value": "30", "unit": "cm이상", "answer": "30cm이상", "search_docs": ["D15"]}
+ ]
+}

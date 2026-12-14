@@ -8,6 +8,7 @@ PROMPT_VERSION 1은 판단 기준 블록이 없었다. 2부터 에이전트와 �
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from typing import Any
@@ -20,7 +21,7 @@ from app.decisions import REASON_CODES, DecisionProposal, check_report, finalize
 from app.retrieval import Retriever
 
 K = 8
-PROMPT_VERSION = 5  # 3: 공통 판단 기준 문구 중립화. 4: '조치 핵심을 직접 다루는 근거' 요건. 5: 여러 위험요인·업종이 다른 문서 기준 명확화, 규칙 문구 일치
+PROMPT_VERSION = 6  # 6: 이전 처리 블록에 처리 이력·승인 결과 포함(Agent 도구와 같은 범위).3: 공통 판단 기준 문구 중립화. 4: '조치 핵심을 직접 다루는 근거' 요건. 5: 여러 위험요인·업종이 다른 문서 기준 명확화, 규칙 문구 일치
 
 PROMPT = """당신은 산업안전 담당자를 돕는 분석 도우미다. 아래 이벤트가 이 담당자에게 조치가 필요한지 판단하라.
 판단: ACTION(담당자 검토·조치 필요) | SILENT(알릴 필요 없음) | HOLD(근거·정보 부족으로 보류)
@@ -55,7 +56,53 @@ class BaselineOutput(DecisionProposal):
     report_markdown: str = Field(default="", max_length=12000, description="8개 절 보고서 본문")
 
 
-def _context(user_id: str, event_id: str, version: int) -> dict:
+def _sha(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+
+
+def corpus_fingerprint() -> dict:
+    """검색 대상(활성 chunk: ID·본문 해시·임베딩 모델) 집합의 지문. 색인이 바뀌면 값이 달라진다."""
+    r = db.fetch_one("""SELECT count(*) AS n, count(embedding) AS embedded,
+                               md5(coalesce(string_agg(chunk_id || ':' || content_hash || ':' || coalesce(embedding_model, '')
+                                                       || ':' || (embedding IS NOT NULL)::text, ',' ORDER BY chunk_id), '')) AS h
+                        FROM chunks WHERE retired_at IS NULL""")
+    return {"chunks": r["n"], "embedded": r["embedded"], "hash": r["h"][:16]}
+
+
+def _model_settings() -> dict:
+    """판단 결과에 영향을 주는 모델·검색 설정(비교 조건 대조용)."""
+    from app import retrieval
+    from app.config import get_settings
+    s = get_settings()
+    return {"chat_model": s.chat_model, "reasoning_effort": s.reasoning_effort,
+            "embedding_model": s.embedding_model, "min_score": retrieval.MIN_SCORE}
+
+
+def decision_input_snapshot(user_id: str, event_id: str, version: int, run_id: str | None = None) -> dict:
+    """Agent 실행 직전의 판단 입력을 기록한다(runs.gate.input_snapshot).
+    나중에 Single-call 비교를 하면 '지금' DB 상태가 아니라 이 시점의 이전 처리 상태·처리 이력·승인 결과로
+    같은 조건을 재현한다(비교 대상 실행 자신의 판단이 '이전 처리 상태'로 들어가는 것을 막는다).
+    한계: 실행 도중 같은 이벤트의 다른 버전이 처리되면 Agent가 그 뒤에 읽는 상태와 달라질 수 있다."""
+    ctx = _context(user_id, event_id, version, exclude_run_id=run_id)
+    ev = db.fetch_one("SELECT content_hash FROM events WHERE event_id=%s AND version=%s", (event_id, version))
+    return {"state": ctx["state"], "previous_versions": ctx["previous_versions"],
+            "history": ctx["history"], "approvals": ctx["approvals"],
+            "event_content_hash": ev["content_hash"] if ev else None,
+            "profile_sha": _sha(ctx["profile"]), "assessments_sha": _sha(ctx["assessments"]),
+            "corpus": corpus_fingerprint(), **_model_settings(),
+            "captured_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+
+
+def current_inputs(user_id: str, event_id: str, version: int, exclude_run_id: str | None = None) -> dict:
+    """비교 시점의 같은 항목(스냅샷과 대조용)."""
+    ctx = _context(user_id, event_id, version, exclude_run_id=exclude_run_id)
+    ev = db.fetch_one("SELECT content_hash FROM events WHERE event_id=%s AND version=%s", (event_id, version))
+    return {"event_content_hash": ev["content_hash"] if ev else None, "profile_sha": _sha(ctx["profile"]),
+            "assessments_sha": _sha(ctx["assessments"]), "corpus": corpus_fingerprint(),
+            **_model_settings(), "state": ctx["state"]}
+
+
+def _context(user_id: str, event_id: str, version: int, exclude_run_id: str | None = None) -> dict:
     ev = db.fetch_one("SELECT payload FROM events WHERE event_id=%s AND version=%s", (event_id, version))
     # 에이전트 도구(get_event_details)와 같은 범위: 이 사용자의 실행이 있는 이전 버전만
     prev_versions = db.fetch_all("""SELECT e.version, e.payload->>'summary' AS summary, e.payload->>'details' AS details
@@ -65,11 +112,23 @@ def _context(user_id: str, event_id: str, version: int) -> dict:
                                     ORDER BY e.version""", (event_id, version, user_id))
     state = db.fetch_one("SELECT last_version, last_decision FROM user_event_state WHERE user_id=%s AND event_id=%s",
                          (user_id, event_id))
-    profile = db.fetch_one("SELECT profile FROM user_profiles WHERE user_id=%s", (user_id,))["profile"]
+    # 에이전트 도구(get_previous_state)와 같은 범위: 이 이벤트의 다른 실행 이력과 승인 결과(시각 제외)
+    history = db.fetch_all("""SELECT event_version, decision, reason_code, decision_json->>'reason_summary' AS reason_summary,
+                                     status FROM runs
+                              WHERE user_id=%s AND event_id=%s AND path <> 'baseline'
+                                AND (%s::uuid IS NULL OR run_id <> %s::uuid)
+                              ORDER BY event_version, created_at""",
+                           (user_id, event_id, exclude_run_id, exclude_run_id))
+    approvals = db.fetch_all("SELECT event_version, status FROM approvals WHERE user_id=%s AND event_id=%s "
+                             "AND (%s::uuid IS NULL OR run_id <> %s::uuid) ORDER BY event_version",
+                             (user_id, event_id, exclude_run_id, exclude_run_id))
+    profile = (db.fetch_one("SELECT profile FROM user_profiles WHERE user_id=%s", (user_id,)) or {}).get("profile")
+    if isinstance(profile, dict):
+        profile = {k: v for k, v in profile.items() if k != "user_id"}   # 에이전트 도구와 같게 식별자 제외
     assessments = db.fetch_all("SELECT issue_key, title, status, body FROM assessments WHERE user_id=%s ORDER BY issue_key",
                                (user_id,))
     return {"event": ev["payload"], "previous_versions": prev_versions, "state": state, "profile": profile,
-            "assessments": assessments}
+            "assessments": assessments, "history": history, "approvals": approvals}
 
 
 def call_single_model(model, prompt: str):
@@ -98,10 +157,16 @@ def call_single_model(model, prompt: str):
 #@@END
 
 
-def run(user_id: str, event_id: str, version: int, model, retriever: Retriever | None = None) -> dict[str, Any]:
-    """이벤트는 이미 events 테이블에 등록되어 있어야 한다. DB에 실행 기록을 남기지 않는다(평가 전용)."""
+def run(user_id: str, event_id: str, version: int, model, retriever: Retriever | None = None,
+        snapshot: dict | None = None) -> dict[str, Any]:
+    """이벤트는 이미 events 테이블에 등록되어 있어야 한다. DB에 실행 기록을 남기지 않는다(평가 전용).
+    snapshot: 비교 대상 Agent 실행이 시작할 때 기록한 입력(decision_input_snapshot). 주면 이전 처리 상태와
+    이전 버전 목록을 그 시점 값으로 쓴다(같은 입력 조건)."""
     t0 = time.perf_counter()
     ctx = _context(user_id, event_id, version)
+    if snapshot is not None:
+        ctx["state"], ctx["previous_versions"] = snapshot.get("state"), snapshot.get("previous_versions") or []
+        ctx["history"], ctx["approvals"] = snapshot.get("history") or [], snapshot.get("approvals") or []
     e = ctx["event"]
     query = f"{e.get('title', '')} {e.get('summary', '')}"[:300]
     hits = (retriever or Retriever()).search(query, k=K)
@@ -111,7 +176,8 @@ def run(user_id: str, event_id: str, version: int, model, retriever: Retriever |
     prompt = PROMPT.format(
         codes=dump({k: sorted(v) for k, v in REASON_CODES.items()}), criteria=JUDGMENT_CRITERIA.strip(),
         profile=dump(ctx["profile"]), assessments=dump(ctx["assessments"]),
-        previous=dump({"state": ctx["state"], "previous_versions": ctx["previous_versions"]}),
+        previous=dump({"state": ctx["state"], "previous_versions": ctx["previous_versions"],
+                       "history": ctx["history"], "approvals": ctx["approvals"]}),
         event=dump(e),
         evidence="\n".join(f"- [{h.chunk_id}] {h.title} p.{h.page} (유사도 {h.score:.3f}): {h.text[:law_refs.MODEL_VIEW_CHARS]}" for h in hits)
         or "(관련도 하한 이상 검색 결과 없음)")

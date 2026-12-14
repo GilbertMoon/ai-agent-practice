@@ -64,14 +64,33 @@ def workspace_dir(root: Path, user_id: str, run_id: str) -> Path:
     return p
 
 
+ROLE_OF_SUBAGENT = {"research-analyst": "research", "safety-analyst": "safety"}
+
+
+def apply_role_models(subagents: list[dict], role_models: dict | None) -> list[dict]:
+    """(선택 확장) 역할별 모델: 하위 에이전트 정의의 model만 바꾼다. 도구·프롬프트·가드는 그대로 둔다.
+    role_models가 없으면 그대로 반환 → 기본 실습(모든 역할이 같은 모델)과 동일하다."""
+    if not role_models:
+        return subagents
+    out = []
+    for sa in subagents:
+        role = ROLE_OF_SUBAGENT.get(sa.get("name"))
+        if role and role_models.get(role) is not None:
+            register_profile(role_models[role])           # 모델별 HarnessProfile(general-purpose 비활성화)
+            sa = {**sa, "model": role_models[role]}
+        out.append(sa)
+    return out
+
+
 def build_agent(model, ctx: RunContext, tools: dict, budget: Budget, workspace: Path, checkpointer,
-                coordinator_tools: set[str] | None = None):
+                coordinator_tools: set[str] | None = None, role_models: dict | None = None):
     """coordinator_tools: 후속 단계(재지시·승인 후 재개·정책 거절)에서 Coordinator가 쓸 수 있는 Tool을 좁힌다.
-    판단·보고서는 첫 단계에서 확정되므로 이후 단계는 send_review_request만 허용한다(판단·파일 재작성 방지)."""
+    판단·보고서는 첫 단계에서 확정되므로 이후 단계는 send_review_request만 허용한다(판단·파일 재작성 방지).
+    role_models: (선택) {"coordinator": m, "research": m, "safety": m}. 없으면 model 하나로 모든 역할을 처리한다."""
     register_profile(model)
     # 실행·사용자별 작업공간 폴더. virtual_mode=True면 '/research.md' 같은 가상 경로가 이 폴더 안으로만 매핑된다.
     backend = FilesystemBackend(root_dir=str(workspace), virtual_mode=True)
-    subagents = make_subagents(model, tools, budget, ctx)                    # TODO 3-3
+    subagents = apply_role_models(make_subagents(model, tools, budget, ctx), role_models)   # TODO 3-3
     # 조회 도구 3개(이벤트·프로필·이전 상태)는 get_case_context 하나로 묶어 준다(모델 호출 2회 절감)
     main_tools = [tools[n] for n in ("get_case_context", "submit_decision", HITL_TOOL)]
     allowed = MAIN_TOOLS if coordinator_tools is None else (MAIN_TOOLS & set(coordinator_tools))

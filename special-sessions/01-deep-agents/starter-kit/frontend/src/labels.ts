@@ -20,6 +20,7 @@ export const APPROVAL_LABEL: Record<string, string> = {
   EXECUTED: "실행됨(Mock 발송)",
   FAILED: "실행 실패",
   SUPERSEDED: "새 버전으로 대체됨",
+  EXPIRED: "유효시간 만료",
 };
 
 export const REASON_LABEL: Record<string, string> = {

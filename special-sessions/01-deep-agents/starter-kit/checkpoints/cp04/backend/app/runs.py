@@ -7,14 +7,17 @@
 from __future__ import annotations
 
 import functools
+import json
 import logging
 import re
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable
 
+import psycopg
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 from psycopg.rows import dict_row
@@ -35,7 +38,37 @@ SECRETISH = re.compile(r"(sk-[A-Za-z0-9_\-]{6,}|lsv2_[A-Za-z0-9_\-]+|Bearer\s+\S
 # ---------------------------------------------------------------- 주입 지점(시험에서 교체)
 _model_factory: Callable[[], object] | None = None
 _retriever_factory: Callable[[], Retriever] | None = None
-_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="agent")
+class _TrackingExecutor(ThreadPoolExecutor):
+    """제출된 작업 중 아직 끝나지 않은 개수를 센다. DB 상태가 바뀐 뒤에도 같은 작업이 알림·기록을
+    마무리하는 중일 수 있으므로, 시험용 wait_idle은 이 개수까지 0이 된 뒤에 돌아간다."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._inflight = 0
+        self._inflight_lock = threading.Lock()
+
+    def submit(self, fn, /, *args, **kwargs):
+        with self._inflight_lock:
+            self._inflight += 1
+        try:
+            fut = super().submit(fn, *args, **kwargs)
+        except BaseException:
+            with self._inflight_lock:
+                self._inflight -= 1
+            raise
+        fut.add_done_callback(self._done)
+        return fut
+
+    def _done(self, _fut) -> None:
+        with self._inflight_lock:
+            self._inflight -= 1
+
+    def busy(self) -> bool:
+        with self._inflight_lock:
+            return self._inflight > 0
+
+
+_executor = _TrackingExecutor(max_workers=2, thread_name_prefix="agent")
 _checkpointer = None
 _ckpt_pool: ConnectionPool | None = None
 _seq_lock = threading.Lock()
@@ -61,10 +94,27 @@ def _sequential_tools_chat_cls():
     return SequentialToolsChatOpenAI
 
 
-def default_model():
+def default_model(role: str | None = None):
+    """역할(role)별 모델. SS01_<ROLE>_MODEL이 없으면 CHAT_MODEL(기본 GPT-6 Luna 단일 구성)을 쓴다.
+    claude- 로 시작하는 모델은 (선택) Anthropic 경로: ANTHROPIC_API_KEY가 필요하다."""
     s = get_settings()
-    return _sequential_tools_chat_cls()(model=s.chat_model, api_key=s.openai_api_key, timeout=180, max_retries=2,
+    name = s.role_model(role) if role else s.chat_model
+    if name.startswith("claude-"):
+        if not s.anthropic_api_key:
+            raise RuntimeError(f"{role} 역할 모델 {name}에는 ANTHROPIC_API_KEY가 필요합니다(선택 실험). "
+                               "기본 실습은 SS01_*_MODEL을 비워 CHAT_MODEL 하나로 실행합니다.")
+        from langchain_anthropic import ChatAnthropic
+        return ChatAnthropic(model=name, api_key=s.anthropic_api_key, timeout=180, max_retries=2, max_tokens=8000)
+    return _sequential_tools_chat_cls()(model=name, api_key=s.openai_api_key, timeout=180, max_retries=2,
                                         reasoning_effort=s.reasoning_effort)
+
+
+def role_models() -> dict | None:
+    """역할별 모델 객체. 세 역할이 모두 CHAT_MODEL과 같으면 None(= 기존 단일 모델 경로 그대로)."""
+    s = get_settings()
+    if _model_factory is not None or all(s.role_model(r) == s.chat_model for r in ("coordinator", "research", "safety")):
+        return None
+    return {r: default_model(r) for r in ("coordinator", "research", "safety")}
 
 
 def get_checkpointer():
@@ -91,8 +141,127 @@ class QueueFull(RuntimeError):
     """전역 대기 큐 상한 초과(API는 429). 실행 단위 예산과 별도로 비용 폭주를 막는다."""
 
 
+class IndexNotReady(RuntimeError):
+    """Live Agent 실행에 필요한 색인이 없음(API는 409). 모델을 부르기 전에 멈춰 비용을 쓰지 않는다."""
+
+    def __init__(self, status: dict):
+        from app.readiness import describe
+        super().__init__(describe(status))
+        self.status = status
+
+
 def safe_error(exc: BaseException) -> dict:
     return {"type": type(exc).__name__, "message": SECRETISH.sub("[REDACTED]", str(exc))[:300]}
+
+
+# ---------------------------------------------------------------- 실행 표지(살아 있는 실행 구분)
+# 실행을 처리하는 프로세스는 실행하는 동안 전용 연결로 세션 advisory lock을 쥔다. 프로세스가 끝나거나
+# Ctrl+C·창 닫기로 끊기면 연결이 닫히며 잠금이 자동으로 풀린다. 그래서 RUNNING으로 남은 실행이
+# '다른 프로세스에서 지금 실행 중'인지 '중단되어 아무도 처리하지 않는지'를 다른 프로세스가 구분할 수 있다.
+# (두 정수 키 공간을 써서 다른 advisory lock과 겹치지 않는다.)
+_LEASE_CLASS = 53001
+_QUEUED_ORPHAN_MINUTES = 2      # 재시작 복구: 이보다 오래된 표지 없는 QUEUED만 정리(막 제출된 실행 보호)
+
+
+class LeaseUnavailable(RuntimeError):
+    """실행 표지 연결을 만들 수 없음. 표지 없이 실행하면 다른 프로세스가 중단으로 오인할 수 있어 실행하지 않는다."""
+
+
+def _lease_conn():
+    return psycopg.connect(get_settings().database_url, autocommit=True, connect_timeout=10,
+                           keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3)
+
+
+@contextmanager
+def run_lease(run_id: str):
+    """이 프로세스가 run_id를 처리하는 동안 쥐는 표지. 다른 프로세스가 쥐고 있으면 풀릴 때까지 기다린다."""
+    conn = None
+    try:
+        conn = _lease_conn()
+        conn.execute("SELECT pg_advisory_lock(%s, hashtext(%s))", (_LEASE_CLASS, run_id))
+    except Exception as exc:  # noqa: BLE001
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:  # noqa: BLE001
+                pass
+        raise LeaseUnavailable(f"LEASE_UNAVAILABLE: {type(exc).__name__}") from exc
+    try:
+        yield
+    finally:
+        try:
+            conn.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+@contextmanager
+def claim_if_idle(run_id: str):
+    """아무 프로세스도 처리하지 않으면 표지를 잡아 True(잡은 동안 다른 프로세스가 처리를 시작하지 못함), 아니면 False.
+    표지 연결을 만들 수 없으면 '처리 중'으로 간주해 False(안전한 쪽: 아무것도 FAILED로 바꾸지 않는다)."""
+    try:
+        conn = _lease_conn()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("claim_if_idle: lease connection failed (%s); treating run %s as live", type(exc).__name__, run_id)
+        yield False
+        return
+    try:
+        yield bool(conn.execute("SELECT pg_try_advisory_lock(%s, hashtext(%s))",
+                                (_LEASE_CLASS, run_id)).fetchone()[0])
+    finally:
+        conn.close()            # 연결을 닫으면 잡았던 표지도 풀린다(풀 연결에 남지 않음)
+
+
+def run_is_live(run_id: str) -> bool:
+    """어떤 프로세스가 지금 이 실행을 처리하고 있으면 True."""
+    with claim_if_idle(run_id) as idle:
+        return not idle
+
+
+def _sent(run_id: str) -> bool:
+    """이 실행의 검토 요청이 이미 Mock Outbox에 기록됐는가(재시도로 중복 발송 금지 판단)."""
+    return db.fetch_one("SELECT 1 AS x FROM outbox WHERE run_id=%s", (run_id,)) is not None
+
+
+def _reconcile_existing(user_id: str, event: EventIn) -> None:
+    """같은 사용자·이벤트 버전의 실행이 RUNNING인데 처리 중인 프로세스가 없으면(Ctrl+C 등으로 중단)
+    FAILED(INTERRUPTED)로 닫는다. 표지를 잡은 상태에서 상태를 다시 확인하고 RUNNING일 때만 바꾸므로,
+    그 사이 승인 대기·완료로 바뀐 실행은 건드리지 않는다. 승인·거절 후 재개 대기 실행과 QUEUED는 대상이 아니다."""
+    for r in db.fetch_all("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
+                             AND status='RUNNING' AND path='agent'""", (user_id, event.event_id, event.version)):
+        rid = str(r["run_id"])
+        with claim_if_idle(rid) as idle:
+            if not idle:
+                continue
+            a = db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (rid,))
+            if a and a["status"] in ("APPROVED", "REJECTED"):
+                continue
+            msg = ("INTERRUPTED_AFTER_SEND: 검토 요청 기록 뒤 처리가 끊겼습니다" if _sent(rid)
+                   else "INTERRUPTED: 처리하던 프로세스가 끝났습니다(Ctrl+C·창 닫기 등)")
+            _fail(rid, RuntimeError(msg), expected_status="RUNNING")
+
+
+def _existing_outcome(status: str | None, approval: str | None, live: bool) -> tuple[str, str]:
+    """기존 실행을 돌려줄 때의 결과 구분과 안내 문구."""
+    if status == "COMPLETED":
+        return "EXISTING_COMPLETED", "이미 처리된 이벤트 버전입니다(멱등). 새 실행 없이 이전 결과를 보여 줍니다."
+    if status == "WAITING_APPROVAL":
+        return "EXISTING_WAITING_APPROVAL", "이미 실행되어 승인 대기 중입니다. 새 실행 없음 — 화면 승인함에서 승인·거절하세요."
+    if status == "RUNNING" and approval in ("APPROVED", "REJECTED"):
+        return "EXISTING_RESUMING", ("승인·거절이 결정되어 재개를 기다리는 실행입니다. 새 실행 없음 — 백엔드가 켜져 있으면 "
+                                     "곧 끝나고, 꺼져 있으면 백엔드를 시작할 때 같은 결정으로 이어서 실행합니다.")
+    if status == "QUEUED":
+        return "EXISTING_IN_PROGRESS", ("실행 대기열(QUEUED)에 있습니다. 새 실행 없음 — 백엔드·다른 창이 처리할 때까지 기다리세요. "
+                                        "그 프로세스가 이미 꺼졌다면 백엔드를 한 번 시작하면 FAILED로 정리되고, "
+                                        "그 뒤 -RetryFailed 로 다시 실행할 수 있습니다.")
+    if status == "RUNNING":
+        return "EXISTING_IN_PROGRESS", ("다른 프로세스(백엔드·다른 창)에서 지금 실행 중입니다. 새 실행 없음 — 끝날 때까지 "
+                                        "기다린 뒤 화면 처리 이력이나 같은 명령으로 결과를 확인하세요.")
+    if status == "FAILED":
+        return "EXISTING_FAILED", ("이전 실행이 실패(FAILED)한 이벤트 버전입니다. 같은 버전은 자동으로 다시 실행하지 않습니다. "
+                                   "다시 실행하려면 터미널에서 같은 replay-event.ps1 명령에 -RetryFailed 를 붙이세요"
+                                   "(실패 기록은 남기고 새 실행을 만듭니다. Live 비용이 다시 듭니다). 초기화는 필요 없습니다.")
+    return "EXISTING_UNKNOWN", f"기존 실행 상태 {status}"
 
 
 # ---------------------------------------------------------------- 진행 이벤트
@@ -107,22 +276,56 @@ def emit(run_id: str, type_: str, payload: dict) -> int:
 
 
 # ---------------------------------------------------------------- 이벤트 수신
-def submit_event(user_id: str, event: EventIn, source_file: str | None = None, run_async: bool = True) -> dict:
+def submit_event(user_id: str, event: EventIn, source_file: str | None = None, run_async: bool = True,
+                 retry_failed: bool = False, renew_expired: bool = False) -> dict:
+    """반환값 created=False면 새 실행이 없다. outcome으로 기존 실행의 상태를 구분한다
+    (EXISTING_COMPLETED / EXISTING_WAITING_APPROVAL / EXISTING_RESUMING / EXISTING_IN_PROGRESS / EXISTING_FAILED).
+    중단된 실행(RUNNING인데 처리하는 프로세스 없음)은 먼저 FAILED(INTERRUPTED)로 닫아 정상 결과로 보이지 않게 한다."""
     reg = register(event, source_file)
+    _reconcile_existing(user_id, event)
     with db.transaction() as c:
         c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"{user_id}|{event.event_id}",))
-        gate = pre_gate(c, user_id, reg)
+        gate = pre_gate(c, user_id, reg, retry_failed=retry_failed, renew_expired=renew_expired)
         if gate.path == "existing":
-            prev = c.execute("SELECT status FROM runs WHERE run_id=%s", (gate.existing_run_id,)).fetchone()
-            status = prev["status"] if prev else None
-            msg = ("이전 처리가 실패(FAILED)한 이벤트 버전입니다. 같은 버전은 다시 실행하지 않습니다(멱등). "
-                   "다시 처리하려면 version을 올려 보내거나 실행 데이터를 초기화하세요."
-                   if status == "FAILED" else "이미 처리된 이벤트 버전입니다(멱등).")
+            prev = c.execute("""SELECT r.status, r.error, a.status AS approval FROM runs r
+                                LEFT JOIN approvals a USING (run_id) WHERE r.run_id=%s""",
+                             (gate.existing_run_id,)).fetchone() or {}
+            status = prev.get("status")
+            live = status == "RUNNING" and run_is_live(gate.existing_run_id)
+            outcome, msg = _existing_outcome(status, prev.get("approval"), live)
+            err = prev.get("error") or {}
+            if outcome == "EXISTING_FAILED" and _sent(gate.existing_run_id):
+                outcome = "EXISTING_FAILED_AFTER_SEND"
+                msg = ("검토 요청은 이미 Mock Outbox에 기록됐지만 그 뒤 처리가 끊겼습니다. 같은 알림이 두 번 나가지 않도록 "
+                       "다시 실행하지 않습니다(-RetryFailed도 적용되지 않음). 화면 처리 이력·Mock Outbox에서 기록을 확인하고 "
+                       "강사에게 알리세요.")
+            elif outcome == "EXISTING_FAILED" and str(err.get("message", "")).startswith("INTERRUPTED"):
+                outcome = "EXISTING_INTERRUPTED"
+                msg = "이전 실행이 중간에 끊겼습니다(Ctrl+C·창 닫기·재시작). " + msg
             return {"run_id": gate.existing_run_id, "created": False, "path": "existing", "status": status,
-                    "message": msg}
+                    "approval_status": prev.get("approval"), "outcome": outcome, "message": msg,
+                    "error": err or None}
+        if gate.path == "agent" and get_settings().agent_mode == "live" and _retriever_factory is None:
+            # Live Agent는 검색 근거가 필요하다. 색인이 비었으면 모델을 부르기 전에 멈춘다(비용 0, 실행 기록 없음).
+            from app.readiness import index_status
+            st = index_status()
+            if not st["ready"]:
+                raise IndexNotReady(st)
         run_id = str(uuid.uuid4())
         gate_info = {"path": gate.path, "reason_code": gate.reason_code, "duplicate_of": gate.duplicate_of,
                      "previous_version": (gate.previous or {}).get("last_version")}
+        if gate.path == "agent" and gate_info["previous_version"] == event.version:
+            gate_info["previous_version"] = None     # 실패 재시도: 자기 버전을 '이전 처리'로 안내하지 않는다
+        if renew_expired:
+            old = c.execute("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
+                               AND closed_reason='APPROVAL_EXPIRED' ORDER BY created_at DESC LIMIT 1""",
+                            (user_id, event.event_id, event.version)).fetchone()
+            gate_info["renew_of"] = str(old["run_id"]) if old else None
+        if retry_failed:
+            failed = c.execute("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
+                                  AND status='FAILED' AND path <> 'baseline' ORDER BY created_at DESC LIMIT 1""",
+                               (user_id, event.event_id, event.version)).fetchone()
+            gate_info["retry_of"] = str(failed["run_id"]) if failed else None
         if gate.path == "deterministic":
             decision = {"decision": gate.decision, "reason_code": gate.reason_code, "reason_summary": gate.reason_summary,
                         "evidence_ids": [], "missing_information": [], "proposed_action": None,
@@ -193,11 +396,13 @@ def _context(run: dict) -> RunContext:
 def _agent_for(run: dict, ctx: RunContext, budget: Budget, followup: bool = False):
     """followup=True: 재지시·정책 거절·승인 후 재개 단계. Coordinator는 send_review_request만 쓸 수 있다."""
     s = get_settings()
-    model = (_model_factory or default_model)()
+    roles = role_models()                     # 선택 확장: 역할별 모델(없으면 None → 단일 모델)
+    model = roles["coordinator"] if roles else (_model_factory or default_model)()
     tools = build_tools(ctx, approvals.execute_review_request)
     ws = workspace_dir(s.workspace_root, run["user_id"], str(run["run_id"]))
     allowed = {HITL_TOOL} if followup else None
-    return build_agent(model, ctx, tools, budget, ws, get_checkpointer(), coordinator_tools=allowed), ws, model
+    return build_agent(model, ctx, tools, budget, ws, get_checkpointer(), coordinator_tools=allowed,
+                       role_models=roles), ws, model
 
 
 def _config(run: dict, budget: Budget, phase: str) -> tuple[dict, str]:
@@ -205,8 +410,11 @@ def _config(run: dict, budget: Budget, phase: str) -> tuple[dict, str]:
     return {"configurable": {"thread_id": str(run["run_id"])}, "recursion_limit": budget.limits.max_steps,
             "callbacks": [BudgetCallback(budget)], "run_name": f"safetymate_{phase}", "run_id": root_id,
             "tags": ["ss01", "safetymate", phase],
-            "metadata": {"ss01_run_id": str(run["run_id"]), "event_id": run["event_id"],
-                         "event_version": run["event_version"], "phase": phase}}, root_id
+            "metadata": {"ss01_run_id": str(run["run_id"]), "thread_id": str(run["run_id"]),
+                         "event_id": run["event_id"], "event_version": run["event_version"], "phase": phase,
+                         "user_alias": run["user_id"],     # 합성 실습 계정(개인정보 아님)
+                         "role_models": {r: get_settings().role_model(r) for r in ("coordinator", "research", "safety")}
+                         if _model_factory is None else "injected"}}, root_id
 
 
 def _get_run(run_id: str) -> dict:
@@ -223,7 +431,11 @@ def _record_usage(run_id: str, phase: str, budget: Budget, root_id: str, model) 
     s = get_settings()
     db.execute("""UPDATE runs SET usage = coalesce(usage,'{}'::jsonb) || %s,
                                   trace = coalesce(trace,'{}'::jsonb) || %s WHERE run_id=%s""",
-               (db.json_param({phase: budget.summary(), "model": getattr(model, "model_name", type(model).__name__),
+               (db.json_param({phase: budget.summary(),
+                               "model": str(getattr(model, "model_name", None) or getattr(model, "model", None)
+                                            or type(model).__name__),
+                               "role_models": ({r: get_settings().role_model(r) for r in ("coordinator", "research", "safety")}
+                                               if _model_factory is None else None),
                                "agent_mode": model_mode(model)}),
                 db.json_param({f"{phase}_root_run_id": root_id, "langsmith_project": s.langsmith_project,
                                "langsmith_enabled": s.langsmith_tracing}), run_id))
@@ -231,16 +443,38 @@ def _record_usage(run_id: str, phase: str, budget: Budget, root_id: str, model) 
 
 def _safe_execute(run_id: str, reg: Registration | None = None) -> None:
     try:
+        lease = run_lease(run_id)
+        lease.__enter__()             # 실행하는 동안 '살아 있음' 표지를 쥔다(프로세스가 끊기면 자동 해제)
+    except LeaseUnavailable as exc:
+        # 표지 없이 돌리면 다른 프로세스가 중단으로 오인할 수 있다 → 모델을 부르기 전에 실패로 닫는다(-RetryFailed 가능)
+        log.warning("run %s not started: %s", run_id, exc)
+        _fail(run_id, exc, expected_status="QUEUED")
+        return
+    try:
         _execute(run_id, reg)
     except Exception as exc:  # noqa: BLE001 — 실행 실패는 기록하고 스레드는 계속 산다
         log.exception("run %s failed", run_id)
         _fail(run_id, exc)
+    finally:
+        lease.__exit__(None, None, None)
 
 
-def _fail(run_id: str, exc: BaseException) -> None:
+def _fail(run_id: str, exc: BaseException, expected_status: str | None = None) -> None:
+    """expected_status를 주면 실행이 그 상태일 때만 FAILED로 바꾼다(중단 정리·재시작 복구용: 그 사이 승인 대기·완료로
+    바뀐 실행과 그 승인 요청은 건드리지 않는다)."""
     err = safe_error(exc)
     if isinstance(exc, BudgetExceeded):
         err["limit"] = exc.code
+    if expected_status is not None:
+        row = db.fetch_one("UPDATE runs SET status='FAILED', error=%s, finished_at=now() "
+                           "WHERE run_id=%s AND status=%s RETURNING run_id", (db.json_param(err), run_id, expected_status))
+        if row is None:
+            log.info("run %s is no longer %s; not failed", run_id, expected_status)
+            return
+        db.execute("UPDATE approvals SET status='FAILED', comment='실행 실패로 승인 요청 무효' "
+                   "WHERE run_id=%s AND status='PENDING_APPROVAL'", (run_id,))
+        emit(run_id, "run_failed", {"error": err})
+        return
     with db.transaction() as c:
         # 잠금 순서는 decide·supersede_older와 같게 approvals → runs(교착 방지).
         # 실패한 실행의 승인 대기 건은 결정할 수 없게 닫는다(FAILED 실행에서 발송 방지).
@@ -267,6 +501,16 @@ def _execute(run_id: str, reg: Registration | None) -> None:
                     (f"{run['user_id']}/{run_id}", run_id)) is None:
         log.warning("run %s is not QUEUED; skip", run_id)
         return
+    # 판단 입력 스냅샷: Single-call 비교(compare)가 '이 실행 시작 시점'의 이전 처리 상태로 같은 조건을 재현한다.
+    from app.baseline import decision_input_snapshot
+    try:
+        snap = decision_input_snapshot(run["user_id"], run["event_id"], run["event_version"], run_id)
+        snap = json.loads(json.dumps(snap, ensure_ascii=False, default=str))      # 날짜 등도 안전하게 저장
+    except Exception as exc:  # noqa: BLE001 — 스냅샷이 없어도 실행은 한다(비교는 '제한'으로 표시된다)
+        snap = {"error": type(exc).__name__}
+    db.execute("UPDATE runs SET gate = coalesce(gate,'{}'::jsonb) || %s WHERE run_id=%s",
+               (db.json_param({"input_snapshot": snap}), run_id))
+    run = _get_run(run_id)
     ctx = _context(run)
     budget = Budget(_limits())
     agent, ws, model = _agent_for(run, ctx, budget)
@@ -352,10 +596,20 @@ def _handle_interrupt(run: dict, final: dict, interrupts, agent_body, agent, bud
                 return
             approval_id = approvals.create_pending(c, run, HITL_TOOL, req.get("args") or {})
             newer = approvals.newer_agent_version(c, run["user_id"], run["event_id"], run["event_version"])
+            closed_reason = "NEWER_VERSION"
+            if not newer:
+                # 이 실행이 도는 사이 같은 사건의 실질 정정·해결 공지가 도착했으면(등록만 된 경우 포함) 결정할 수 없는
+                # 요청이 생기지 않게 바로 무효화한다(알림도 보내지 않는다).
+                pending = c.execute("SELECT * FROM approvals WHERE approval_id=%s", (approval_id,)).fetchone()
+                change = approvals.latest_received_change(c, pending)
+                if change:
+                    newer, closed_reason = change["version"], change["reason"]
             if newer:
-                # 이 실행이 도는 사이 같은 사용자에게 실질적으로 새 버전이 들어왔다 → 만들자마자 무효화하고 완료로 닫는다.
-                c.execute("UPDATE approvals SET status='SUPERSEDED', decided_at=now(), comment=%s WHERE approval_id=%s",
-                          (f"v{newer}이 먼저 도착해 v{run['event_version']} 승인 요청은 무효", approval_id))
+                # 이 실행이 도는 사이 새 버전이 들어왔다 → 만들자마자 무효화하고 완료로 닫는다.
+                c.execute("UPDATE approvals SET status='SUPERSEDED', decided_at=now(), closed_reason=%s, "
+                          "superseded_by_version=%s, comment=%s WHERE approval_id=%s",
+                          (closed_reason, newer, f"v{newer}이 먼저 도착해 v{run['event_version']} 승인 요청은 무효",
+                           approval_id))
                 c.execute("UPDATE runs SET status='COMPLETED', finished_at=now() WHERE run_id=%s AND status='RUNNING'",
                           (run_id,))
             else:
@@ -385,6 +639,8 @@ def _handle_interrupt(run: dict, final: dict, interrupts, agent_body, agent, bud
         emit(run_id, "approval_required", {"approval_id": approval_id, "action": HITL_TOOL,
                                            "args": req.get("args"), "allowed": ["approve", "reject"],
                                            "extra_requests_rejected": n_requests - 1})
+        if cur["status"] == "PENDING_APPROVAL":     # 그 사이 이미 결정된 요청은 '승인 대기' 알림을 보내지 않는다
+            _notify_pending(run_id, approval_id)
         return
     # 확정 판단이 ACTION이 아닌데 발송을 시도한 경우: 서버 정책으로 거절하고 재개(승인 요청을 만들지 않음).
     emit(run_id, "tool_blocked", {"agent": "server", "tool": req.get("name"),
@@ -438,8 +694,23 @@ def _complete(run: dict, final: dict, agent_body: str | None) -> None:
     emit(run_id, "run_completed", {"status": "COMPLETED", "decision": final["decision"]})
 
 
-def finish_superseded(run_ids: list[str], new_version: int | None = None) -> None:
-    """승인이 무효화(SUPERSEDED)된 실행: 상태는 approvals._close_runs가 같은 트랜잭션에서 COMPLETED로 닫았다.
+def _notify_pending(run_id: str, approval_id: str) -> None:
+    """승인 대기 알림(선택 확장). 승인 요청·체크포인트가 커밋된 뒤에만 부른다. 알림 실패는 승인 대기에 영향이 없다."""
+    try:
+        from app import notify
+        r = notify.approval_pending(approval_id)
+        emit(run_id, "notification", {"kind": "approval_pending", "mode": get_settings().notify_mode,
+                                      "status": r.get("status"), "error": r.get("error")})
+    except Exception as exc:  # noqa: BLE001 — 알림은 부가 기능: 승인 대기·재개를 막지 않는다
+        log.warning("approval notification failed for %s: %s", run_id, type(exc).__name__)
+
+
+_CLOSE_NOTES = {"SUPERSEDED": "새 버전 도착으로 승인 요청 무효화", "EXPIRED": "승인 요청 유효시간 경과(발송 없음)",
+                "EVENT_RESOLVED": "해결 공지 도착으로 승인 요청 종료(발송 없음)"}
+
+
+def finish_superseded(run_ids: list[str], new_version: int | None = None, status: str = "SUPERSEDED") -> None:
+    """승인이 무효화(SUPERSEDED·EXPIRED)된 실행: 상태는 approvals._close_runs가 같은 트랜잭션에서 COMPLETED로 닫았다.
     여기서는 커밋 후 타임라인 이벤트와 보고서 10절(승인 상태)을 갱신한다."""
     for rid in run_ids:
         run = _get_run(rid)
@@ -448,9 +719,18 @@ def finish_superseded(run_ids: list[str], new_version: int | None = None) -> Non
         if run and run.get("decision_json"):
             md, validation = reports.compose(run, run["decision_json"], rep["agent_body"] if rep else None, approval)
             reports.save(rid, md, validation, rep["agent_body"] if rep else None)
-        emit(rid, "approval_result", {"status": "SUPERSEDED", "new_version": new_version})
+        shown = "SUPERSEDED" if status == "EVENT_RESOLVED" else status
+        emit(rid, "approval_result", {"status": shown, "new_version": new_version,
+                                      "closed_reason": (approval or {}).get("closed_reason")})
         emit(rid, "run_completed", {"status": "COMPLETED", "decision": run["decision"] if run else None,
-                                    "note": "새 버전 도착으로 승인 요청 무효화"})
+                                    "note": _CLOSE_NOTES.get(status, _CLOSE_NOTES["SUPERSEDED"])})
+
+
+def expire_due_approvals() -> int:
+    """유효시간이 지난 승인 대기를 만료 처리(자동 승인·발송 없음)하고 화면 기록을 갱신한다."""
+    run_ids = approvals.expire_due()
+    finish_superseded(run_ids, None, "EXPIRED")
+    return len(run_ids)
 
 
 def _read_workspace(ws: Path, name: str) -> str | None:
@@ -462,12 +742,22 @@ def _read_workspace(ws: Path, name: str) -> str | None:
 
 # ---------------------------------------------------------------- 승인 후 재개
 def decide_and_resume(approval_id: str, user_id: str, approve: bool, comment: str | None = None,
-                      run_async: bool = True) -> dict:
+                      run_async: bool = True, at=None) -> dict:
     try:
-        a = approvals.decide(approval_id, user_id, approve, comment)   # 승인 상태와 run RUNNING 전환을 한 트랜잭션에서
+        a = approvals.decide(approval_id, user_id, approve, comment, at=at)   # 승인 상태와 run RUNNING 전환을 한 트랜잭션에서
     except approvals.ApprovalError as exc:
-        if exc.code == "STALE_VERSION" and getattr(exc, "run_id", None):
-            finish_superseded([exc.run_id], getattr(exc, "new_version", None))
+        if exc.code in ("STALE_VERSION", "EVENT_RESOLVED", "EXPIRED") and getattr(exc, "run_id", None):
+            finish_superseded([exc.run_id], getattr(exc, "new_version", None), exc.code if exc.code != "STALE_VERSION"
+                              else "SUPERSEDED")
+            if getattr(exc, "reason", None) == "MATERIAL_CHANGE":
+                if approve:
+                    # 승인하려던 사건에 실질 정정이 도착: 이 사용자에게 최신 버전을 다시 분석한다(새 판단이 ACTION일 때만
+                    # 새 승인 요청). Live에서는 모델 호출(비용)이 생긴다 — 정정 공지를 받아 처리할 때와 같은 한 번이다.
+                    exc.reanalysis = _reanalyze_latest(user_id, exc.event_id, run_async)
+                else:
+                    # 거절하려던 경우: 요청은 무효로 닫되 자동 재분석(모델 호출)은 하지 않는다. 필요하면 정정 이벤트를 직접 수신.
+                    exc.reanalysis = {"submitted": False, "skipped": "REJECT_NO_REANALYSIS",
+                                      "message": "거절 요청이라 자동 재분석은 하지 않았습니다. 필요하면 최신 버전을 직접 수신하세요."}
         raise
     run_id = str(a["run_id"])
     emit(run_id, "approval_decided", {"approval_id": approval_id, "status": a["status"]})
@@ -478,14 +768,48 @@ def decide_and_resume(approval_id: str, user_id: str, approve: bool, comment: st
     return {"approval_id": approval_id, "status": a["status"], "run_id": run_id}
 
 
+def _reanalyze_latest(user_id: str, event_id: str, run_async: bool = True) -> dict | None:
+    """같은 사건의 최신 수신 버전을 이 사용자에게 다시 제출한다. pre-gate가 중복·비실질 변경을 걸러 내므로
+    이미 처리한 버전이면 새 실행·모델 호출이 없다."""
+    row = db.fetch_one("SELECT payload FROM events WHERE event_id=%s ORDER BY version DESC LIMIT 1", (event_id,))
+    if not row:
+        return None
+    try:
+        r = submit_event(user_id, EventIn.model_validate(row["payload"]), run_async=run_async)
+    except (QueueFull, IndexNotReady, ValueError) as exc:
+        return {"submitted": False, "error": type(exc).__name__, "message": str(exc)[:200]}
+    except Exception as exc:  # noqa: BLE001 — 재분석 실패가 원래 결과(409 무효 안내)를 500으로 바꾸지 않게 한다
+        log.warning("reanalysis for %s failed: %s", event_id, type(exc).__name__)
+        return {"submitted": False, "error": type(exc).__name__,
+                "message": "재분석을 시작하지 못했습니다. 최신 버전 이벤트를 직접 수신하세요."}
+    return {"submitted": True, "run_id": r.get("run_id"), "created": r.get("created"), "path": r.get("path")}
+
+
 def _safe_resume(run_id: str, approve: bool, comment: str | None) -> None:
     try:
-        _resume(run_id, approve, comment)
-    except Exception as exc:  # noqa: BLE001
-        log.exception("resume %s failed", run_id)
-        db.execute("UPDATE approvals SET status='FAILED', comment=%s WHERE run_id=%s AND status='APPROVED'",
-                   (f"재개 실패: {type(exc).__name__}", run_id))
-        _fail(run_id, exc)
+        lease = run_lease(run_id)
+        lease.__enter__()             # 다른 프로세스가 같은 실행을 재개 중이면 끝날 때까지 기다린다
+    except LeaseUnavailable as exc:
+        # 실행은 RUNNING + 결정(APPROVED/REJECTED)으로 남는다 → 백엔드를 다시 시작하면 같은 결정으로 재개된다.
+        log.warning("resume %s not started: %s", run_id, exc)
+        return
+    try:
+        # 표지를 잡은 뒤 다시 확인: 그 사이 다른 프로세스가 재개를 끝냈거나 실패 처리했으면 다시 실행하지 않는다
+        # (모델 중복 호출·보고서 덮어쓰기 방지).
+        cur = db.fetch_one("""SELECT r.status, a.status AS approval FROM runs r LEFT JOIN approvals a USING (run_id)
+                              WHERE r.run_id=%s""", (run_id,))
+        if not cur or cur["status"] != "RUNNING" or cur["approval"] not in ("APPROVED", "REJECTED"):
+            log.info("resume %s skipped: %s", run_id, cur)
+            return
+        try:
+            _resume(run_id, approve, comment)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("resume %s failed", run_id)
+            db.execute("UPDATE approvals SET status='FAILED', comment=%s WHERE run_id=%s AND status='APPROVED'",
+                       (f"재개 실패: {type(exc).__name__}", run_id))
+            _fail(run_id, exc)
+    finally:
+        lease.__exit__(None, None, None)
 
 
 def build_resume_payload(approve: bool, comment: str | None, n_requests: int = 1) -> dict:
@@ -537,29 +861,63 @@ def recover_on_startup() -> dict:
     - 승인·거절이 결정된 뒤 재개 중이던 실행(run RUNNING + approval APPROVED/REJECTED) → 같은 결정으로 다시 재개
     - 그 밖에 실행 중이던 실행(QUEUED·RUNNING) → FAILED(INTERRUPTED_BY_RESTART)
     - 승인 대기(WAITING_APPROVAL)는 그대로 둔다(checkpoint로 재개 가능)
-    주의: 같은 DB를 쓰는 다른 프로세스(CLI 등)가 실행 중인 건도 실패로 표시된다. 그 프로세스의 완료 기록은
-    조건부 전이로 무시된다(상태를 덮어쓰지 않음)."""
-    rows = db.fetch_all("SELECT run_id, status FROM runs WHERE status IN ('QUEUED','RUNNING')")
-    resumed = failed = 0
+    같은 DB를 쓰는 다른 프로세스(CLI 등)가 지금 처리 중인 실행(실행 표지가 살아 있음)은 건드리지 않는다.
+    표지를 잡은 상태에서 상태를 다시 읽고 조건부로만 바꾼다. 막 제출된 QUEUED(아직 표지 전)는 잠시 보호한다."""
+    rows = db.fetch_all("SELECT run_id FROM runs WHERE status IN ('QUEUED','RUNNING')")
+    resumed = failed = live = 0
     for r in rows:
-        approval = db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (r["run_id"],))
-        if r["status"] == "RUNNING" and approval and approval["status"] in ("APPROVED", "REJECTED"):
-            _executor.submit(_safe_resume, str(r["run_id"]), approval["status"] == "APPROVED", None)
-            resumed += 1
-            continue
-        _fail(str(r["run_id"]), RuntimeError("INTERRUPTED_BY_RESTART"))
-        failed += 1
+        rid = str(r["run_id"])
+        with claim_if_idle(rid) as idle:
+            if not idle:
+                live += 1
+                continue
+            cur = db.fetch_one("""SELECT r.status, a.status AS approval,
+                                         r.created_at < now() - make_interval(mins => %s) AS old
+                                  FROM runs r LEFT JOIN approvals a USING (run_id) WHERE r.run_id=%s""",
+                               (_QUEUED_ORPHAN_MINUTES, rid))
+            if not cur or cur["status"] not in ("QUEUED", "RUNNING"):
+                continue
+            if cur["status"] == "RUNNING" and cur["approval"] in ("APPROVED", "REJECTED"):
+                resume = cur["approval"] == "APPROVED"
+            elif cur["status"] == "QUEUED" and not cur["old"]:
+                live += 1                       # 다른 프로세스가 방금 제출: 곧 표지를 잡는다
+                continue
+            else:
+                _fail(rid, RuntimeError("INTERRUPTED_BY_RESTART"), expected_status=cur["status"])
+                failed += 1
+                continue
+        # 표지를 놓은 뒤 재개를 맡긴다(_safe_resume이 표지를 다시 잡고 상태를 재확인한다)
+        _executor.submit(_safe_resume, rid, resume, None)
+        resumed += 1
+    try:
+        expired = expire_due_approvals()   # 재시작으로 유효시간이 늘어나지 않는다: 지난 요청은 여기서 만료 처리
+    except Exception as exc:  # noqa: BLE001 — 만료 정리는 다음 조회·결정 때 다시 시도된다
+        log.warning("approval expiry sweep failed: %s", type(exc).__name__)
+        expired = 0
     waiting = db.fetch_one("SELECT count(*) AS n FROM runs WHERE status='WAITING_APPROVAL'")["n"]
-    return {"failed_interrupted": failed, "resumed_after_decision": resumed, "waiting_approval": waiting}
+    return {"failed_interrupted": failed, "resumed_after_decision": resumed, "waiting_approval": waiting,
+            "running_elsewhere": live, "expired_approvals": expired}
+
+
+def drain(timeout: float = 120) -> bool:
+    """시험용: 이 프로세스의 작업 스레드가 모두 끝날 때까지 기다린다(DB 상태는 보지 않음).
+    시험 사이 초기화 전에 불러, 앞 시험의 백그라운드 작업이 초기화 도중 기록하지 않게 한다."""
+    import time
+    end = time.time() + timeout
+    while _executor.busy():
+        if time.time() >= end:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 def wait_idle(timeout: float = 600) -> None:
-    """시험용: 큐에 들어간 작업이 끝날 때까지 기다린다."""
+    """시험용: 큐에 들어간 작업이 끝날 때까지 기다린다(DB 상태와 이 프로세스의 작업 스레드를 함께 본다)."""
     import time
     end = time.time() + timeout
     while time.time() < end:
         busy = db.fetch_one("SELECT count(*) AS n FROM runs WHERE status IN ('QUEUED','RUNNING')")["n"]
-        if not busy:
+        if not busy and not _executor.busy():
             return
         time.sleep(0.5)
     raise TimeoutError("runs still busy")
