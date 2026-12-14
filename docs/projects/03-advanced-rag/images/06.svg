@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="854" viewBox="0 0 1200 854" font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif"><title>LangSmith  /  같은 사례로 개선 효과 확인하기</title><defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#94a4ba"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="44" y="49" text-anchor="start" font-size="19" font-weight="700" fill="#3264e2">PROJECT 03   /   06</text>
+<text x="1156" y="51" text-anchor="end" font-size="29" font-weight="700" fill="#172539">LangSmith  /  같은 사례로 개선 효과 확인하기</text>
+<circle cx="61" cy="100" r="17" fill="#19283d"/>
+<text x="61" y="107" text-anchor="middle" font-size="19" font-weight="700" fill="white">1</text>
+<text x="89" y="107" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">고정</text>
+<rect x="44.0" y="126" width="1112.0" height="86" rx="16" fill="#edf4ff" stroke="#3264e2" stroke-width="2.2" />
+<text x="600.0" y="161" text-anchor="middle" font-size="24" font-weight="700" fill="#3264e2">평가 데이터셋</text>
+<text x="600.0" y="192" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">입력 · 기대 근거 · 기대 행동 · 사용자 조건</text>
+<circle cx="61" cy="248" r="17" fill="#19283d"/>
+<text x="61" y="255" text-anchor="middle" font-size="19" font-weight="700" fill="white">2</text>
+<text x="89" y="255" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">실험</text>
+<path d="M600.0 212 V241 H316.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M600.0 212 V241 H884.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="274" width="544.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="316.0" y="309" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">기준 실험</text>
+<text x="316.0" y="340" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">벡터 검색</text>
+<rect x="612.0" y="274" width="544.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="884.0" y="309" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">개선 실험</text>
+<text x="884.0" y="340" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">벡터 검색과 키워드 검색 결합</text>
+<circle cx="61" cy="396" r="17" fill="#19283d"/>
+<text x="61" y="403" text-anchor="middle" font-size="19" font-weight="700" fill="white">3</text>
+<text x="89" y="403" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">추적</text>
+<path d="M316.0 360 V389 H600.0 V419" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M884.0 360 V389 H600.0 V419" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="422" width="1112.0" height="86" rx="16" fill="#fff5ee" stroke="#d85317" stroke-width="2.2" />
+<text x="600.0" y="457" text-anchor="middle" font-size="24" font-weight="700" fill="#d85317">실행 기록 비교</text>
+<text x="600.0" y="488" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">검색 후보 → 최종 문맥 → 도구 호출 → 판단 결과</text>
+<circle cx="61" cy="544" r="17" fill="#19283d"/>
+<text x="61" y="551" text-anchor="middle" font-size="19" font-weight="700" fill="white">4</text>
+<text x="89" y="551" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">판독</text>
+<path d="M600.0 508 V537 H316.0 V567" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M600.0 508 V537 H884.0 V567" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="570" width="544.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="316.0" y="605" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">품질</text>
+<text x="316.0" y="636" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">Hit@3 · 행동 일치율</text>
+<rect x="612.0" y="570" width="544.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="884.0" y="605" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">효율</text>
+<text x="884.0" y="636" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">응답 시간 · 토큰 사용량</text>
+<circle cx="61" cy="692" r="17" fill="#19283d"/>
+<text x="61" y="699" text-anchor="middle" font-size="19" font-weight="700" fill="white">5</text>
+<text x="89" y="699" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">개선</text>
+<path d="M316.0 656 V685 H600.0 V715" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M884.0 656 V685 H600.0 V715" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="718" width="1112.0" height="86" rx="16" fill="#effaf4" stroke="#16804b" stroke-width="2.2" />
+<text x="600.0" y="753" text-anchor="middle" font-size="24" font-weight="700" fill="#16804b">실패 사례 한 건을 다시 실행</text>
+<text x="600.0" y="784" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">원인을 기록하고 다음 실험에서 변수 하나만 변경</text>
+</svg>
