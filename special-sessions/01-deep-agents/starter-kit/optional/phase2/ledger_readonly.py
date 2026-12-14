@@ -34,6 +34,7 @@ class ReadOnlyLedger:
             args.extend([day,now])
         elif intent.kind=='changed':
             day=now//1440*1440
+            fields+=", (SELECT h.version FROM ledger h WHERE h.owner=l.owner AND h.id=l.id AND h.version<l.version ORDER BY h.version DESC LIMIT 1) AS previous_version, (SELECT h.decision FROM ledger h WHERE h.owner=l.owner AND h.id=l.id AND h.version<l.version ORDER BY h.version DESC LIMIT 1) AS previous_decision, (SELECT h.evidence_id FROM ledger h WHERE h.owner=l.owner AND h.id=l.id AND h.version<l.version ORDER BY h.version DESC LIMIT 1) AS previous_evidence_id"
             where+=f' AND {latest} AND l.received BETWEEN ? AND ? AND EXISTS (SELECT 1 FROM ledger h WHERE h.owner=l.owner AND h.id=l.id AND h.version<l.version AND h.received<?)'
             args.extend([day,now,day])
         elif intent.kind=='pending':

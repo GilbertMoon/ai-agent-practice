@@ -23,9 +23,10 @@ def fixture(path):
     rows=[('A','E01',1,100,'문서 1쪽','ACTION','기존 위험','D1',3000),('A','E01',2,1450,'문서 2쪽','ACTION','정정 위험','D2',3000),
           ('A','E02',1,1451,'문서 3쪽','ACTION','신규 위험','D3',3000),('A','E03',1,1452,'문서 4쪽','ACTION','승인 완료','D4',3000),
           ('A','E04',1,1453,'문서 5쪽','ACTION','거절','D5',3000),('A','E05',1,1454,'문서 6쪽','HOLD','근거 부족','D6',3000),
+          ('A','E06',1,120,'문서 7쪽','ACTION','만료','D7',1500),('A','E07',1,121,'문서 8쪽','SILENT','무관','D8',3000),
           ('B','E01',1,1455,'비공개 문서','ACTION','다른 담당자','DB',3000),('B','B99',1,1456,'비공개 문서','ACTION','다른 사건','DB2',3000)]
     db.executemany('INSERT INTO ledger VALUES(?,?,?,?,?,?,?,?,?)',rows)
-    db.executemany('INSERT INTO approvals VALUES(?,?,?,?,?)',[('A','E01',2,'PENDING_APPROVAL',3000),('A','E02',1,'PENDING_APPROVAL',3000),('A','E03',1,'APPROVED',3000),('A','E04',1,'REJECTED',3000)])
+    db.executemany('INSERT INTO approvals VALUES(?,?,?,?,?)',[('A','E01',2,'PENDING_APPROVAL',3000),('A','E02',1,'PENDING_APPROVAL',3000),('A','E03',1,'APPROVED',3000),('A','E04',1,'REJECTED',3000),('A','E06',1,'PENDING_APPROVAL',1500)])
     db.commit(); db.close()
 
 
@@ -37,7 +38,11 @@ def run(key,question=None):
         before=list(writer.iterdump())
         reader=ReadOnlyLedger(path)
         try:
-            try: rows=reader.ask('A',question,1500); error=None
+            try:
+                rows=reader.ask('A',question,1500); error=None
+                if key=='L10' and question==default:
+                    for extra in ('미승인 목록','E01 판단 이유','E01 변경 이력'):
+                        reader.ask('A',extra,1500)
             except ValueError as exc: rows=[]; error=str(exc)
         finally: reader.close()
         after=list(writer.iterdump()); writer.close()
@@ -56,7 +61,10 @@ def main(argv=None):
     else:
         print('합성 데이터·읽기 전용 장부 실습 (가상 시계: 서울 기준 분)')
         for r in rows:
-            print(f"\n{r['id']} {r['title']}\n질문: {r['question']}\n담당자: {r['owner']}\n조회 결과: {r['rows'] if r['rows'] else '조회 가능한 기록 없음'}\n안내: {r['error'] or '읽기 전용 조회'}\n데이터 변경 없음: {r['unchanged']}")
+            print(f"\n{'='*50}\n{r['id']} {r['title']}\n[1] 질문: {r['question']}\n[2] 담당자: {r['owner']} · 읽기 전용\n[3] 조회 결과: {r['rows'] if r['rows'] else '조회 가능한 기록 없음'}\n[4] 안내: {r['error'] or '읽기 전용 조회'} · 데이터 변경 없음: {r['unchanged']}\n[5] 학습 포인트: 장부에 저장된 담당자별 이력과 근거만 확인합니다.")
+        if len(rows)>1:
+            print('\nID | 조회 건수 | 데이터 변경 없음')
+            for r in rows: print(f"{r['id']} | {len(r['rows'])} | {r['unchanged']}")
     return 0 if all(r['unchanged'] for r in rows) else 1
 
 
