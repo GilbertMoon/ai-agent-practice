@@ -19,6 +19,8 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+모델 라우팅 모의 실행: `python model_adapter.py --demo`. 일반·충돌·근거 부족·상위 모델 실패 네 사례를 출력한다. 출력의 fixture 모델과 미측정 토큰은 실제 호출 결과가 아니다. 서비스에서는 backend를 Python 경로에 추가한 뒤 `build_service_model_router(enabled=True, role=..., advanced_role=...)`를 사용한다. 기본값은 비활성화이며 결과는 서버의 `finalize` 및 승인 정책을 통과해야 하는 제안이다. 모델별 사용량이 없거나 단가가 없으면 비용은 `None`(N/A)이다. 실제 API 호출은 이 데모에서 수행하지 않는다.
+
 `service_adapters.py`의 `CollectorRunner.fixture(user, snapshot)`은 Phase 1의 `build_collector`와 `collect_once`를 사용한다. 수집과 이벤트 전달은 Phase 1 Collector가 담당하며, 이 래퍼는 반복 주기만 관리한다. 실제 호출에는 Phase 1 backend와 PostgreSQL 설정이 필요하다. `ApprovalValidity.check`는 Phase 1 `approvals.validity`를 호출하며 `group_briefings`는 사용자별 미리보기 텍스트만 만든다. 발송과 업무 실행 기능은 제공하지 않는다. 세 경계의 대역 테스트는 `python -m unittest -v test_service_adapters`로 실행한다.
 
 `scheduler.py`, `model_router.py`, `notification_policy.py`, `ledger_query.py`는 표준 라이브러리만 사용하며 저장소 루트의 `starter-kit/backend/app`을 직접 수정하지 않는다.
