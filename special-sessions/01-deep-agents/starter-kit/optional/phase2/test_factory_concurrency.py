@@ -120,7 +120,7 @@ class ConcurrentIntegrationTests(OfflineTest):
                     def invoke(self, messages):
                         data=json.loads(messages[1].content); event=data['event']; mode=event['mode']
                         with payload_lock: payloads[event['index']].append(data)
-                        if self.role is None: barrier.wait()
+                        if self.role is None and not event.get('reuse'): barrier.wait()
                         if mode=='timeout' or (mode=='highfail' and self.role): raise TimeoutError('synthetic')
                         reason='conflict' if mode in ('escalate','highfail') and self.role is None else 'ok'
                         eid=next(iter(data['retrieved_evidence']))
@@ -171,6 +171,20 @@ class ConcurrentIntegrationTests(OfflineTest):
                     if expected=='ACTION':
                         self.assertEqual(final.reason_code,'ASSESSMENT_GAP' if index==0 else 'MATERIAL_CORRECTION')
                         self.assertEqual(route.total_cost,sum(c.cost for c in route.calls))
+                    for n, call in enumerate(route.calls):
+                        self.assertEqual(call.tier, 'lightweight' if n == 0 else 'advanced')
+                        self.assertEqual(call.model, 'unknown' if mode == 'factory' else 'small' if n == 0 else 'large')
+                        self.assertEqual(call.attempted, mode != 'factory')
+                        self.assertEqual(call.status, 'factory_error' if mode == 'factory' else 'error' if mode == 'timeout' or (mode == 'highfail' and n == 1) else 'success')
+                local.mode='normal'
+                ctx=SimpleNamespace(user_id='reuse',run_id='fresh',retrieved={'fresh':{'text':'fresh body'}})
+                route,final=run_scoped_retrieval(router,{'mode':'normal','index':0,'tokens':101,'output':11,'reuse':True,'user_profile':{'owner':'reuse'}},
+                    owner='reuse',run_id='fresh',evidence_store=RunContextEvidenceStore(ctx),report_text='보고서 [[fresh]]',decisions=cp04)
+                self.assertEqual((final.final_decision,final.requires_approval,len(route.calls)),('ACTION',True,1))
+                self.assertEqual((route.calls[0].model,route.calls[0].input_tokens,route.total_cost),('small',101,.101))
+                self.assertEqual((route.evidence,route.reason_code),(('fresh',),'ASSESSMENT_GAP'))
+                self.assertEqual(payloads[0][-1]['user_profile'],{'owner':'reuse'})
+                self.assertEqual(payloads[0][-1]['retrieved_evidence']['fresh']['text'],'fresh body')
 
 
 if __name__=='__main__': unittest.main()

@@ -19,6 +19,21 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+### 모델 승격과 서버 판단 실습
+
+경량 모델은 일반 사건을 먼저 판단하고, 근거가 충돌하면 더 큰 상위 모델에 재검토를 요청한다. 라우팅은 모델 선택이고 승격은 실행 도중 상위 모델로 바꾸는 것이다. ACTION은 조치 제안, HOLD는 판단 보류, SILENT는 알림이 필요 없는 판단이다. 모델의 제안은 서버가 근거·보고서·인용을 확인한 뒤 최종 확정하며, ACTION은 사람의 승인이 필요하다.
+
+Python 3.12와 starter-kit backend 의존성을 준비하고 이 폴더에서 실행한다.
+
+```powershell
+python demo_model_routing.py
+python demo_model_routing.py --scenario D03
+python demo_model_routing.py --list
+python demo_model_routing.py --json
+```
+
+D01은 정상 위험, D02는 근거 부족, D03은 승격, D04는 보고서 누락, D05는 허위 인용, D06은 모델 시간 초과, D07은 이미 해결된 사건이다. D01과 D03은 서버 ACTION이며 D04와 D05는 모델 ACTION이 서버 HOLD로 바뀐다. 출력의 변경 사유와 호출 수를 비교해 본다. 데이터와 모델 응답은 합성이며 cp04 서버 규칙을 실제 실행한다. 가격표를 사용한 비용은 예상치로 실제 청구 금액이 아니다. 실서비스 적용에는 인증된 사용자·실행의 검색 결과와 실제 모델 연결 및 별도 검증이 필요하다. 실제 API 호출과 외부 발송은 이 데모에서 일어나지 않는다.
+
 서버 통합 시 `RunContextEvidenceStore(ctx)`와 `run_scoped_retrieval`을 사용한다. `owner`와 `run_id`, `ctx`는 인증 및 서버 실행 경로에서 제공해야 하며 클라이언트가 선택할 수 없도록 해야 한다. 검색 결과는 범위와 본문을 확인해 복사한다. `route_and_finalize`는 호출자가 이미 신뢰성을 확보한 근거를 넘기는 저수준 함수다. `reason_code`가 생략된 기존 예제는 호환 기본값을 사용하며, 명시한 코드가 잘못되었거나 판단과 맞지 않으면 HOLD다. 서버가 판단을 변경하면 서버의 최종 코드와 overrides를 사용한다. 실제 운영 검색기 연결은 별도 통합 검증 대상이다.
 
 모델 라우팅 모의 실행: `python model_adapter.py --demo`. 일반·충돌·근거 부족·상위 모델 실패 네 사례를 출력한다. 출력의 fixture 모델과 미측정 토큰은 실제 호출 결과가 아니다. 서비스에서는 backend를 Python 경로에 추가한 뒤 `build_service_model_router(enabled=True, role=..., advanced_role=...)`를 사용한다. 기본값은 비활성화이며 결과는 서버의 `finalize` 및 승인 정책을 통과해야 하는 제안이다. 모델별 사용량이 없거나 단가가 없으면 비용은 `None`(N/A)이다. 실제 API 호출은 이 데모에서 수행하지 않는다.
