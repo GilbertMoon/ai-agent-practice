@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Callable, Protocol
 
 
 class ApprovalReader(Protocol):
@@ -20,7 +20,9 @@ class Notice:
 
 
 class NotificationPolicy:
-    def __init__(self, path: str | Path, approval_reader: ApprovalReader | None = None):
+    def __init__(self, path: str | Path, approval_reader: ApprovalReader | None = None, *,
+                 clock: Callable[[], float] | None = None):
+        self.clock = clock
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.approval_reader = approval_reader
@@ -64,24 +66,30 @@ class NotificationPolicy:
 
     def _deliver(self, now: float, kind: str, *, urgent: bool):
         created = []
-        with self.db:
-            for row in self._latest_eligible(now):
-                if bool(row["urgent"]) != urgent or self._approval(row) != "PENDING_APPROVAL":
-                    continue
-                # Re-read eligibility immediately before recording delivery: a
-                # correction or approval decision may have landed since the batch read.
-                latest = self.db.execute("""SELECT * FROM notification_events
-                    WHERE owner=? AND event_id=? ORDER BY version DESC LIMIT 1""",
-                    (row["owner"], row["event_id"])).fetchone()
-                if (latest is None or latest["version"] != row["version"] or
-                    latest["decision"] != "ACTION" or latest["expires_at"] <= now or
-                    bool(latest["urgent"]) != urgent or self._approval(latest) != "PENDING_APPROVAL"):
-                    continue
-                cur = self.db.execute("INSERT OR IGNORE INTO notification_outbox VALUES(?,?,?,?,?)",
-                                      (row["owner"],row["event_id"],row["version"],kind,now))
+        for row in self._latest_eligible(now):
+            if bool(row["urgent"]) != urgent or self._approval(row) != "PENDING_APPROVAL":
+                continue
+            # External approval is advisory. Local eligibility and insertion are
+            # one statement. No external calls while holding a SQLite write lock.
+            if self._approval(row) != "PENDING_APPROVAL":
+                continue
+            with self.db:
+                if not self.db.in_transaction:
+                    self.db.execute("BEGIN IMMEDIATE")
+                at = self.clock() if self.clock else now
+                cur = self.db.execute("""INSERT OR IGNORE INTO notification_outbox
+                    SELECT e.owner,e.event_id,e.version,?,? FROM notification_events e
+                    WHERE e.owner=? AND e.event_id=? AND e.version=? AND e.urgent=?
+                    AND e.decision='ACTION' AND e.approval_status='PENDING_APPROVAL'
+                    AND e.expires_at>? AND NOT EXISTS (
+                        SELECT 1 FROM notification_events newer
+                        WHERE newer.owner=e.owner AND newer.event_id=e.event_id
+                        AND newer.version>e.version)""",
+                    (kind, at, row["owner"], row["event_id"], row["version"], int(urgent), at))
                 if cur.rowcount:
-                    created.append(Notice(row["owner"],row["event_id"],row["version"],kind))
+                    created.append(Notice(row["owner"], row["event_id"], row["version"], kind))
         return created
 
     def close(self):
         self.db.close()
+
