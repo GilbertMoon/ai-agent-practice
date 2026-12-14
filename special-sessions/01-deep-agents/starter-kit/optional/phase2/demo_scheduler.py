@@ -25,6 +25,7 @@ POINTS=['주기적으로 새 사건을 확인합니다. 사용자의 질문을 �
 
 def run(key):
     now=[0.0]; batch=[]; attempts=[]; successes=[]; model_calls=[]; stats=[]
+    worker_results={}; processed_by=[]
     with tempfile.TemporaryDirectory() as folder:
         path=Path(folder)/'jobs.db'
         def fake_model(item): model_calls.append(item['event_id'])
@@ -53,15 +54,18 @@ def run(key):
         elif key=='S09':
             entered=threading.Event(); release=threading.Event(); errors=[]
             def blocking(event):
-                entered.set(); release.wait(3); processor(event)
+                processed_by.append('Worker A'); entered.set(); release.wait(3); processor(event)
+            def other_processor(event):
+                processed_by.append('Worker B'); processor(event)
             first=Scheduler(path,lambda:[item],blocking,clock=lambda:now[0],owner='one')
-            second=Scheduler(path,lambda:[item],processor,clock=lambda:now[0],owner='two')
+            second=Scheduler(path,lambda:[item],other_processor,clock=lambda:now[0],owner='two')
             def worker():
-                try: stats.append(first.run_once())
+                try:
+                    result=first.run_once(); worker_results['Worker A']=vars(result); stats.append(result)
                 except Exception as exc: errors.append(type(exc).__name__)
             thread=threading.Thread(target=worker,daemon=True); thread.start()
             if not entered.wait(2): raise RuntimeError('worker did not start')
-            stats.append(second.run_once()); release.set(); thread.join(3)
+            result=second.run_once(); worker_results['Worker B']=vars(result); stats.append(result); release.set(); thread.join(3)
             if thread.is_alive() or errors: raise RuntimeError('worker failure')
         elif key=='S10':
             batch[:]=[item]; stop=threading.Event()
@@ -75,8 +79,10 @@ def run(key):
                   'S07':(3,1),'S08':(2,1),'S09':(1,1),'S10':(1,1)}
         ok=(len(attempts),len(successes))==expected[key] and len(model_calls)==len(successes)
         if key=='S07': ok=ok and jobs[0]['state']=='failed' and jobs[1]['state']=='done'
+        if key=='S09': ok=ok and len(processed_by)==1 and sum(x['processed'] for x in worker_results.values())==1
         return {'id':key,'name':SCENARIOS[key],'attempts':len(attempts),'successes':len(successes),
-                'model_calls':len(model_calls),'jobs':jobs,'tick_results':[vars(x) for x in stats], 'matches':ok}
+                'model_calls':len(model_calls),'jobs':jobs,'tick_results':[vars(x) for x in stats], 'matches':ok,
+                'worker_results':worker_results,'processed_by':processed_by}
 
 
 def main(argv=None):
@@ -94,7 +100,11 @@ def main(argv=None):
             print(f"\n{'='*50}\n{r['id']}. {r['name']}\n[1] 상황 설명\n합성 이벤트와 가상 시계로 {r['name']}을 확인합니다.\n[2] 입력과 가상 시각\n각 tick 간격: 5분\n[3] 스케줄러 처리 과정\n{r['tick_results']}\n[4] 실행 결과 및 저장 상태\n신규 이벤트 {len(r['jobs'])}건 · 처리 시도 {r['attempts']}회 · 성공 {r['successes']}회 · 실패 시도 {failed}회 · 최종 실패 {sum(j['state']=='failed' for j in r['jobs'])}건 · 재시도 {retries}회 · 모의 모델 {r['model_calls']}회\n저장 상태: {r['jobs']}")
             if r['id']=='S02':
                 print(f"최초 처리: {r['tick_results'][0]['processed']}건; 이후 추가 처리: {sum(x['processed'] for x in r['tick_results'][1:])}건")
-            if r['id']=='S09': print('Worker A/B가 동일 작업을 공유하며 처리 결과는 위 상태에 기록됩니다. 이전 token 검증은 별도 테스트입니다.')
+            if r['id']=='S09':
+                for name,result in sorted(r['worker_results'].items()):
+                    claimed=name in r['processed_by']
+                    print(f"{name}: 선점 {'성공' if claimed else '없음'}, 처리 시도 {r['processed_by'].count(name)}회, 완료 {result['processed']}건, 실패 {result['failed']}건")
+                print(f"실제 처리 Worker: {', '.join(r['processed_by']) or '없음'}; 이전 token 검증은 별도 테스트입니다.")
             print(f"[5] 핵심 학습 포인트\n{POINTS[int(r['id'][1:])-1]}\n[6] 기대 결과 {'PASS' if r['matches'] else 'FAIL'}")
         print('\nID | 제목 | 신규 | 시도 | 성공 | 실패 시도 | 재시도 | 모의 모델 | 결과')
         for r in rows:
