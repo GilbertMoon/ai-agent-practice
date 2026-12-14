@@ -19,6 +19,20 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+### 스케줄러 실습
+
+스케줄러는 tick마다 변경을 확인하는 Polling과 이벤트를 받은 즉시 처리하는 경로에 사용할 수 있다. 중복 키를 저장해 같은 버전 재처리를 막는다. 재시도는 실패한 작업을 다시 실행하며, lease는 제한된 기간 동안 한 Worker에게 처리권을 부여한다. 재시작 시 SQLite 기록으로 복구한다. 아래 데모는 합성 수집기와 가상 시계를 사용하며 실제 Phase 1 수집기나 외부 업무를 실행하지 않는다. 외부 부작용의 exactly-once는 보장하지 않는다.
+
+```powershell
+python demo_scheduler.py
+python demo_scheduler.py --scenario S02
+python demo_scheduler.py --list
+python demo_scheduler.py --json
+python scheduler.py --interval 5 --iterations 3
+```
+
+S01~S10은 신규·변경 없음·중복·정정·이벤트 입력·일시 장애·재시도 한도·재시작·복수 Worker·정상 종료를 살펴본다. `python scheduler.py --interval 60 --iterations 0`은 명시적으로 계속 실행하며 Ctrl+C로 종료한다. Phase 1 Collector는 자체 저장과 dispatch를 담당하며 `CollectorRunner`는 수집 주기만 제어한다.
+
 ### 담당자별 장부 조회
 
 장부는 문서의 일반 지식 검색과 달리 사건별 판단·처리 이력과 버전을 기록한다. 질문은 허용된 조회 유형으로 분류되며, 읽기 전용 Tool이 인증된 담당자의 기록만 조회한다. 근거와 과거 버전은 저장된 내용만 표시한다. 다음 명령은 가상 시계와 합성 SQLite를 사용한다.
