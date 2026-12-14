@@ -19,6 +19,8 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+브리핑 등록 시각은 `registered_at` 또는 주입된 `NotificationPolicy.clock`을 사용하고, 둘 다 없으면 시스템 현재 시각을 사용한다. 가상 시계 실습은 등록과 tick에 같은 시간 기준을 사용해야 한다. 과거 DB에서 등록 시각이 NULL인 행은 호환을 위해 예약 이전에 등록된 것으로 간주한다. 승인 확인 저장소와 SQLite Outbox는 별도 트랜잭션이므로 실제 발송 시 Phase 1에서 다시 검사해야 한다.
+
 `notification_adapter.py`는 서버 최종 ACTION과 승인 대기 유효성 확인을 기존 모의 알림함에 연결하는 오프라인 경계다. 교육용 브리핑은 서울 시각 09:00·13:00·18:00 정각에 사용자별로 묶고, 긴급 요청은 즉시 기록한다. 승인 확인은 읽기 전용이며 실제 승인이나 외부 발송을 하지 않는다. SQLite 알림함과 외부 승인 저장소 사이에는 단일 트랜잭션이 없으므로 실제 전달 시 Phase 1에서 다시 검증해야 한다. 실행 중 프로세스가 예약 시각을 놓친 경우 복구 정책 및 실제 Phase 1 DB 연결은 후속 작업이다. `python -m unittest -v test_notification_adapter`로 합성 대역 테스트를 실행한다.
 
 ### 모델 승격과 서버 판단 실습

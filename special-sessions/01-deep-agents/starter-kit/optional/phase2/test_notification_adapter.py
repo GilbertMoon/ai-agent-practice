@@ -19,6 +19,7 @@ class NotificationAdapterTests(unittest.TestCase):
         self.reader=ApprovalReader(lambda u,e,v:{'user_id':u,'event_id':e,'event_version':v,'approval_id':e}, self.validity)
         self.service=NotificationService(self.policy,self.reader)
         self.at=datetime(2026,1,1,13,tzinfo=ZoneInfo('Asia/Seoul')).timestamp()
+        self.policy.clock=lambda:self.at-60
         self.action=SimpleNamespace(final_decision='ACTION',requires_approval=True)
 
     def test_group_schedule_and_reopen_dedup(self):

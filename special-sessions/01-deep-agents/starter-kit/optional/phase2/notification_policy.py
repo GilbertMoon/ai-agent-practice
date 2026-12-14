@@ -75,17 +75,20 @@ class NotificationPolicy:
     def _deliver(self, now: float, kind: str, *, urgent: bool, slot: float | None = None):
         created = []
         for row in self._latest_eligible(now):
-            if (slot is not None and row['registered_at'] is not None and row['registered_at'] > slot) or bool(row["urgent"]) != urgent or self._approval(row) != "PENDING_APPROVAL":
+            if (slot is not None and row['registered_at'] is not None and row['registered_at'] > slot) or bool(row["urgent"]) != urgent:
                 continue
             # External approval is advisory. Local eligibility and insertion are
             # one statement. No external calls while holding a SQLite write lock.
-            if self._approval(row) != "PENDING_APPROVAL":
-                continue
             ref_reader = getattr(type(self.approval_reader), 'approval_id', None)
             ref_reader = ref_reader.__get__(self.approval_reader) if callable(ref_reader) else None
-            approval_id = ref_reader(row['owner'], row['event_id'], row['version']) if callable(ref_reader) else None
-            if callable(ref_reader) and not approval_id:
-                continue
+            if ref_reader:
+                approval_id = ref_reader(row['owner'], row['event_id'], row['version'])
+                if not approval_id or ref_reader(row['owner'], row['event_id'], row['version']) != approval_id:
+                    continue
+            else:
+                approval_id = None
+                if self._approval(row) != "PENDING_APPROVAL" or self._approval(row) != "PENDING_APPROVAL":
+                    continue
             with self.db:
                 if not self.db.in_transaction:
                     self.db.execute("BEGIN IMMEDIATE")

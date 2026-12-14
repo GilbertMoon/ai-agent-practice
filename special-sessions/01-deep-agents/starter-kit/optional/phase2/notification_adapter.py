@@ -4,6 +4,7 @@ Approval lookup is advisory and cannot be atomic with the SQLite outbox.
 Production delivery must revalidate in the Phase 1 transaction.
 """
 from datetime import datetime, time, timedelta
+import time as system_time
 from zoneinfo import ZoneInfo
 from service_adapters import group_briefings
 
@@ -36,8 +37,7 @@ class NotificationService:
     def register(self, owner, event_id, version, decision, *, urgent, expires_at, registered_at=None):
         """Accept only trusted server-validated event identities, never client input."""
         if registered_at is None:
-            row = self.policy.db.execute('SELECT last_tick FROM briefing_clock WHERE id=1').fetchone()
-            registered_at = row[0] if row else None
+            registered_at = self.policy.clock() if self.policy.clock else system_time.time()
         if decision.final_decision != 'ACTION' or not decision.requires_approval:
             self.policy.register(owner,event_id,version,decision.final_decision,urgent=urgent,expires_at=expires_at,
                                  approval_status='INVALID', registered_at=registered_at)
