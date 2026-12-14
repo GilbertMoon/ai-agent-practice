@@ -19,6 +19,20 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+### 담당자별 장부 조회
+
+장부는 문서의 일반 지식 검색과 달리 사건별 판단·처리 이력과 버전을 기록한다. 질문은 허용된 조회 유형으로 분류되며, 읽기 전용 Tool이 인증된 담당자의 기록만 조회한다. 근거와 과거 버전은 저장된 내용만 표시한다. 다음 명령은 가상 시계와 합성 SQLite를 사용한다.
+
+```powershell
+python demo_ledger_query.py
+python demo_ledger_query.py --scenario L04
+python demo_ledger_query.py --list
+python demo_ledger_query.py --json
+python demo_ledger_query.py --ask "E01 판단 이유"
+```
+
+L01~L05는 신규·변경·승인 대기·판단 이유·이력을 조회하고, L06~L10은 기록 없음·담당자 격리·승인 상태·상태 변경 요청 차단·조회 전후 무결성을 살펴본다. 실제 적용 전 인증된 사용자 연결과 PostgreSQL 스키마·시간대·읽기 권한을 별도 검증해야 한다.
+
 ### 즉시 알림과 정기 브리핑
 
 긴급 승인 요청은 즉시 기록하고 일반 우선순위 승인 요청은 예약 시각에 모은다. 판단과 전달 시점을 분리하면 업무 중단을 줄일 수 있다. 알림은 HITL 승인 요청을 알려 줄 뿐 승인하거나 업무를 실행하지 않는다. Mock Outbox는 외부 발송을 흉내 내는 SQLite 기록이다. 이벤트·버전·전달 유형을 키로 삼아 재시도 시 중복을 막는다. 가상 시계는 실제 대기 없이 예약과 만료를 실습한다.

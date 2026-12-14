@@ -21,6 +21,19 @@ class IntentClassifier:
     """Deterministic allowlist classifier; unknown text is rejected, never SQL."""
     def classify(self, question: str) -> QueryIntent:
         q = question.strip()
+        if re.search(r'(승인해|승인하라|거절해|삭제|수정해|발송해|보내줘|UPDATE\b|DELETE\b|DROP\b)',q,re.I):
+            raise ValueError('읽기 전용 조회만 지원합니다.')
+        event = re.search(r'\b([A-Za-z][A-Za-z0-9_-]*\d[A-Za-z0-9_-]*)',q)
+        if event and re.search(r'(이력|정정\s*전후|변경\s*전후)',q):
+            return QueryIntent('history',event.group(1))
+        if event and re.search(r'(이유|근거)',q):
+            return QueryIntent('evidence',event.group(1))
+        if re.search(r'(미승인|승인\s*대기|아직\s*승인하지\s*않은)',q):
+            return QueryIntent('pending')
+        if re.search(r'(어제|이전|지난).*(변경|정정)',q):
+            return QueryIntent('changed')
+        if '오늘' in q and re.search(r'(새로|신규|발생)',q):
+            return QueryIntent('new')
         patterns = [
             ("new", r"오늘\s*(새로\s*)?(들어온|접수된)\s*(사건|이벤트)"),
             ("changed", r"(어제|이전|지난)\s*(대비|이후)?\s*(변경|정정)\s*(된)?\s*(사건|이벤트)"),
