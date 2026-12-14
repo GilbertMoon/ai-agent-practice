@@ -63,8 +63,8 @@ class Scheduler:
             raise ValueError("event requires stable event_id/key and positive integer version")
         return str(eid), version, payload
 
-    def _ingest(self) -> int:
-        batch = list(self.collector())
+    def _ingest(self, batch=None) -> int:
+        batch = list(self.collector() if batch is None else batch)
         now = self.clock()
         with closing(self._connect()) as c:
             c.execute("BEGIN IMMEDIATE")
@@ -106,9 +106,16 @@ class Scheduler:
             stop.set()
             thread.join()
 
+    def receive_event(self, event) -> ScheduleStats:
+        """Immediately ingest an event without calling the polling collector."""
+        return self._run_once([event])
+
     def run_once(self) -> ScheduleStats:
+        return self._run_once(None)
+
+    def _run_once(self, batch) -> ScheduleStats:
         try:
-            fetched = self._ingest()
+            fetched = self._ingest(batch)
         except Exception:
             return ScheduleStats(failed=1)
         processed = skipped = failed = 0

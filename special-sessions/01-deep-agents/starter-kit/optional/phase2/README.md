@@ -19,6 +19,8 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+이벤트 입력은 `Scheduler.receive_event(event)`로 수집기를 호출하지 않고 즉시 처리한다. Polling과 이벤트 입력은 동일 SQLite 작업 키를 사용한다. 데모 S08은 객체 재생성을 보여 주며 별도 테스트는 처리 중 자식 프로세스를 종료해 lease 만료 후 복구한다. S09는 두 Worker의 선점을 보여 주고 이전 token의 늦은 갱신 차단은 자동 테스트에서 검사한다. `CollectorRunner`를 쓸 때 이벤트 전달은 Phase 1 Collector가 담당한다.
+
 ### 스케줄러 실습
 
 스케줄러는 tick마다 변경을 확인하는 Polling과 이벤트를 받은 즉시 처리하는 경로에 사용할 수 있다. 중복 키를 저장해 같은 버전 재처리를 막는다. 재시도는 실패한 작업을 다시 실행하며, lease는 제한된 기간 동안 한 Worker에게 처리권을 부여한다. 재시작 시 SQLite 기록으로 복구한다. 아래 데모는 합성 수집기와 가상 시계를 사용하며 실제 Phase 1 수집기나 외부 업무를 실행하지 않는다. 외부 부작용의 exactly-once는 보장하지 않는다.
