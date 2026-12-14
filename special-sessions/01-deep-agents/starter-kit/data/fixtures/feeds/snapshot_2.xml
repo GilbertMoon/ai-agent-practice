@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 교육용 합성 피드 2회차. 실제 공지가 아니다.
+     fx-004 신규 / fx-001 표기만 변경(HTML 강조·공백) / fx-002 본질 정정(사망·원인 추가) / fx-003 그대로 -->
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>[합성] SafetyMate 교육용 안전 공지 피드</title>
+    <link>https://example.invalid/safety-notices</link>
+    <description>교육용 합성 공지(실제 공지 아님)</description>
+    <language>ko</language>
+    <item>
+      <title>[합성] 타워크레인 해체 작업 중 부재 낙하 사고 주의</title>
+      <link>https://example.invalid/safety-notices/view?id=fx-004</link>
+      <guid isPermaLink="false">fx-004</guid>
+      <description>&lt;p&gt;교육용 합성 공지입니다(실제 공지 아님). 건설현장 타워크레인 해체 작업 중 고정되지 않은 부재가 낙하해 하부 작업자가 맞는 사례가 있었습니다. 하부 출입 통제를 철저히 하십시오.&lt;/p&gt;</description>
+      <pubDate>Thu, 10 Dec 2026 14:00:00 +0900</pubDate>
+      <dc:date>2026-12-10 14:00:00</dc:date>
+    </item>
+    <item>
+      <title>[합성] 건설현장 시스템 비계 작업발판 단부  추락 주의 안내</title>
+      <link>https://example.invalid/safety-notices/view?id=fx-001</link>
+      <guid isPermaLink="false">fx-001</guid>
+      <description>&lt;p&gt;&lt;b&gt;교육용 합성 공지입니다&lt;/b&gt;(실제 공지 아님).  외부 시스템 비계 작업발판 단부에서 안전난간을 해체한 채 자재를 운반하다 추락하는 사례가 이어지고 있어
+난간 복구 확인을 당부합니다.&lt;/p&gt;</description>
+      <pubDate>Mon, 07 Dec 2026 09:00:00 +0900</pubDate>
+      <dc:date>2026-12-07 09:00:00</dc:date>
+    </item>
+    <item>
+      <title>[합성] 물류창고 지게차 하역 중 보행자 충돌 주의</title>
+      <link>https://example.invalid/safety-notices/view?id=fx-002</link>
+      <guid isPermaLink="false">fx-002</guid>
+      <description>&lt;p&gt;교육용 합성 공지입니다(실제 공지 아님). 물류창고 하역 구역에서 후진하던 지게차가 보행자와 충돌해 1명이 사망했습니다. 정정: 원인은 후진 경보장치 고장으로 확인되었습니다. 보행 통로 분리와 경보장치 작동을 점검하십시오.&lt;/p&gt;</description>
+      <pubDate>Tue, 08 Dec 2026 10:00:00 +0900</pubDate>
+      <dc:date>2026-12-08 10:00:00</dc:date>
+    </item>
+    <item>
+      <title>[합성] 맨홀 내부 점검 작업 질식 위험 경보 발령</title>
+      <link>https://example.invalid/safety-notices/view?id=fx-003</link>
+      <guid isPermaLink="false">fx-003</guid>
+      <description>&lt;p&gt;교육용 합성 공지입니다(실제 공지 아님). 밀폐공간인 맨홀 내부에 유해가스 측정 없이 들어가 질식하는 사례가 있어 경보를 발령합니다.&lt;/p&gt;</description>
+      <pubDate>Wed, 09 Dec 2026 11:00:00 +0900</pubDate>
+      <dc:date>2026-12-09 11:00:00</dc:date>
+    </item>
+  </channel>
+</rss>

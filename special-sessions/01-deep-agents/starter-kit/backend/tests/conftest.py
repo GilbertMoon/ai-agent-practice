@@ -23,6 +23,11 @@ os.environ.pop("SS01_DATABASE_NAME", None)
 os.environ["SS01_DATABASE_SUFFIX"] = "_test"
 os.environ["SS01_WORKSPACE_ROOT"] = str(_tmp / "ws")
 os.environ["SS01_OUTBOX_DIR"] = str(_tmp / "outbox")
+os.environ["SS01_NOTIFICATIONS_DIR"] = str(_tmp / "notifications")
+os.environ["SS01_NOTIFY_MODE"] = "preview"       # 시험은 외부 발송 없는 미리보기만 쓴다
+for _k in ("SS01_RELAY_URL", "SS01_RELAY_TOKEN", "SS01_APPROVER_PIN", "SS01_APPROVAL_TTL_MINUTES",
+           "SS01_COORDINATOR_MODEL", "SS01_RESEARCH_MODEL", "SS01_SAFETY_MODEL", "ANTHROPIC_API_KEY"):
+    os.environ[_k] = ""                          # 빈 값으로 덮어 학생 .env 설정이 시험에 섞이지 않게 한다
 os.environ["SS01_INBOX_WATCH"] = "0"
 os.environ["SS01_AGENT_MODE"] = "live"          # 시험이 모델·검색기를 직접 끼운다(runs.set_factories)
 os.environ["OPENAI_API_KEY"] = ""
@@ -30,6 +35,7 @@ os.environ["SS01_LANGSMITH_TRACING"] = "false"
 os.environ["LANGSMITH_TRACING"] = "false"
 
 TODO_NAME = re.compile(r"test_todo_(\d)_(\d)")
+ADV_KEY = "선택 심화 검사"     # tests/test_adv_*.py — 기본 실습 다음의 선택 확장
 _results: dict[str, list[tuple[str, str, str]]] = {}
 
 
@@ -61,6 +67,8 @@ def clean():
     """실행 데이터 초기화(코퍼스·프로필 유지)."""
     from app import runs, seed
     from app.cli.reset_runtime import reset
+    # 앞 시험의 백그라운드 작업이 초기화 도중 기록하지 않게 먼저 끝낸다
+    assert runs.drain(), "앞 시험의 백그라운드 작업이 120초 안에 끝나지 않았습니다"
     runs.set_factories(None, None)
     reset()
     seed.seed()
@@ -90,7 +98,9 @@ def event(name: str, **overrides):
 # ---------------------------------------------------------------- 결과 표
 def _key(nodeid: str) -> str:
     m = TODO_NAME.search(nodeid)
-    return f"TODO {m.group(1)}-{m.group(2)}" if m else "통합 검사"
+    if m:
+        return f"TODO {m.group(1)}-{m.group(2)}"
+    return ADV_KEY if "test_adv_" in nodeid else "통합 검사"
 
 
 def _reason(report) -> str:
@@ -119,7 +129,7 @@ def pytest_terminal_summary(terminalreporter):
     tr = terminalreporter
     tr.write_sep("=", "SS01 자동 검사 결과(TODO별)")
     all_ok = True
-    for key in sorted(_results, key=lambda k: (k == "통합 검사", k)):
+    for key in sorted(_results, key=lambda k: (k == ADV_KEY, k == "통합 검사", k)):
         rows = _results[key]
         states = {s for _, s, _ in rows}
         state = "PASS" if states == {"PASS"} else ("TODO" if "TODO" in states and "FAIL" not in states else "FAIL")
@@ -135,3 +145,5 @@ def pytest_terminal_summary(terminalreporter):
     if not all_ok:
         tr.write_line("  TODO = 아직 구현하지 않음(파일의 [TODO x-y] 안내를 따라 작성), FAIL = 구현했지만 결과가 다름(메시지 확인).")
         tr.write_line("  막히면: .\\scripts\\restore-checkpoint.ps1 -Checkpoint cp0N 으로 바뀔 파일을 확인한 뒤 -Apply")
+        if ADV_KEY in _results:
+            tr.write_line(f"  {ADV_KEY}: 기본 TODO 1-1~4-5가 모두 PASS인 뒤에 보는 선택 확장 검사입니다(기본 실습 통과 조건 아님).")

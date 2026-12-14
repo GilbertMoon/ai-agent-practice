@@ -67,7 +67,8 @@ if (Test-Path $EnvFile) {
         $ErrorActionPreference = $eapSaved
         if ($oldVolume) {
             Write-Warn2 "기존 Docker DB 볼륨($($oldVolume -join ', '))이 있습니다. 그 DB는 이전 .env의 비밀번호로 만들어져 새 비밀번호로는 접속할 수 없습니다."
-            Write-Warn2 "이전 .env를 되살리거나, DB 데이터를 지워도 되면 Kit 폴더에서 'docker compose down -v'(색인·실행 기록 모두 삭제) 후 start-db-docker.ps1 → init-db.ps1."
+            Write-Warn2 "먼저 이전 .env를 되살립니다. 'docker compose down -v'는 색인·실행 기록을 모두 지우므로 바로 실행하지 않습니다."
+            Write-Warn2 "README 3절 복구 순서대로 필요한 데이터를 먼저 백업하고, 강사 확인과 본인 동의가 있을 때만 Kit 폴더에서 'docker compose down -v' 후 start-db-docker.ps1 → init-db.ps1."
         }
     }
 }

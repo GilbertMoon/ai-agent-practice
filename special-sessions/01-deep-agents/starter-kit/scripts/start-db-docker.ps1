@@ -17,6 +17,7 @@ Push-Location $Kit
 try {
     if ($Stop) {
         docker compose stop
+        if ($LASTEXITCODE -ne 0) { throw "DB 컨테이너 중지 실패. 'docker compose ps'로 상태를 확인하세요." }
         Write-Ok "DB 컨테이너 중지(데이터 유지)"
         return
     }

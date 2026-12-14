@@ -33,7 +33,9 @@ LAW_REVIEW_NOTE = "법령 최신성·적용 가능성은 근거 문서 발행 �
 CITATION = re.compile(r"\[\[([A-Za-z0-9_\-]+)\]\]")
 # 모델이 [[ ]] 없이 chunk_id만 쓰는 경우(live에서 관찰됨)도 인용으로 인식한다. 형식이 고유해 오인식 위험이 낮고,
 # 인식된 id는 동일하게 '이번 실행 검색 결과' 대조를 거친다(없는 id면 FAIL/HOLD).
-BARE_CHUNK_ID = re.compile(r"(?<![A-Za-z0-9_\-])(D\d{2}-p\d{3}-c\d{2})(?![A-Za-z0-9_\-])")
+# 본문(-cNN) 외에 선택 심화의 표 행(-tNNrNN[sN])·그림(-fNN)·경로 B(-lNN) 청크 형식도 인식한다.
+BARE_CHUNK_ID = re.compile(
+    r"(?<![A-Za-z0-9_\-])(D\d{2}-p\d{3}-(?:c\d{2,}|l\d{2,}|t\d{2,}r\d{2,}(?:s\d+)?|f\d{2,}))(?![A-Za-z0-9_\-])")
 
 
 def citations(text: str | None) -> list[str]:

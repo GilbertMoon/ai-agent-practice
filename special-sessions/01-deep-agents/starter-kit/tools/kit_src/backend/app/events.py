@@ -94,6 +94,8 @@ def register(e: EventIn, source_file: str | None = None) -> Registration:
     ch, mh = content_hash(e), material_hash(e)
     # 동시 등록 경합: INSERT … ON CONFLICT DO NOTHING으로 한 건만 생성되고, 나머지는 기존 행과 내용을 비교한다.
     with db.transaction() as c:
+        # 사건 단위 잠금: 승인 실행 직전 재확인(approvals.execute_review_request)과 새 버전 등록이 한 순서로만 일어난다.
+        c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"event|{e.event_id}",))
         inserted = c.execute("""INSERT INTO events (event_id, version, content_hash, material_hash, event_type, payload, source_file)
                                 VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (event_id, version) DO NOTHING RETURNING event_id""",
                              (e.event_id, e.version, ch, mh, e.event_type, db.json_param(e.model_dump()), source_file)).fetchone()
@@ -128,10 +130,19 @@ class GateResult:
 
 
 # ---------------------------------------------------------------- pre_gate가 쓰는 조회(제공)
-def _existing_run(conn, user_id: str, e: EventIn) -> dict | None:
-    """이 사용자가 같은 (event_id, version)을 이미 처리한 실행."""
+def _existing_run(conn, user_id: str, e: EventIn, retry_failed: bool = False,
+                  renew_expired: bool = False) -> dict | None:
+    """이 사용자가 같은 (event_id, version)을 이미 처리한 실행. 실패하지 않은 실행을 우선한다.
+    retry_failed=True(명시적 재시도)면 실패(FAILED) 실행은 없는 것으로 본다(기록은 그대로 남는다).
+    단, 검토 요청이 이미 Mock Outbox에 기록된 실패 실행은 중복 발송을 막기 위해 재시도 대상이 아니다.
+    renew_expired=True(새 사례 만들기)면 승인 요청이 만료되어 닫힌 실행도 없는 것으로 본다(만료 기록은 남는다)."""
     return conn.execute("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
-                           AND path <> 'baseline'""", (user_id, e.event_id, e.version)).fetchone()
+                           AND path <> 'baseline'
+                           AND (%s = false OR status <> 'FAILED'
+                                OR EXISTS (SELECT 1 FROM outbox o WHERE o.run_id = runs.run_id))
+                           AND (%s = false OR closed_reason IS DISTINCT FROM 'APPROVAL_EXPIRED')
+                           ORDER BY (status = 'FAILED'), created_at DESC LIMIT 1""",
+                        (user_id, e.event_id, e.version, retry_failed, renew_expired)).fetchone()
 
 
 def _duplicate_of(conn, user_id: str, reg: Registration) -> dict | None:
@@ -139,6 +150,8 @@ def _duplicate_of(conn, user_id: str, reg: Registration) -> dict | None:
     return conn.execute("""SELECT r.run_id, r.event_id FROM runs r JOIN events ev
                              ON ev.event_id = r.event_id AND ev.version = r.event_version
                            WHERE r.user_id=%s AND ev.content_hash=%s AND r.event_id <> %s AND r.path <> 'baseline'
+                             AND (r.status <> 'FAILED'
+                                  OR EXISTS (SELECT 1 FROM outbox o WHERE o.run_id = r.run_id))
                            ORDER BY r.created_at LIMIT 1""", (user_id, reg.content_hash, reg.event.event_id)).fetchone()
 
 
@@ -158,10 +171,13 @@ def _resolved_assessment(conn, user_id: str, e: EventIn) -> dict | None:
     return a if a and a["status"] == "RESOLVED" else None
 
 
-def pre_gate(conn, user_id: str, reg: Registration) -> GateResult:
-    """사용자별 이전 상태를 보고 결정론적으로 판단할 수 있는 경우를 처리한다. conn은 잠금이 걸린 트랜잭션."""
+def pre_gate(conn, user_id: str, reg: Registration, retry_failed: bool = False,
+             renew_expired: bool = False) -> GateResult:
+    """사용자별 이전 상태를 보고 결정론적으로 판단할 수 있는 경우를 처리한다. conn은 잠금이 걸린 트랜잭션.
+    retry_failed=True: 같은 버전의 실패 실행을 명시적으로 다시 시도(실패 기록은 남긴다).
+    renew_expired=True: 승인 요청이 만료된 같은 버전을 새 사례로 다시 분석(만료 기록은 남긴다)."""
     e = reg.event
-    existing = _existing_run(conn, user_id, e)
+    existing = _existing_run(conn, user_id, e, retry_failed, renew_expired)
     if existing:                                          # 같은 버전 재수신 → 새 실행 없음(멱등)
         return GateResult("existing", existing_run_id=str(existing["run_id"]))
 #@@TODO 3-1

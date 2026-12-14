@@ -4,7 +4,7 @@
 .NOTES     외부 API 호출 없음. 오프라인 DB의 실행 이력은 초기화된다(색인·프로필 유지). 끝나면 띄운 서버를 모두 끈다.
            처음 실행 때 Playwright용 Chromium(약 150MB)을 받는다.
 .EXAMPLE   .\scripts\check-ui.ps1
-.EXAMPLE   .\scripts\check-ui.ps1 -BackendPort 8041 -FrontendPort 5195
+.EXAMPLE   .\scripts\check-ui.ps1 -BackendPort 8002 -FrontendPort 5174   # 8001·5173을 다른 프로그램이 쓸 때
 #>
 param([int]$BackendPort = 8001, [int]$FrontendPort = 5173)
 . "$PSScriptRoot\_common.ps1"
@@ -17,11 +17,16 @@ function Test-PortBusy([int]$port) {
     $c = New-Object Net.Sockets.TcpClient
     try { $c.Connect('127.0.0.1', $port); return $true } catch { return $false } finally { $c.Close() }
 }
-function Wait-Http([string]$url, [int]$seconds) {
+function Wait-Http([string]$url, [int]$seconds, $proc) {
     for ($i = 0; $i -lt $seconds; $i++) {
+        if ($proc -and $proc.HasExited) { return $false }   # 띄운 스크립트가 바로 끝났으면(포트·DB 문제) 기다리지 않는다
         try { Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 2 | Out-Null; return $true } catch { Start-Sleep 1 }
     }
     return $false
+}
+$viteLock = Get-LiveViteLock
+if ($viteLock) {
+    throw "이 프로젝트의 프런트엔드가 이미 실행 중입니다($($viteLock.Url) PID $($viteLock.Pid)). 자동 점검은 프런트엔드를 따로 띄우므로, 그 창에서 Ctrl+C로 먼저 끈 뒤 다시 실행하세요."
 }
 foreach ($p in @($BackendPort, $FrontendPort)) {
     if (Test-PortBusy $p) { throw "포트 $p 를 이미 쓰고 있습니다. 실행 중인 서버를 끄거나 -BackendPort/-FrontendPort로 다른 포트를 주세요." }
@@ -44,8 +49,8 @@ try {
     $procs += Start-Process powershell -PassThru -WindowStyle Hidden `
         -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'start-frontend.ps1'), '-Port', "$FrontendPort", '-BackendPort', "$BackendPort") `
         -RedirectStandardOutput (Join-Path $logDir 'frontend.out.log') -RedirectStandardError (Join-Path $logDir 'frontend.err.log')
-    if (-not (Wait-Http "http://127.0.0.1:$BackendPort/api/health" 90)) { throw "백엔드가 뜨지 않았습니다. outputs\ui-check\backend.err.log 를 보세요." }
-    if (-not (Wait-Http "http://127.0.0.1:$FrontendPort/" 90)) { throw "프런트엔드가 뜨지 않았습니다. outputs\ui-check\frontend.err.log 를 보세요." }
+    if (-not (Wait-Http "http://127.0.0.1:$BackendPort/api/health" 90 $procs[0])) { throw "백엔드가 뜨지 않았습니다. outputs\ui-check\backend.out.log 와 backend.err.log 를 보세요." }
+    if (-not (Wait-Http "http://127.0.0.1:$FrontendPort/" 90 $procs[1])) { throw "프런트엔드가 뜨지 않았습니다. outputs\ui-check\frontend.out.log 와 frontend.err.log 를 보세요." }
     Write-Ok "서버 준비"
 
     Push-Location $Frontend

@@ -103,15 +103,18 @@ def index_documents(doc_ids: list[str] | None, embedder: Embedder | None = None)
         vectors = embedder.embed([c.text for c in todo]) if todo else []    # TODO 1-3 (임베딩 API)
         with db.transaction() as conn:
             keep_ids = [c.chunk_id for c in unique]
+            # 기본 색인은 본문 청크(경로 A -cNN, 경로 B -lNN)를 관리한다. 경로 B로 바꿨던 문서도 다시 색인하면 경로 A로 돌아온다.
+            # 선택 심화의 표 행(-tNNrNN)·그림(-fNN) 청크는 extras 명령이 관리하므로 여기서 지우거나 은퇴시키지 않는다.
             report["deleted_stale"] += conn.execute(
-                """DELETE FROM chunks WHERE document_id=%s AND NOT (chunk_id = ANY(%s))
+                """DELETE FROM chunks WHERE document_id=%s AND chunk_id ~ '-[cl][0-9]{2,}$' AND NOT (chunk_id = ANY(%s))
                    AND chunk_id NOT IN (SELECT chunk_id FROM evidence)""", (d["document_id"], keep_ids)).rowcount
             # 근거로 참조되어 지울 수 없는 사라진 청크: 검색에서 제외(은퇴)하고 content_hash에 표식을 붙인다.
             report["retired_stale"] += conn.execute(
                 """UPDATE chunks SET retired_at = now(), embedding = NULL,
                      content_hash = CASE WHEN content_hash LIKE 'retired:%%' THEN content_hash
                                          ELSE 'retired:' || chunk_id || ':' || content_hash END
-                   WHERE document_id=%s AND NOT (chunk_id = ANY(%s)) AND retired_at IS NULL""",
+                   WHERE document_id=%s AND chunk_id ~ '-[cl][0-9]{2,}$' AND NOT (chunk_id = ANY(%s))
+                     AND retired_at IS NULL""",
                 (d["document_id"], keep_ids)).rowcount
             # 남는 chunk_id끼리 내용이 자리를 바꾼 경우: 새로 쓸 행과 content_hash가 겹치는 다른 행을 먼저 비운다.
             moved = [(c.chunk_id, c.content_hash) for c in todo]

@@ -14,7 +14,8 @@ DISCLAIMER = ("> 교육용 분석·담당자 검토용 **초안**입니다. 실�
               "산업안전 담당자의 최종 검토가 필요합니다. 이벤트·프로필은 교육용 합성 데이터입니다.")
 MODE_LABEL = {"live": "Live LLM", "fixture": "오프라인 Fixture(스크립트 모델·키워드 검색 — 실제 판단 아님)"}
 APPROVAL_LABEL = {"PENDING_APPROVAL": "승인 대기", "APPROVED": "승인됨(실행 전)", "REJECTED": "거절됨 — 발송 차단",
-                  "EXECUTED": "승인 후 Mock Outbox 기록 완료", "FAILED": "실행 실패", "SUPERSEDED": "새 버전 도착으로 무효화"}
+                  "EXECUTED": "승인 후 Mock Outbox 기록 완료", "FAILED": "실행 실패", "SUPERSEDED": "새 버전 도착으로 무효화",
+                  "EXPIRED": "유효시간 만료 — 발송 차단"}
 
 
 def _excerpt(text: str, n: int = 220) -> str:
@@ -59,6 +60,14 @@ def compose(run: dict, decision: dict, agent_body: str | None, approval: dict | 
     lines += ["", "## 10. 검토 및 승인 상태", ""]
     if approval:
         lines.append(f"- 외부 행동: `{approval['action_name']}` — 상태 **{APPROVAL_LABEL.get(approval['status'], approval['status'])}**")
+        if approval.get("comment"):
+            lines.append(f"- 검토 의견: {approval['comment']}")
+        if approval.get("decided_at"):
+            lines.append(f"- 결정 시각: {approval['decided_at']}")
+        if approval.get("status") == "PENDING_APPROVAL" and approval.get("expires_at"):
+            lines.append(f"- 승인 유효시간: {approval['expires_at']}까지")
+        if approval.get("closed_reason"):
+            lines.append(f"- 종료 사유: {approval['closed_reason']}")
     elif decision.get("requires_approval"):
         lines.append("- 외부 행동 승인 요청이 생성되지 않았습니다(발송 없음).")
     else:

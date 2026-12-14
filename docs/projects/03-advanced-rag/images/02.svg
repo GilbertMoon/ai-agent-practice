@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="854" viewBox="0 0 1200 854" font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif"><title>LangChain  /  문서를 검색 가능한 근거로</title><defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#94a4ba"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="44" y="49" text-anchor="start" font-size="19" font-weight="700" fill="#3264e2">PROJECT 03   /   02</text>
+<text x="1156" y="51" text-anchor="end" font-size="29" font-weight="700" fill="#172539">LangChain  /  문서를 검색 가능한 근거로</text>
+<circle cx="61" cy="100" r="17" fill="#19283d"/>
+<text x="61" y="107" text-anchor="middle" font-size="19" font-weight="700" fill="white">1</text>
+<text x="89" y="107" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">수집</text>
+<rect x="44.0" y="126" width="544.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="316.0" y="161" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">원문</text>
+<text x="316.0" y="192" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">PDF 또는 웹 공지</text>
+<rect x="612.0" y="126" width="544.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="884.0" y="161" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">변경 정보</text>
+<text x="884.0" y="192" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">문서 ID · 버전 · 수집 시각</text>
+<circle cx="61" cy="248" r="17" fill="#19283d"/>
+<text x="61" y="255" text-anchor="middle" font-size="19" font-weight="700" fill="white">2</text>
+<text x="89" y="255" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">정제</text>
+<path d="M316.0 212 V241 H600.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M884.0 212 V241 H600.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="274" width="1112.0" height="86" rx="16" fill="#edf4ff" stroke="#3264e2" stroke-width="2.2" />
+<text x="600.0" y="309" text-anchor="middle" font-size="24" font-weight="700" fill="#3264e2">Document Loader</text>
+<text x="600.0" y="340" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">본문과 표를 구분하고 원문 위치를 보존</text>
+<circle cx="61" cy="396" r="17" fill="#19283d"/>
+<text x="61" y="403" text-anchor="middle" font-size="19" font-weight="700" fill="white">3</text>
+<text x="89" y="403" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">분할</text>
+<path d="M600.0 360 V389 H600.0 V419" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="422" width="1112.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="600.0" y="457" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">Text Splitter</text>
+<text x="600.0" y="488" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">제목과 본문을 함께 읽을 수 있는 크기로 분할</text>
+<circle cx="61" cy="544" r="17" fill="#19283d"/>
+<text x="61" y="551" text-anchor="middle" font-size="19" font-weight="700" fill="white">4</text>
+<text x="89" y="551" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">색인</text>
+<path d="M600.0 508 V537 H316.0 V567" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M600.0 508 V537 H884.0 V567" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="570" width="544.0" height="86" rx="16" fill="#fff5ee" stroke="#d85317" stroke-width="2.2" />
+<text x="316.0" y="605" text-anchor="middle" font-size="24" font-weight="700" fill="#d85317">Embedding</text>
+<text x="316.0" y="636" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">의미를 벡터로 변환</text>
+<rect x="612.0" y="570" width="544.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="884.0" y="605" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">키워드 색인</text>
+<text x="884.0" y="636" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">고유명사와 숫자 보존</text>
+<circle cx="61" cy="692" r="17" fill="#19283d"/>
+<text x="61" y="699" text-anchor="middle" font-size="19" font-weight="700" fill="white">5</text>
+<text x="89" y="699" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">저장</text>
+<path d="M316.0 656 V685 H600.0 V715" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M884.0 656 V685 H600.0 V715" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="718" width="1112.0" height="86" rx="16" fill="#edf4ff" stroke="#3264e2" stroke-width="2.2" />
+<text x="600.0" y="753" text-anchor="middle" font-size="24" font-weight="700" fill="#3264e2">문서 저장소와 검색 색인</text>
+<text x="600.0" y="784" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">동일 버전 재적재 시 중복을 막고 이전 버전을 구분</text>
+</svg>
