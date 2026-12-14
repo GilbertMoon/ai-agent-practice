@@ -108,17 +108,29 @@ class RetryTests(unittest.TestCase):
 
     def test_failed_outbox_write_does_not_advance_clock(self):
         from copy import deepcopy
-        before=deepcopy(vars(self.reader.validity))
+        import sqlite3
+        approvals={('u','e',1):{'user_id':'u','event_id':'e','event_version':1,'approval_id':'e-1','status':'PENDING_APPROVAL'}}
+        def lookup(u,e,v): return approvals.get((u,e,v))
+        def validity(u,aid):
+            row=approvals[('u','e',1)]
+            return {'ok':row['user_id']==u and row['approval_id']==aid and row['status']=='PENDING_APPROVAL', 'status':row['status']}
+        self.service.policy.approval_reader=ApprovalReader(lookup,SimpleNamespace(check=validity))
+        before=deepcopy(approvals)
         self.service.tick(self.at-60)
         self.service.register('u','e',1,self.action,urgent=False,expires_at=self.at+3600,registered_at=self.at-60)
+        self.assertEqual(approvals,before)
         self.policy.db.execute("CREATE TRIGGER fail_outbox BEFORE INSERT ON notification_outbox BEGIN SELECT RAISE(FAIL,'forced'); END")
-        with self.assertRaises(Exception): self.service.tick(self.at)
+        with self.assertRaisesRegex(sqlite3.IntegrityError,'forced'): self.service.tick(self.at)
         self.assertEqual(self.policy.db.execute('SELECT count(*) FROM notification_outbox').fetchone()[0],0)
+        self.assertEqual(approvals,before)
         self.policy.db.execute('DROP TRIGGER fail_outbox')
         _, groups=self.service.tick(self.at)
         self.assertEqual(len(groups),1)
+        self.assertEqual(self.policy.db.execute('SELECT count(*) FROM notification_outbox').fetchone()[0],1)
+        self.assertEqual(approvals,before)
         self.assertEqual(self.service.tick(self.at),([],[]))
-        self.assertEqual(vars(self.reader.validity),before)
+        self.assertEqual(self.policy.db.execute('SELECT count(*) FROM notification_outbox').fetchone()[0],1)
+        self.assertEqual(approvals,before)
 
     def test_reference_scope_and_reopen(self):
         for key,bad in [('user_id','other'),('event_id','other'),('event_version',2)]:

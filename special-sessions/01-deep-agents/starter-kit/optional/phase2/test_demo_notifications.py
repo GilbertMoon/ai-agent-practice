@@ -15,6 +15,8 @@ class NotificationDemoTests(OfflineTest):
         self.assertEqual(rows[5]['outbox'][0]['version'],2)
         self.assertEqual([x['owner'] for x in rows[7]['outbox']],['A','B'])
         self.assertEqual(rows[9]['outbox'][0]['event_id'],'retry')
+        self.assertEqual((rows[6]['decisions'],rows[6]['approval_count']),(['HOLD','SILENT'],0))
+        self.assertEqual(rows[8]['approval_count'],0)
 
     def test_cli_modes(self):
         for args in ([],['--scenario','N02'],['--list'],['--json']):
@@ -22,5 +24,6 @@ class NotificationDemoTests(OfflineTest):
             self.assertEqual(p.returncode,0,p.stderr)
             if args==['--json']: self.assertEqual(len(json.loads(p.stdout)),10)
             if args==['--list']: self.assertIn('N10',p.stdout)
+            if not args: self.assertEqual(p.stdout.count('[5] 핵심 학습 포인트'),10)
         p=subprocess.run([sys.executable,'demo_notifications.py','--scenario','N99'],capture_output=True,timeout=15)
         self.assertNotEqual(p.returncode,0)
