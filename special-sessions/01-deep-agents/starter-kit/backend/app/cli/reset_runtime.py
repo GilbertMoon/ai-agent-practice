@@ -11,7 +11,8 @@ import sys
 from app import db
 from app.config import OUTPUTS_DIR, get_settings
 
-RUNTIME_TABLES = ("outbox", "approvals", "reports", "evidence", "run_events", "user_event_state", "runs", "events")
+RUNTIME_TABLES = ("outbox", "notifications", "approvals", "reports", "evidence", "run_events", "user_event_state", "runs", "events")
+FEED_TABLES = ("feed_items", "feed_sources")
 
 
 def reset() -> dict:
@@ -20,6 +21,10 @@ def reset() -> dict:
     with db.transaction() as c:
         for t in RUNTIME_TABLES:   # 고정 목록(사용자 입력 아님)
             counts[t] = c.execute(f"DELETE FROM {s.schema}.{t}").rowcount
+        # (선택 심화) 외부 공지 수집 상태: 이벤트를 비우면 수집 기준선도 함께 비워야 다음 수집이 처음부터 다시 맞는다.
+        for t in FEED_TABLES:
+            if c.execute("SELECT to_regclass(%s) AS r", (f"{s.schema}.{t}",)).fetchone()["r"]:
+                counts[t] = c.execute(f"DELETE FROM {s.schema}.{t}").rowcount
         for t in ("checkpoint_writes", "checkpoint_blobs", "checkpoints"):
             exists = c.execute("SELECT to_regclass(%s) AS r", (f"ss01_checkpoints.{t}",)).fetchone()["r"]
             if exists:
@@ -27,7 +32,7 @@ def reset() -> dict:
     # 파일 삭제는 starter-kit/outputs 아래의 하위 폴더일 때만 한다. 설정으로 다른 경로를 가리키면
     # 지우지 않고 건너뛴다(잘못된 설정으로 엉뚱한 폴더를 지우는 사고 방지).
     root = OUTPUTS_DIR.resolve()
-    for d in (s.workspace_root, s.outbox_dir):
+    for d in (s.workspace_root, s.outbox_dir, s.notifications_dir):
         if not d.exists():
             continue
         rd = d.resolve()

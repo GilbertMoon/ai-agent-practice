@@ -19,6 +19,8 @@
   앞 TODO가 아직 없어 검사를 진행할 수 없으면 `FAIL`이 아니라 `TODO`(`먼저 필요 → [TODO x-y] …`)로 표시한다.
   각 교시의 `통합 검사` 줄은 교시마다 다르다. 4교시 통합 검사는 화면이 쓰는 API 라우트가 **등록돼 있는지만** 보므로
   처음 받은 상태에서도 PASS다(동작은 TODO별 검사가 확인한다).
+  `check-step.ps1`이 아니라 `backend` 폴더에서 전체 `pytest`를 돌리면 `선택 심화 검사` 줄(`tests\test_adv_*.py`)이 함께 나온다.
+  선택 확장 기능 검사라 기본 TODO가 모두 PASS가 되기 전에는 실패하는 것이 정상이며, 기본 실습 통과 조건이 아니다(README 9절).
 - Live 검사(실제 임베딩·LLM, 비용 발생): `.\scripts\check-step.ps1 -Step 1 -Live` 처럼 `-Live`를 붙인 경우만.
 - 체크포인트 복구: `.\scripts\restore-checkpoint.ps1 -Checkpoint cp0N` 은 **무엇이 바뀌는지만 보여 준다**(변경 없음).
   실제 복구는 `-Apply`를 붙인다. 복구 전 현재 파일을 `<kit>\backups\<시각>-before-cp0N\`에 백업하고 바꾼 파일 목록을 출력한다.

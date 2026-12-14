@@ -38,7 +38,37 @@ SECRETISH = re.compile(r"(sk-[A-Za-z0-9_\-]{6,}|lsv2_[A-Za-z0-9_\-]+|Bearer\s+\S
 # ---------------------------------------------------------------- 주입 지점(시험에서 교체)
 _model_factory: Callable[[], object] | None = None
 _retriever_factory: Callable[[], Retriever] | None = None
-_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="agent")
+class _TrackingExecutor(ThreadPoolExecutor):
+    """제출된 작업 중 아직 끝나지 않은 개수를 센다. DB 상태가 바뀐 뒤에도 같은 작업이 알림·기록을
+    마무리하는 중일 수 있으므로, 시험용 wait_idle은 이 개수까지 0이 된 뒤에 돌아간다."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._inflight = 0
+        self._inflight_lock = threading.Lock()
+
+    def submit(self, fn, /, *args, **kwargs):
+        with self._inflight_lock:
+            self._inflight += 1
+        try:
+            fut = super().submit(fn, *args, **kwargs)
+        except BaseException:
+            with self._inflight_lock:
+                self._inflight -= 1
+            raise
+        fut.add_done_callback(self._done)
+        return fut
+
+    def _done(self, _fut) -> None:
+        with self._inflight_lock:
+            self._inflight -= 1
+
+    def busy(self) -> bool:
+        with self._inflight_lock:
+            return self._inflight > 0
+
+
+_executor = _TrackingExecutor(max_workers=2, thread_name_prefix="agent")
 _checkpointer = None
 _ckpt_pool: ConnectionPool | None = None
 _seq_lock = threading.Lock()
@@ -64,10 +94,27 @@ def _sequential_tools_chat_cls():
     return SequentialToolsChatOpenAI
 
 
-def default_model():
+def default_model(role: str | None = None):
+    """역할(role)별 모델. SS01_<ROLE>_MODEL이 없으면 CHAT_MODEL(기본 GPT-6 Luna 단일 구성)을 쓴다.
+    claude- 로 시작하는 모델은 (선택) Anthropic 경로: ANTHROPIC_API_KEY가 필요하다."""
     s = get_settings()
-    return _sequential_tools_chat_cls()(model=s.chat_model, api_key=s.openai_api_key, timeout=180, max_retries=2,
+    name = s.role_model(role) if role else s.chat_model
+    if name.startswith("claude-"):
+        if not s.anthropic_api_key:
+            raise RuntimeError(f"{role} 역할 모델 {name}에는 ANTHROPIC_API_KEY가 필요합니다(선택 실험). "
+                               "기본 실습은 SS01_*_MODEL을 비워 CHAT_MODEL 하나로 실행합니다.")
+        from langchain_anthropic import ChatAnthropic
+        return ChatAnthropic(model=name, api_key=s.anthropic_api_key, timeout=180, max_retries=2, max_tokens=8000)
+    return _sequential_tools_chat_cls()(model=name, api_key=s.openai_api_key, timeout=180, max_retries=2,
                                         reasoning_effort=s.reasoning_effort)
+
+
+def role_models() -> dict | None:
+    """역할별 모델 객체. 세 역할이 모두 CHAT_MODEL과 같으면 None(= 기존 단일 모델 경로 그대로)."""
+    s = get_settings()
+    if _model_factory is not None or all(s.role_model(r) == s.chat_model for r in ("coordinator", "research", "safety")):
+        return None
+    return {r: default_model(r) for r in ("coordinator", "research", "safety")}
 
 
 def get_checkpointer():
@@ -230,7 +277,7 @@ def emit(run_id: str, type_: str, payload: dict) -> int:
 
 # ---------------------------------------------------------------- 이벤트 수신
 def submit_event(user_id: str, event: EventIn, source_file: str | None = None, run_async: bool = True,
-                 retry_failed: bool = False) -> dict:
+                 retry_failed: bool = False, renew_expired: bool = False) -> dict:
     """반환값 created=False면 새 실행이 없다. outcome으로 기존 실행의 상태를 구분한다
     (EXISTING_COMPLETED / EXISTING_WAITING_APPROVAL / EXISTING_RESUMING / EXISTING_IN_PROGRESS / EXISTING_FAILED).
     중단된 실행(RUNNING인데 처리하는 프로세스 없음)은 먼저 FAILED(INTERRUPTED)로 닫아 정상 결과로 보이지 않게 한다."""
@@ -238,7 +285,7 @@ def submit_event(user_id: str, event: EventIn, source_file: str | None = None, r
     _reconcile_existing(user_id, event)
     with db.transaction() as c:
         c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"{user_id}|{event.event_id}",))
-        gate = pre_gate(c, user_id, reg, retry_failed=retry_failed)
+        gate = pre_gate(c, user_id, reg, retry_failed=retry_failed, renew_expired=renew_expired)
         if gate.path == "existing":
             prev = c.execute("""SELECT r.status, r.error, a.status AS approval FROM runs r
                                 LEFT JOIN approvals a USING (run_id) WHERE r.run_id=%s""",
@@ -269,6 +316,11 @@ def submit_event(user_id: str, event: EventIn, source_file: str | None = None, r
                      "previous_version": (gate.previous or {}).get("last_version")}
         if gate.path == "agent" and gate_info["previous_version"] == event.version:
             gate_info["previous_version"] = None     # 실패 재시도: 자기 버전을 '이전 처리'로 안내하지 않는다
+        if renew_expired:
+            old = c.execute("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
+                               AND closed_reason='APPROVAL_EXPIRED' ORDER BY created_at DESC LIMIT 1""",
+                            (user_id, event.event_id, event.version)).fetchone()
+            gate_info["renew_of"] = str(old["run_id"]) if old else None
         if retry_failed:
             failed = c.execute("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
                                   AND status='FAILED' AND path <> 'baseline' ORDER BY created_at DESC LIMIT 1""",
@@ -344,11 +396,13 @@ def _context(run: dict) -> RunContext:
 def _agent_for(run: dict, ctx: RunContext, budget: Budget, followup: bool = False):
     """followup=True: 재지시·정책 거절·승인 후 재개 단계. Coordinator는 send_review_request만 쓸 수 있다."""
     s = get_settings()
-    model = (_model_factory or default_model)()
+    roles = role_models()                     # 선택 확장: 역할별 모델(없으면 None → 단일 모델)
+    model = roles["coordinator"] if roles else (_model_factory or default_model)()
     tools = build_tools(ctx, approvals.execute_review_request)
     ws = workspace_dir(s.workspace_root, run["user_id"], str(run["run_id"]))
     allowed = {HITL_TOOL} if followup else None
-    return build_agent(model, ctx, tools, budget, ws, get_checkpointer(), coordinator_tools=allowed), ws, model
+    return build_agent(model, ctx, tools, budget, ws, get_checkpointer(), coordinator_tools=allowed,
+                       role_models=roles), ws, model
 
 
 def _config(run: dict, budget: Budget, phase: str) -> tuple[dict, str]:
@@ -356,8 +410,11 @@ def _config(run: dict, budget: Budget, phase: str) -> tuple[dict, str]:
     return {"configurable": {"thread_id": str(run["run_id"])}, "recursion_limit": budget.limits.max_steps,
             "callbacks": [BudgetCallback(budget)], "run_name": f"safetymate_{phase}", "run_id": root_id,
             "tags": ["ss01", "safetymate", phase],
-            "metadata": {"ss01_run_id": str(run["run_id"]), "event_id": run["event_id"],
-                         "event_version": run["event_version"], "phase": phase}}, root_id
+            "metadata": {"ss01_run_id": str(run["run_id"]), "thread_id": str(run["run_id"]),
+                         "event_id": run["event_id"], "event_version": run["event_version"], "phase": phase,
+                         "user_alias": run["user_id"],     # 합성 실습 계정(개인정보 아님)
+                         "role_models": {r: get_settings().role_model(r) for r in ("coordinator", "research", "safety")}
+                         if _model_factory is None else "injected"}}, root_id
 
 
 def _get_run(run_id: str) -> dict:
@@ -374,7 +431,11 @@ def _record_usage(run_id: str, phase: str, budget: Budget, root_id: str, model) 
     s = get_settings()
     db.execute("""UPDATE runs SET usage = coalesce(usage,'{}'::jsonb) || %s,
                                   trace = coalesce(trace,'{}'::jsonb) || %s WHERE run_id=%s""",
-               (db.json_param({phase: budget.summary(), "model": getattr(model, "model_name", type(model).__name__),
+               (db.json_param({phase: budget.summary(),
+                               "model": str(getattr(model, "model_name", None) or getattr(model, "model", None)
+                                            or type(model).__name__),
+                               "role_models": ({r: get_settings().role_model(r) for r in ("coordinator", "research", "safety")}
+                                               if _model_factory is None else None),
                                "agent_mode": model_mode(model)}),
                 db.json_param({f"{phase}_root_run_id": root_id, "langsmith_project": s.langsmith_project,
                                "langsmith_enabled": s.langsmith_tracing}), run_id))
@@ -535,10 +596,20 @@ def _handle_interrupt(run: dict, final: dict, interrupts, agent_body, agent, bud
                 return
             approval_id = approvals.create_pending(c, run, HITL_TOOL, req.get("args") or {})
             newer = approvals.newer_agent_version(c, run["user_id"], run["event_id"], run["event_version"])
+            closed_reason = "NEWER_VERSION"
+            if not newer:
+                # 이 실행이 도는 사이 같은 사건의 실질 정정·해결 공지가 도착했으면(등록만 된 경우 포함) 결정할 수 없는
+                # 요청이 생기지 않게 바로 무효화한다(알림도 보내지 않는다).
+                pending = c.execute("SELECT * FROM approvals WHERE approval_id=%s", (approval_id,)).fetchone()
+                change = approvals.latest_received_change(c, pending)
+                if change:
+                    newer, closed_reason = change["version"], change["reason"]
             if newer:
-                # 이 실행이 도는 사이 같은 사용자에게 실질적으로 새 버전이 들어왔다 → 만들자마자 무효화하고 완료로 닫는다.
-                c.execute("UPDATE approvals SET status='SUPERSEDED', decided_at=now(), comment=%s WHERE approval_id=%s",
-                          (f"v{newer}이 먼저 도착해 v{run['event_version']} 승인 요청은 무효", approval_id))
+                # 이 실행이 도는 사이 새 버전이 들어왔다 → 만들자마자 무효화하고 완료로 닫는다.
+                c.execute("UPDATE approvals SET status='SUPERSEDED', decided_at=now(), closed_reason=%s, "
+                          "superseded_by_version=%s, comment=%s WHERE approval_id=%s",
+                          (closed_reason, newer, f"v{newer}이 먼저 도착해 v{run['event_version']} 승인 요청은 무효",
+                           approval_id))
                 c.execute("UPDATE runs SET status='COMPLETED', finished_at=now() WHERE run_id=%s AND status='RUNNING'",
                           (run_id,))
             else:
@@ -568,6 +639,8 @@ def _handle_interrupt(run: dict, final: dict, interrupts, agent_body, agent, bud
         emit(run_id, "approval_required", {"approval_id": approval_id, "action": HITL_TOOL,
                                            "args": req.get("args"), "allowed": ["approve", "reject"],
                                            "extra_requests_rejected": n_requests - 1})
+        if cur["status"] == "PENDING_APPROVAL":     # 그 사이 이미 결정된 요청은 '승인 대기' 알림을 보내지 않는다
+            _notify_pending(run_id, approval_id)
         return
     # 확정 판단이 ACTION이 아닌데 발송을 시도한 경우: 서버 정책으로 거절하고 재개(승인 요청을 만들지 않음).
     emit(run_id, "tool_blocked", {"agent": "server", "tool": req.get("name"),
@@ -621,8 +694,23 @@ def _complete(run: dict, final: dict, agent_body: str | None) -> None:
     emit(run_id, "run_completed", {"status": "COMPLETED", "decision": final["decision"]})
 
 
-def finish_superseded(run_ids: list[str], new_version: int | None = None) -> None:
-    """승인이 무효화(SUPERSEDED)된 실행: 상태는 approvals._close_runs가 같은 트랜잭션에서 COMPLETED로 닫았다.
+def _notify_pending(run_id: str, approval_id: str) -> None:
+    """승인 대기 알림(선택 확장). 승인 요청·체크포인트가 커밋된 뒤에만 부른다. 알림 실패는 승인 대기에 영향이 없다."""
+    try:
+        from app import notify
+        r = notify.approval_pending(approval_id)
+        emit(run_id, "notification", {"kind": "approval_pending", "mode": get_settings().notify_mode,
+                                      "status": r.get("status"), "error": r.get("error")})
+    except Exception as exc:  # noqa: BLE001 — 알림은 부가 기능: 승인 대기·재개를 막지 않는다
+        log.warning("approval notification failed for %s: %s", run_id, type(exc).__name__)
+
+
+_CLOSE_NOTES = {"SUPERSEDED": "새 버전 도착으로 승인 요청 무효화", "EXPIRED": "승인 요청 유효시간 경과(발송 없음)",
+                "EVENT_RESOLVED": "해결 공지 도착으로 승인 요청 종료(발송 없음)"}
+
+
+def finish_superseded(run_ids: list[str], new_version: int | None = None, status: str = "SUPERSEDED") -> None:
+    """승인이 무효화(SUPERSEDED·EXPIRED)된 실행: 상태는 approvals._close_runs가 같은 트랜잭션에서 COMPLETED로 닫았다.
     여기서는 커밋 후 타임라인 이벤트와 보고서 10절(승인 상태)을 갱신한다."""
     for rid in run_ids:
         run = _get_run(rid)
@@ -631,9 +719,18 @@ def finish_superseded(run_ids: list[str], new_version: int | None = None) -> Non
         if run and run.get("decision_json"):
             md, validation = reports.compose(run, run["decision_json"], rep["agent_body"] if rep else None, approval)
             reports.save(rid, md, validation, rep["agent_body"] if rep else None)
-        emit(rid, "approval_result", {"status": "SUPERSEDED", "new_version": new_version})
+        shown = "SUPERSEDED" if status == "EVENT_RESOLVED" else status
+        emit(rid, "approval_result", {"status": shown, "new_version": new_version,
+                                      "closed_reason": (approval or {}).get("closed_reason")})
         emit(rid, "run_completed", {"status": "COMPLETED", "decision": run["decision"] if run else None,
-                                    "note": "새 버전 도착으로 승인 요청 무효화"})
+                                    "note": _CLOSE_NOTES.get(status, _CLOSE_NOTES["SUPERSEDED"])})
+
+
+def expire_due_approvals() -> int:
+    """유효시간이 지난 승인 대기를 만료 처리(자동 승인·발송 없음)하고 화면 기록을 갱신한다."""
+    run_ids = approvals.expire_due()
+    finish_superseded(run_ids, None, "EXPIRED")
+    return len(run_ids)
 
 
 def _read_workspace(ws: Path, name: str) -> str | None:
@@ -645,12 +742,22 @@ def _read_workspace(ws: Path, name: str) -> str | None:
 
 # ---------------------------------------------------------------- 승인 후 재개
 def decide_and_resume(approval_id: str, user_id: str, approve: bool, comment: str | None = None,
-                      run_async: bool = True) -> dict:
+                      run_async: bool = True, at=None) -> dict:
     try:
-        a = approvals.decide(approval_id, user_id, approve, comment)   # 승인 상태와 run RUNNING 전환을 한 트랜잭션에서
+        a = approvals.decide(approval_id, user_id, approve, comment, at=at)   # 승인 상태와 run RUNNING 전환을 한 트랜잭션에서
     except approvals.ApprovalError as exc:
-        if exc.code == "STALE_VERSION" and getattr(exc, "run_id", None):
-            finish_superseded([exc.run_id], getattr(exc, "new_version", None))
+        if exc.code in ("STALE_VERSION", "EVENT_RESOLVED", "EXPIRED") and getattr(exc, "run_id", None):
+            finish_superseded([exc.run_id], getattr(exc, "new_version", None), exc.code if exc.code != "STALE_VERSION"
+                              else "SUPERSEDED")
+            if getattr(exc, "reason", None) == "MATERIAL_CHANGE":
+                if approve:
+                    # 승인하려던 사건에 실질 정정이 도착: 이 사용자에게 최신 버전을 다시 분석한다(새 판단이 ACTION일 때만
+                    # 새 승인 요청). Live에서는 모델 호출(비용)이 생긴다 — 정정 공지를 받아 처리할 때와 같은 한 번이다.
+                    exc.reanalysis = _reanalyze_latest(user_id, exc.event_id, run_async)
+                else:
+                    # 거절하려던 경우: 요청은 무효로 닫되 자동 재분석(모델 호출)은 하지 않는다. 필요하면 정정 이벤트를 직접 수신.
+                    exc.reanalysis = {"submitted": False, "skipped": "REJECT_NO_REANALYSIS",
+                                      "message": "거절 요청이라 자동 재분석은 하지 않았습니다. 필요하면 최신 버전을 직접 수신하세요."}
         raise
     run_id = str(a["run_id"])
     emit(run_id, "approval_decided", {"approval_id": approval_id, "status": a["status"]})
@@ -659,6 +766,23 @@ def decide_and_resume(approval_id: str, user_id: str, approve: bool, comment: st
     else:
         _safe_resume(run_id, approve, comment)
     return {"approval_id": approval_id, "status": a["status"], "run_id": run_id}
+
+
+def _reanalyze_latest(user_id: str, event_id: str, run_async: bool = True) -> dict | None:
+    """같은 사건의 최신 수신 버전을 이 사용자에게 다시 제출한다. pre-gate가 중복·비실질 변경을 걸러 내므로
+    이미 처리한 버전이면 새 실행·모델 호출이 없다."""
+    row = db.fetch_one("SELECT payload FROM events WHERE event_id=%s ORDER BY version DESC LIMIT 1", (event_id,))
+    if not row:
+        return None
+    try:
+        r = submit_event(user_id, EventIn.model_validate(row["payload"]), run_async=run_async)
+    except (QueueFull, IndexNotReady, ValueError) as exc:
+        return {"submitted": False, "error": type(exc).__name__, "message": str(exc)[:200]}
+    except Exception as exc:  # noqa: BLE001 — 재분석 실패가 원래 결과(409 무효 안내)를 500으로 바꾸지 않게 한다
+        log.warning("reanalysis for %s failed: %s", event_id, type(exc).__name__)
+        return {"submitted": False, "error": type(exc).__name__,
+                "message": "재분석을 시작하지 못했습니다. 최신 버전 이벤트를 직접 수신하세요."}
+    return {"submitted": True, "run_id": r.get("run_id"), "created": r.get("created"), "path": r.get("path")}
 
 
 def _safe_resume(run_id: str, approve: bool, comment: str | None) -> None:
@@ -765,18 +889,35 @@ def recover_on_startup() -> dict:
         # 표지를 놓은 뒤 재개를 맡긴다(_safe_resume이 표지를 다시 잡고 상태를 재확인한다)
         _executor.submit(_safe_resume, rid, resume, None)
         resumed += 1
+    try:
+        expired = expire_due_approvals()   # 재시작으로 유효시간이 늘어나지 않는다: 지난 요청은 여기서 만료 처리
+    except Exception as exc:  # noqa: BLE001 — 만료 정리는 다음 조회·결정 때 다시 시도된다
+        log.warning("approval expiry sweep failed: %s", type(exc).__name__)
+        expired = 0
     waiting = db.fetch_one("SELECT count(*) AS n FROM runs WHERE status='WAITING_APPROVAL'")["n"]
     return {"failed_interrupted": failed, "resumed_after_decision": resumed, "waiting_approval": waiting,
-            "running_elsewhere": live}
+            "running_elsewhere": live, "expired_approvals": expired}
+
+
+def drain(timeout: float = 120) -> bool:
+    """시험용: 이 프로세스의 작업 스레드가 모두 끝날 때까지 기다린다(DB 상태는 보지 않음).
+    시험 사이 초기화 전에 불러, 앞 시험의 백그라운드 작업이 초기화 도중 기록하지 않게 한다."""
+    import time
+    end = time.time() + timeout
+    while _executor.busy():
+        if time.time() >= end:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 def wait_idle(timeout: float = 600) -> None:
-    """시험용: 큐에 들어간 작업이 끝날 때까지 기다린다."""
+    """시험용: 큐에 들어간 작업이 끝날 때까지 기다린다(DB 상태와 이 프로세스의 작업 스레드를 함께 본다)."""
     import time
     end = time.time() + timeout
     while time.time() < end:
         busy = db.fetch_one("SELECT count(*) AS n FROM runs WHERE status IN ('QUEUED','RUNNING')")["n"]
-        if not busy:
+        if not busy and not _executor.busy():
             return
         time.sleep(0.5)
     raise TimeoutError("runs still busy")

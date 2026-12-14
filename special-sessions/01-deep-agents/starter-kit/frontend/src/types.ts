@@ -1,6 +1,6 @@
 export type RunStatus = "QUEUED" | "RUNNING" | "WAITING_APPROVAL" | "COMPLETED" | "FAILED";
 export type Decision = "SILENT" | "ACTION" | "HOLD";
-export type ApprovalStatus = "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED" | "SUPERSEDED";
+export type ApprovalStatus = "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED" | "SUPERSEDED" | "EXPIRED";
 
 export interface Profile {
   user_id: string;
@@ -65,6 +65,35 @@ export interface Approval {
   created_at: string;
   decided_at: string | null;
   executed_at: string | null;
+  /** 승인 요청 유효시간 확장 필드(없을 수 있음) */
+  expires_at?: string | null;
+  closed_reason?: string | null;
+  superseded_by_version?: number | null;
+  request_ref?: string;
+  notification_status?: string | null;
+  notification_mode?: string | null;
+}
+
+export interface ApprovalValidity {
+  ok: boolean;
+  code: string;
+  reason?: string;
+  message: string;
+  new_version?: number;
+}
+
+export interface ApprovalDetail {
+  approval: Approval & { request_ref: string };
+  validity: ApprovalValidity;
+  run: { run_id: string; status: RunStatus; decision: Decision | null; reason_code: string | null;
+         decision_json: RunDetail["decision_json"]; created_at: string; finished_at: string | null } | null;
+  event: { event_id?: string; version?: number; title?: string; industry?: string; work_type?: string;
+           hazard_types?: string[]; summary?: string; status?: string; synthetic?: boolean };
+  latest_event_version: number | null;
+  report: { markdown: string; validation: { status: string; problems?: string[] } | null } | null;
+  notification: { request_ref: string; mode: string; status: string; attempts: number; last_error: string | null;
+                  created_at: string; sent_at: string | null } | null;
+  approver_pin_required: boolean;
 }
 
 export interface RunDetail {
@@ -148,6 +177,9 @@ export interface Ready {
   embedding_model: string | null;
   langsmith_tracing: boolean;
   langsmith_project: string | null;
+  notify_mode?: string;
+  approval_ttl_minutes?: number;
+  approver_pin_required?: boolean;
 }
 
 export interface SubmitResult {

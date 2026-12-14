@@ -9,13 +9,14 @@
              REPLAY: INDEX_NOT_READY 2  색인이 비어 모델을 부르지 않음 → 안내된 색인 명령 실행
              REPLAY: IN_PROGRESS     3  다른 창·백엔드에서 아직 실행 중 → 끝난 뒤 다시 확인
            -RetryFailed: 같은 버전의 실패·중단 실행을 새 실행으로 다시 시도(실패 기록 유지, 초기화 불필요, Live 비용 발생).
+           -Renew: 승인 요청이 만료(EXPIRED)된 같은 버전을 새 사례로 다시 분석(만료 기록 유지, Live 비용 발생).
 .EXAMPLE   .\scripts\replay-event.ps1 -Offline -Reset -All            # 7개 이벤트: ACTION·SILENT·HOLD·중복·정정
 .EXAMPLE   .\scripts\replay-event.ps1 -Offline -Event E05_rack_collapse_weak_evidence.json -User u-logistics
 .EXAMPLE   .\scripts\replay-event.ps1 -Event E01_scaffold_fall_v1.json   # Live 1건
 .EXAMPLE   .\scripts\replay-event.ps1 -Offline -All -Approve            # 승인 요청은 자동 승인
 #>
 param([string]$User = 'u-construction', [string]$Event, [switch]$All, [switch]$Approve, [switch]$Reject,
-      [switch]$Reset, [switch]$Offline, [switch]$RetryFailed)
+      [switch]$Reset, [switch]$Offline, [switch]$RetryFailed, [switch]$Renew)
 . "$PSScriptRoot\_common.ps1"
 if (-not $Event -and -not $All) { throw "-Event <파일명> 또는 -All 을 지정하세요(파일 목록: data\events)." }
 if ($Approve -and $Reject) { throw "-Approve와 -Reject는 함께 쓸 수 없습니다." }
@@ -37,6 +38,7 @@ Invoke-WithEnv $vars {
     if ($Approve) { $a += '--approve' }
     if ($Reject) { $a += '--reject' }
     if ($RetryFailed) { $a += '--retry-failed' }
+    if ($Renew) { $a += '--renew' }
     Invoke-Py @a
 }
 exit $LASTEXITCODE

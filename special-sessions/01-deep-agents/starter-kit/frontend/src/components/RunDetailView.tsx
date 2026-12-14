@@ -67,7 +67,8 @@ export function stateMessage(run: RunDetail): { kind: string; text: string } {
     return { kind: "warn", text: "조치가 필요하다고 판단했습니다. 승인 탭에서 검토 요청 발송을 승인하거나 거절하세요." };
   if (a === "REJECTED") return { kind: "muted", text: "담당자가 검토 요청을 거절했습니다. 아무것도 발송되지 않았습니다." };
   if (a === "EXECUTED") return { kind: "good", text: "승인 후 검토 요청을 Mock Outbox에 기록했습니다(실제 발송 없음)." };
-  if (a === "SUPERSEDED") return { kind: "muted", text: "더 새로운 이벤트 버전이 도착해 이 승인 요청은 대체되었습니다." };
+  if (a === "SUPERSEDED") return { kind: "muted", text: "더 새로운 이벤트 버전(정정·해결 공지)이 도착해 이 승인 요청은 대체되었습니다. 발송하지 않았습니다." };
+  if (a === "EXPIRED") return { kind: "muted", text: "승인 요청 유효시간이 지나 만료되었습니다. 발송하지 않았습니다. 필요하면 새 사례로 다시 분석하세요." };
   if (run.decision === "SILENT")
     return { kind: "muted", text: `알림이 필요하지 않다고 판단했습니다 — ${label(REASON_LABEL, run.reason_code)}.` };
   if (run.decision === "HOLD")

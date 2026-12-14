@@ -57,6 +57,7 @@ class Budget:
     first_model_output_s: float | None = None
     blocked_tools: list = field(default_factory=list)
     exceeded: str | None = None
+    by_model: dict = field(default_factory=dict)     # 모델별 호출 수·입출력 토큰(역할별 모델 비용 계산용)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def elapsed(self) -> float:
@@ -76,12 +77,16 @@ class Budget:
                 self._fail("MAX_MODEL_CALLS")
             self.model_calls += 1
 
-    def add_usage(self, usage: dict | None) -> None:
+    def add_usage(self, usage: dict | None, model: str | None = None) -> None:
         with self._lock:
             if self.first_model_output_s is None:
                 self.first_model_output_s = round(self.elapsed(), 3)
+            m = self.by_model.setdefault(model or "unknown", {"calls": 0, "input_tokens": 0, "output_tokens": 0})
+            m["calls"] += 1
             if not usage:
                 return
+            m["input_tokens"] += int(usage.get("input_tokens") or 0)
+            m["output_tokens"] += int(usage.get("output_tokens") or 0)
             self.input_tokens += int(usage.get("input_tokens") or 0)
             self.output_tokens += int(usage.get("output_tokens") or 0)
             self.reasoning_tokens += int((usage.get("output_token_details") or {}).get("reasoning") or 0)
@@ -113,7 +118,8 @@ class Budget:
                 "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
                 "reasoning_tokens": self.reasoning_tokens, "total_tokens": self.input_tokens + self.output_tokens,
                 "first_model_output_s": self.first_model_output_s, "elapsed_s": round(self.elapsed(), 3),
-                "blocked_tools": list(self.blocked_tools), "exceeded": self.exceeded}
+                "blocked_tools": list(self.blocked_tools), "exceeded": self.exceeded,
+                "by_model": {k: dict(v) for k, v in self.by_model.items()}}
 
 
 class BudgetCallback(BaseCallbackHandler):
@@ -130,7 +136,8 @@ class BudgetCallback(BaseCallbackHandler):
             message = response.generations[0][0].message
         except (AttributeError, IndexError):
             return
-        self.budget.add_usage(getattr(message, "usage_metadata", None))
+        meta = getattr(message, "response_metadata", None) or {}
+        self.budget.add_usage(getattr(message, "usage_metadata", None), meta.get("model_name") or meta.get("model"))
 
 
 Emit = Callable[[str, dict], None]

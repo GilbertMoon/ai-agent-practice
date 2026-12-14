@@ -14,7 +14,7 @@ from fastapi.responses import PlainTextResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
-from app import db, runs
+from app import approvals, db, runs
 from app.approvals import ApprovalError
 from app.config import DATA_DIR, get_settings
 from app.events import EventIn, load_event_file
@@ -70,7 +70,9 @@ def ready() -> dict:
     mode = s.agent_mode
     return {"status": "ready" if ok else "not_ready", "database": row, "agent_mode": mode, "llm_configured": s.live_ready,
             "chat_model": s.chat_model, "embedding_model": s.embedding_model,
-            "langsmith_tracing": s.langsmith_tracing, "langsmith_project": s.langsmith_project if s.langsmith_tracing else None}
+            "langsmith_tracing": s.langsmith_tracing, "langsmith_project": s.langsmith_project if s.langsmith_tracing else None,
+            "notify_mode": s.notify_mode, "approval_ttl_minutes": s.approval_ttl_minutes,
+            "approver_pin_required": bool(s.approver_pin)}
 
 
 # ------------------------------------------------------------------ 프로필
@@ -304,18 +306,84 @@ def download(run_id: str, x_user_id: Annotated[str | None, Header()] = None,
 
 
 # ------------------------------------------------------------------ 승인
+APPROVAL_FIELDS = """a.approval_id, a.run_id, a.event_id, a.event_version, a.action_name, a.action_args, a.status, a.comment,
+                     a.created_at, a.decided_at, a.executed_at, a.expires_at, a.closed_reason, a.superseded_by_version"""
+
+
+def _sweep_expired() -> None:
+    """조회할 때 유효시간이 지난 승인 대기를 만료 처리한다(자동 승인·발송 없음). 실패해도 조회는 계속한다."""
+    try:
+        runs.expire_due_approvals()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 @router.get("/approvals")
 def list_approvals(x_user_id: Annotated[str | None, Header()] = None,
                    status: str | None = Query(None, pattern=r"^[A-Z_]+$")) -> list[dict]:
     uid = current_user(x_user_id)
-    return db.fetch_all("""SELECT approval_id, run_id, event_id, event_version, action_name, action_args, status, comment,
-                                  created_at, decided_at, executed_at FROM approvals
-                           WHERE user_id=%s AND (%s::text IS NULL OR status=%s) ORDER BY created_at DESC""",
+    _sweep_expired()
+    rows = db.fetch_all(f"""SELECT {APPROVAL_FIELDS}, n.status AS notification_status, n.mode AS notification_mode
+                            FROM approvals a LEFT JOIN notifications n USING (approval_id)
+                            WHERE a.user_id=%s AND (%s::text IS NULL OR a.status=%s) ORDER BY a.created_at DESC""",
                         (uid, status, status))
+    return [{**r, "request_ref": approvals.request_ref(str(r["approval_id"]))} for r in rows]
+
+
+@router.get("/approvals/lookup/{ref}")
+def lookup_approval(ref: str, x_user_id: Annotated[str | None, Header()] = None) -> dict:
+    """알림의 요청 번호(R-XXXXXX)로 내 승인 요청을 찾는다. 다른 사용자의 요청은 '없음'과 같다(404)."""
+    uid = current_user(x_user_id)
+    if not re.fullmatch(r"R-[0-9A-F]{6}", ref.upper()):
+        raise ApiError(404, "NOT_FOUND", "요청 번호 형식은 R-로 시작하는 6자리입니다.")
+    rows = db.fetch_all("SELECT approval_id FROM approvals WHERE user_id=%s AND "
+                        "upper(replace(approval_id::text,'-','')) LIKE %s", (uid, ref.upper()[2:] + "%"))
+    if len(rows) != 1:
+        raise ApiError(404, "NOT_FOUND", "본인 계정에서 이 요청 번호를 찾을 수 없습니다.")
+    return {"approval_id": str(rows[0]["approval_id"])}
+
+
+@router.get("/approvals/{approval_id}")
+def approval_detail(approval_id: str, x_user_id: Annotated[str | None, Header()] = None) -> dict:
+    """승인 상세(조회 전용). 링크 열기·새로고침·미리보기는 이 GET만 부르므로 승인 상태가 바뀌지 않는다.
+    소유자가 아니거나 없는 요청은 404이며, 다른 요청(최근 대기 건)으로 바꿔 보여 주지 않는다."""
+    uid = current_user(x_user_id)
+    aid = _uuid(approval_id)
+    _sweep_expired()
+    a = db.fetch_one(f"SELECT {APPROVAL_FIELDS} FROM approvals a WHERE a.approval_id=%s AND a.user_id=%s", (aid, uid))
+    if not a:
+        raise ApiError(404, "NOT_FOUND", "승인 요청을 찾을 수 없습니다(본인 요청만 볼 수 있습니다).")
+    try:
+        validity = approvals.validity(aid, uid)
+    except Exception:  # noqa: BLE001 — 최신 상태 확인 실패: 화면에는 '확인 불가'로 보이고 결정은 서버가 다시 막는다
+        validity = {"ok": False, "code": "RECHECK_FAILED", "message": "최신 사건 상태를 확인하지 못했습니다. 잠시 후 다시 여세요."}
+    run = db.fetch_one("SELECT run_id, status, decision, reason_code, decision_json, created_at, finished_at "
+                       "FROM runs WHERE run_id=%s", (a["run_id"],))
+    ev = db.fetch_one("SELECT payload FROM events WHERE event_id=%s AND version=%s", (a["event_id"], a["event_version"]))
+    latest = db.fetch_one("SELECT version FROM events WHERE event_id=%s ORDER BY version DESC LIMIT 1", (a["event_id"],))
+    rep = db.fetch_one("SELECT markdown, validation FROM reports WHERE run_id=%s", (a["run_id"],))
+    p = (ev or {}).get("payload") or {}
+    from app import notify
+    return {"approval": {**a, "request_ref": approvals.request_ref(aid)},
+            "validity": validity, "run": run,
+            "event": {k: p.get(k) for k in ("event_id", "version", "title", "industry", "work_type", "hazard_types",
+                                            "summary", "status", "synthetic")},
+            "latest_event_version": latest["version"] if latest else None,
+            "report": rep, "notification": notify.for_approval(aid, uid),
+            "approver_pin_required": bool(get_settings().approver_pin)}
 
 
 class DecisionIn(BaseModel):
     comment: str | None = Field(default=None, max_length=500)
+
+
+def approver_pin(x_approver_pin: Annotated[str | None, Header()] = None) -> None:
+    """(선택) 로컬 확인 PIN. SS01_APPROVER_PIN을 설정한 경우에만 승인·거절 POST에 요구한다.
+    한계: 이 PIN과 X-User-Id는 실습용 로컬 확인일 뿐 실제 인증(로그인·세션)이 아니다."""
+    import hmac
+    pin = get_settings().approver_pin
+    if pin and not hmac.compare_digest((x_approver_pin or "").encode(), pin.encode()):
+        raise ApiError(403, "APPROVER_PIN_REQUIRED", "승인 확인 PIN이 맞지 않습니다.")
 
 
 def _decide(approval_id: str, uid: str, approve: bool, body: DecisionIn | None) -> dict:
@@ -323,17 +391,38 @@ def _decide(approval_id: str, uid: str, approve: bool, body: DecisionIn | None) 
         return runs.decide_and_resume(approval_id, uid, approve, (body.comment if body else None))
     except ApprovalError as exc:
         status = {"NOT_FOUND": 404}.get(exc.code, 409)
-        raise ApiError(status, exc.code, str(exc)) from exc
+        msg = str(exc)
+        re_ = getattr(exc, "reanalysis", None)
+        if re_ and re_.get("skipped"):
+            msg += " " + re_.get("message", "")
+        elif re_ and re_.get("error"):
+            msg += " " + re_.get("message", "재분석을 시작하지 못했습니다.")
+        elif re_:
+            msg += (" 최신 버전 재분석을 시작했습니다." if re_.get("created") else " 최신 버전은 이미 처리되었거나 새 분석이 필요 없습니다.")
+        raise ApiError(status, exc.code, msg) from exc
 
 
-@router.post("/approvals/{approval_id}/approve", status_code=202)
+@router.post("/approvals/{approval_id}/notify-retry", dependencies=[Depends(approver_pin)])
+def notify_retry(approval_id: str, x_user_id: Annotated[str | None, Header()] = None,
+                 confirm_unknown: bool = Query(False)) -> dict:
+    """실패한 승인 대기 알림을 다시 보낸다(승인 상태는 바뀌지 않는다). 결과 불명(UNKNOWN)은 채널 확인 후 confirm_unknown=true."""
+    from app import notify
+    r = notify.retry(_uuid(approval_id), current_user(x_user_id), confirm_unknown)
+    if r.get("status") == "NOT_FOUND":
+        raise ApiError(404, "NOT_FOUND", "알림을 찾을 수 없습니다.")
+    if r.get("error") == "NOT_PENDING":
+        raise ApiError(409, "NOT_PENDING", f"승인 대기 중인 요청이 아니라 알림을 다시 보내지 않습니다. {r.get('message', '')}".strip())
+    return r
+
+
+@router.post("/approvals/{approval_id}/approve", status_code=202, dependencies=[Depends(approver_pin)])
 def approve(approval_id: str, body: DecisionIn | None = None, x_user_id: Annotated[str | None, Header()] = None) -> dict:
     """React 승인 패널의 [승인] 버튼이 POST /api/approvals/{id}/approve 로 호출한다(frontend/src/api.ts)."""
     # [TODO 4-3a] 완료: 소유자 확인 → 승인 저장 → 백그라운드 재개
     return _decide(_uuid(approval_id), current_user(x_user_id), True, body)
 
 
-@router.post("/approvals/{approval_id}/reject", status_code=202)
+@router.post("/approvals/{approval_id}/reject", status_code=202, dependencies=[Depends(approver_pin)])
 def reject(approval_id: str, body: DecisionIn | None = None, x_user_id: Annotated[str | None, Header()] = None) -> dict:
     """React 승인 패널의 [거절] 버튼이 POST /api/approvals/{id}/reject 로 호출한다."""
     # [TODO 4-3b] 완료: 거절 저장 → Agent는 발송하지 않고 종료

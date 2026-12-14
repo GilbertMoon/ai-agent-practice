@@ -1,0 +1,6 @@
+# (선택) 심화·해커톤 실습용 추가 패키지 — 기본 실습(requirements.txt)에는 필요 없다.
+# PDF 표·그림 처리(app/indexing/tables.py, figures.py, app/cli/extras.py, scripts/extras.ps1)에서 쓴다.
+# 설치(starter-kit 폴더에서): .\.venv\Scripts\python -m pip install -r backend\requirements-advanced.txt
+pdfplumber==0.11.11
+langchain-community==0.4.2
+langchain-text-splitters==1.2.0

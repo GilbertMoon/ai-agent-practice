@@ -500,14 +500,15 @@ starter-kit/
 ├─ scripts/                  # PowerShell 5.1 스크립트(모두 이 폴더 기준 상대 경로)
 ├─ backend/
 │  ├─ app/                   # FastAPI 앱. TODO가 있는 학생 파일 14개 포함
-│  ├─ migrations/            # 001~003 SQL
-│  ├─ tests/                 # 교시별 자동 검사(pytest 마커 step1~step4)
-│  └─ requirements.txt, constraints.txt
+│  ├─ migrations/            # 001~006 SQL(005·006은 선택 심화 기능용 표, 기본 실습에도 자동 적용)
+│  ├─ tests/                 # 교시별 자동 검사(pytest 마커 step1~step4) + test_adv_*(선택 심화 검사)
+│  └─ requirements.txt, constraints.txt, requirements-advanced.txt(선택)
 ├─ frontend/                 # React 19 + Vite 대시보드(완성본 제공)
 ├─ data/
 │  ├─ corpus/manifest.json   # 공공 PDF 20종 목록(URL, SHA-256은 수동 받기 D18을 뺀 19종). 원문은 미포함
 │  ├─ events/, profiles/     # 합성 이벤트·가상 담당자
 │  └─ fixtures/              # 오프라인·검사용 합성 교육용 문서
+├─ docs/advanced/            # 선택 심화·해커톤 확장 안내(아래 9절)
 ├─ checkpoints/cp00~cp04/    # 교시별 학생 파일 상태
 └─ tools/                    # 유지보수자용: TODO 템플릿과 체크포인트 생성기
 ```
@@ -535,6 +536,7 @@ starter-kit/
 | 포트 5433이 이미 사용 중 | `.env`의 `SS01_PG_PORT`와 `SS01_DATABASE_URL` 포트를 같이 바꾼다. |
 | `FETCH`에서 `MISMATCH` | 기관이 파일을 바꿨다. DATA.md 1절을 참고한다. |
 | `FETCH`에서 `sha256 미등록 — 대조 생략` | 수동 받기 문서(D18)는 SHA-256이 등록되지 않아 같은 파일인지 확인하지 않는다. 실습 표본 7종과는 무관하다. |
+| 전체 `pytest` 결과 표에 `선택 심화 검사` 줄이 FAIL | 선택 확장 기능 검사다. 기본 TODO 1-1~4-5가 모두 PASS가 되기 전에는 실패하는 것이 정상이고, 기본 실습 통과 조건이 아니다. `check-step.ps1`에는 나오지 않는다. |
 | `check-step` 표에 `TODO` | 그 TODO의 `NotImplementedError`가 아직 남아 있다. 블록 주석의 안내(코드 또는 힌트)대로 쓰고 `raise` 줄을 지운다. |
 | 앞 TODO 메시지가 뒤 TODO 검사에서 보임(`TODO … 먼저 필요 → [TODO x-y]`) | 뒤 TODO가 앞 TODO 코드를 쓰기 때문이다(FAIL이 아니다). 앞 TODO부터 PASS로 만든다. |
 | `FRONTEND: ALREADY_RUNNING — 이 프로젝트의 프런트엔드가 이미 실행 중입니다: <주소> (PID …)` | 이 Kit의 화면 서버가 이미 떠 있다. 새로 띄우지 말고 출력된 주소를 그대로 연다. 다시 띄우려면 그 창에서 Ctrl+C로 먼저 끈다(스크립트는 다른 프로세스를 끄지 않는다). 일부러 두 번째 화면을 띄울 때만 `-BypassViteLock` |
@@ -567,7 +569,7 @@ starter-kit/
 - Live 판단은 모델·검색 결과에 따라 실행마다 달라질 수 있다(E01도 ACTION이 아닐 수 있다). 서버 확정 규칙(TODO 3-4)이 근거·인용이 약한 ACTION을 HOLD로 바꾼다.
 - 학생 화면은 타임라인, 간단한 Subagent·근거·계획·파일 탭, 사용량 한 줄 요약을 보여 준다. Tool 호출별 분해·입력/출력 토큰 분리 같은 세부 값은
   LangSmith Trace, API(`/api/runs/{id}`의 `usage`), DB(`runs.usage`)에서 확인한다.
-- 비용은 토큰·호출 수로만 보고한다(금액 미산정). 여러 명이 동시에 Live를 실행하는 부하는 측정하지 않았다.
+- 기본 실습의 비용은 토큰·호출 수로 보고한다. 선택 확장 기록표(9절)는 단가표 기준 **추정** 금액을 함께 적는다(실제 청구는 공급자 콘솔 확인). 여러 명이 동시에 Live를 실행하는 부하는 측정하지 않았다.
 - 공공 PDF 주소가 바뀌면 받기가 실패할 수 있다(DATA.md 참고).
 - 이 Kit은 교육용이다. 실제 현장의 안전 판단을 대신하지 않는다. 보고서의 법령 표기는 현행 법령으로 다시 확인해야 한다.
 
@@ -586,3 +588,19 @@ starter-kit/
 | 제3자 자료 | `setup.ps1`이 설치하는 pip·npm 패키지, Docker 이미지(`pgvector/pgvector`)는 각자의 라이선스를 따른다. 공공기관 PDF는 저장소에 없고 각 게시 페이지의 이용 조건을 따른다. PDF로 만든 청크·임베딩·보고서도 원문의 조건을 따른다(`DATA.md`). `data/corpus/manifest.json`의 문서 제목·주소는 각 기관의 것이다 |
 | 제공 코드와 학생 구현 | Kit이 제공한 코드(체크포인트의 정답 블록 포함)는 MIT 고지 대상이다. 학생이 `[TODO x-y]` 자리에 직접 쓴 코드는 학생의 것이다. 정답 블록이나 체크포인트를 복구해 쓴 부분은 제공 코드로 표시한다 |
 | 해커톤 자료 | 같은 저장소의 `../hackathon/` 문서는 이 LICENSE의 적용 대상이 아니다(교육용 안내 자료). 공식 대회 요건은 주최 측 페이지가 기준이다 |
+
+## 9. 선택 심화·해커톤 확장
+
+기본 실습(240분, TODO 1-1~4-5)을 마친 뒤 하는 선택 활동이다. 기본 실습 통과 조건이 아니며, 추가 키 없이 오프라인으로 먼저 해 볼 수 있다. 유료 호출(Live·Vision·다른 공급자 모델)은 명령에 따로 표시했다.
+
+| 주제 | 안내 | 명령 | 추가 설치·키 |
+|---|---|---|---|
+| 승인 유효시간·재검증·알림·상세 화면 | [APPROVALS_AND_NOTIFICATIONS.md](docs/advanced/APPROVALS_AND_NOTIFICATIONS.md) | `approval.ps1`, `replay-event.ps1 -Renew` | 없음(알림 기본은 미리보기 파일) |
+| LangSmith·RAG 품질 기록표 | [RAG_QUALITY_RECORD.md](docs/advanced/RAG_QUALITY_RECORD.md) | `knowledge.ps1 -QuestionId -Record`, `record.ps1` | 없음(LangSmith는 선택) |
+| 역할별 모델·단가 | [ROLE_MODELS.md](docs/advanced/ROLE_MODELS.md) | `.env`의 `SS01_*_MODEL` | claude 모델은 `ANTHROPIC_API_KEY` |
+| 외부 안전 공지 수집 | [EXTERNAL_NOTICE_SOURCES.md](docs/advanced/EXTERNAL_NOTICE_SOURCES.md) | `collect-notices.ps1` | 없음(실제 RSS 요청은 선택) |
+| PDF 표·그림 | [PDF_TABLE_FIGURE_SURVEY.md](docs/advanced/PDF_TABLE_FIGURE_SURVEY.md) | `extras.ps1` | `requirements-advanced.txt` · Vision API는 유료·선택 |
+| 추가 평가(5종 평가셋) | [EVALUATION.md](docs/advanced/EVALUATION.md) | `evaluate.ps1` | `requirements-advanced.txt`(1단계) · 2단계 Live는 유료 |
+| 해커톤 제출 구조(LangChain·LangGraph) | [HACKATHON_ARCHITECTURE.md](docs/advanced/HACKATHON_ARCHITECTURE.md) | `hackathon.ps1` | `requirements-advanced.txt` |
+
+자동 검사: 전체 `pytest`의 `선택 심화 검사` 줄(`backend\tests\test_adv_*.py`). 이 검사의 PASS는 오프라인 확인이며 실제 Slack 수신·Live 판단·Vision 결과의 확인이 아니다.

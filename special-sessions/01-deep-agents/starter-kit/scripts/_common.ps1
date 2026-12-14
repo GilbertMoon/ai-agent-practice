@@ -59,13 +59,14 @@ function Get-OfflineEnv {
         SS01_LANGSMITH_TRACING = 'false'
         SS01_WORKSPACE_ROOT    = (Join-Path $Kit 'outputs\offline\workspaces')
         SS01_OUTBOX_DIR        = (Join-Path $Kit 'outputs\offline\outbox')
+        SS01_NOTIFICATIONS_DIR = (Join-Path $Kit 'outputs\offline\notifications')
     }
 }
 
 function Get-LiveEnv {
     # Live: 메인 DB. 같은 창에 남은 오프라인 설정이 섞이지 않게 지운다.
     @{ SS01_DATABASE_SUFFIX = $null; SS01_DATABASE_NAME = $null; SS01_AGENT_MODE = 'live'; SS01_FIXTURE_DELAY = $null;
-       SS01_WORKSPACE_ROOT = $null; SS01_OUTBOX_DIR = $null }
+       SS01_WORKSPACE_ROOT = $null; SS01_OUTBOX_DIR = $null; SS01_NOTIFICATIONS_DIR = $null }
 }
 
 function Test-PortFree([int]$p) {

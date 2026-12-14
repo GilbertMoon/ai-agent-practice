@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, errorText } from "./api";
+import { ApprovalDetailView } from "./components/ApprovalDetailView";
 import { ApprovalsView } from "./components/ApprovalsView";
 import { Empty, ErrorBox, Loading } from "./components/Badges";
 import { EventInbox } from "./components/EventInbox";
@@ -10,13 +11,30 @@ import type { Profile, Ready, RunSummary, SubmitResult } from "./types";
 
 type View = "dashboard" | "profile" | "approvals";
 const USER_KEY = "safetymate.user";
+const DETAIL_PATH = /^\/approvals\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
+
+/** 주소창 /approvals/{요청 ID}(알림 링크)에서 요청 ID를 읽는다. 형식이 틀리면 null(다른 요청으로 바꾸지 않는다). */
+export function approvalIdFromPath(pathname: string): string | null {
+  const m = DETAIL_PATH.exec(pathname);
+  return m ? m[1].toLowerCase() : null;
+}
 
 export default function App() {
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
   const [ready, setReady] = useState<Ready | null>(null);
   const [bootErr, setBootErr] = useState<string | null>(null);
   const [user, setUser] = useState<string | null>(() => localStorage.getItem(USER_KEY));
-  const [view, setView] = useState<View>("dashboard");
+  const [detailId, setDetailId] = useState<string | null>(() => approvalIdFromPath(window.location.pathname));
+  const [view, setView] = useState<View>(() => (approvalIdFromPath(window.location.pathname) ? "approvals" : "dashboard"));
+  const openDetail = useCallback((id: string | null) => {
+    setDetailId(id);
+    window.history.pushState(null, "", id ? `/approvals/${id}` : "/");
+  }, []);
+  useEffect(() => {
+    const onPop = () => setDetailId(approvalIdFromPath(window.location.pathname));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [runsErr, setRunsErr] = useState<string | null>(null);
   // 선택한 실행은 '그 실행을 고른 사용자'와 함께 저장한다. 프로필을 바꾼 첫 렌더에서
@@ -118,7 +136,8 @@ export default function App() {
               ["approvals", `승인함${counts.waiting ? ` (${counts.waiting})` : ""}`],
             ] as const
           ).map(([k, t]) => (
-            <button key={k} className={view === k ? "nav-btn active" : "nav-btn"} onClick={() => setView(k)} disabled={!user}
+            <button key={k} className={view === k ? "nav-btn active" : "nav-btn"}
+                    onClick={() => { if (detailId) openDetail(null); setView(k); }} disabled={!user}
                     aria-current={view === k ? "page" : undefined}>
               {t}
             </button>
@@ -158,15 +177,31 @@ export default function App() {
             <h2>사용자 프로필을 선택하세요</h2>
             <p>오른쪽 위에서 합성 사용자 프로필을 고르면, 그 사람에게 도착한 산업안전 이벤트를 에이전트가 처리하는 과정을 볼 수 있습니다.</p>
             <p className="muted small">교육용 로컬 앱입니다. 프로필 선택은 인증이 아닙니다.</p>
+            {detailId && <p className="small">알림 링크로 들어왔습니다. 본인 프로필을 고르면 그 계정의 요청인지 확인한 뒤 열립니다.</p>}
           </Empty>
         )}
 
+        {user && view === "approvals" && detailId && (
+          <ApprovalDetailView
+            key={`${user}:${detailId}`}
+            user={user}
+            approvalId={detailId}
+            onClose={() => openDetail(null)}
+            onOpenRun={(id) => {
+              openDetail(null);
+              setSelected(id);
+              setView("dashboard");
+            }}
+          />
+        )}
+
         {user && view === "profile" && <ProfileView key={user} user={user} />}
-        {user && view === "approvals" && (
+        {user && view === "approvals" && !detailId && (
           <ApprovalsView
             key={user}
             user={user}
             refreshKey={tick}
+            onOpenDetail={(id) => openDetail(id)}
             onOpenRun={(id) => {
               setSelected(id);
               setView("dashboard");

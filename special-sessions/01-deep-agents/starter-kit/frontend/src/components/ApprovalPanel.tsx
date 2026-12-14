@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, errorText } from "../api";
+import { api, ApiError, errorText } from "../api";
 import { fmtTime } from "../labels";
 import type { Approval } from "../types";
 import { ApprovalBadge, Empty, ErrorBox } from "./Badges";
@@ -14,6 +14,9 @@ export function ApprovalPanel({ user, approval, onDecided }: {
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // (선택 심화) .env에 SS01_APPROVER_PIN이 있으면 서버가 403 APPROVER_PIN_REQUIRED를 돌려준다 → PIN 칸을 보여 준다.
+  const [needPin, setNeedPin] = useState(false);
+  const [pin, setPin] = useState("");
 
   if (!approval) return <Empty>이 실행에는 승인 요청이 없습니다. (ACTION 판단일 때만 검토 요청이 생성됩니다)</Empty>;
   const pending = approval.status === "PENDING_APPROVAL";
@@ -23,9 +26,10 @@ export function ApprovalPanel({ user, approval, onDecided }: {
     setBusy(true);
     setErr(null);
     try {
-      await (approve ? api.approve : api.reject)(user, approval.approval_id, comment.trim() || undefined);
+      await (approve ? api.approve : api.reject)(user, approval.approval_id, comment.trim() || undefined, pin || undefined);
       onDecided();
     } catch (e) {
+      if (e instanceof ApiError && e.code === "APPROVER_PIN_REQUIRED") setNeedPin(true);
       setErr(errorText(e));
       onDecided(); // 다른 창에서 먼저 결정했을 수 있으므로 상태를 다시 읽는다
     } finally {
@@ -72,6 +76,12 @@ export function ApprovalPanel({ user, approval, onDecided }: {
             onChange={(e) => setComment(e.target.value)}
             placeholder="예: 내일 아침 작업 전 비계 점검 후 공유"
           />
+          {needPin && (
+            <>
+              <label className="small" htmlFor="approval-pin">승인 확인 PIN(본인 PC의 .env에 설정한 값)</label>
+              <input id="approval-pin" type="password" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} />
+            </>
+          )}
           <div className="row">
             <button disabled={busy} onClick={() => decide(true)}>
               승인하고 발송(Mock)

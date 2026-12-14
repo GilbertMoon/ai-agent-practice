@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { api, errorText } from "../api";
 import { fmtTime } from "../labels";
 import type { Approval, OutboxItem } from "../types";
+import { ApprovalLookup } from "./ApprovalDetailView";
 import { ApprovalBadge, Empty, ErrorBox, Loading } from "./Badges";
 
 /** 승인함 + Mock Outbox. Outbox는 승인 후 '발송된 것으로 기록'된 항목이며 실제 외부 전송은 없다. */
-export function ApprovalsView({ user, refreshKey, onOpenRun }: {
-  user: string; refreshKey: number; onOpenRun: (runId: string) => void;
+export function ApprovalsView({ user, refreshKey, onOpenRun, onOpenDetail }: {
+  user: string; refreshKey: number; onOpenRun: (runId: string) => void; onOpenDetail?: (approvalId: string) => void;
 }) {
   const [items, setItems] = useState<Approval[] | null>(null);
   const [outbox, setOutbox] = useState<OutboxItem[] | null>(null);
@@ -34,6 +35,7 @@ export function ApprovalsView({ user, refreshKey, onOpenRun }: {
     <div className="grid-2">
       <section className="card" aria-label="승인함">
         <h3>승인 요청 ({items.filter((a) => a.status === "PENDING_APPROVAL").length}건 대기)</h3>
+        {onOpenDetail && <ApprovalLookup user={user} onFound={onOpenDetail} />}
         {!items.length ? (
           <Empty>승인 요청이 없습니다.</Empty>
         ) : (
@@ -42,8 +44,15 @@ export function ApprovalsView({ user, refreshKey, onOpenRun }: {
               <li key={a.approval_id}>
                 <ApprovalBadge status={a.status} /> <strong>{a.action_args?.subject ?? a.action_name}</strong>
                 <div className="muted small">
-                  {a.event_id} v{a.event_version} · {fmtTime(a.created_at)}
+                  {a.request_ref ? `${a.request_ref} · ` : ""}{a.event_id} v{a.event_version} · {fmtTime(a.created_at)}
+                  {a.expires_at ? ` · 만료 ${fmtTime(a.expires_at)}` : ""}
+                  {a.notification_status ? ` · 알림 ${a.notification_status}` : ""}
                 </div>
+                {onOpenDetail && (
+                  <button className="link" onClick={() => onOpenDetail(a.approval_id)}>
+                    상세 검토
+                  </button>
+                )}{" "}
                 {a.run_id && (
                   <button className="link" onClick={() => onOpenRun(a.run_id!)}>
                     실행 열기

@@ -37,7 +37,8 @@ def use_offline() -> None:
     os.environ.update({"SS01_DATABASE_SUFFIX": "_offline", "SS01_AGENT_MODE": "fixture",
                        "SS01_LANGSMITH_TRACING": "false", "LANGSMITH_TRACING": "false",
                        "SS01_WORKSPACE_ROOT": str(OUTPUTS_DIR / "offline" / "workspaces"),
-                       "SS01_OUTBOX_DIR": str(OUTPUTS_DIR / "offline" / "outbox")})
+                       "SS01_OUTBOX_DIR": str(OUTPUTS_DIR / "offline" / "outbox"),
+                       "SS01_NOTIFICATIONS_DIR": str(OUTPUTS_DIR / "offline" / "notifications")})
     os.environ.pop("SS01_DATABASE_NAME", None)
     get_settings.cache_clear()
     db.close_pool()
@@ -75,6 +76,8 @@ def main() -> int:
     ap.add_argument("--reject", action="store_true")
     ap.add_argument("--retry-failed", action="store_true",
                     help="같은 버전의 실패(FAILED·중단) 실행을 새 실행으로 다시 시도(실패 기록은 남김, Live 비용 발생)")
+    ap.add_argument("--renew", action="store_true",
+                    help="승인 요청이 만료된 같은 버전을 새 사례로 다시 분석(만료 기록은 남김, Live 비용 발생)")
     ap.add_argument("--offline", action="store_true", help="외부 API 없이 대본 모델·합성 코퍼스·격리 DB로 실행")
     ap.add_argument("--json", action="store_true", help="요약 표 대신 전체 JSON 출력")
     a = ap.parse_args()
@@ -99,7 +102,7 @@ def main() -> int:
         t0 = time.perf_counter()
         try:
             res = runs.submit_event(a.user, load_event_file(EVENTS / name), source_file=name, run_async=False,
-                                    retry_failed=a.retry_failed)
+                                    retry_failed=a.retry_failed, renew_expired=a.renew)
         except runs.IndexNotReady as exc:
             print(f"REPLAY: INDEX_NOT_READY — {exc}")
             runs.shutdown()

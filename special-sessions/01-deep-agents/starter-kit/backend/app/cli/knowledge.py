@@ -42,15 +42,33 @@ def inspect(doc_id: str) -> int:
     return 0
 
 
-def search(query: str, k: int) -> list:
-    from app.retrieval import Retriever
-    hits = Retriever().search(query, k=k)                              # TODO 1-3, 1-5
+def search(query: str, k: int, question_id: str | None = None, record_path: str | None = None) -> list:
+    # 검색 + (선택) LangSmith ss01_retrieval 추적. 추적이 꺼져 있어도 같은 SQL·같은 결과다.
+    import json
+    from pathlib import Path
+
+    from app.tracing import traced_search
+    hits, rec = traced_search(query, k=k, question_id=question_id)      # TODO 1-3, 1-5
     print(f"== 질의: {query}  (상위 {k}개, 관련도 하한 이상만)")
     for i, h in enumerate(hits, 1):
         print(f"  {i}. {h.score:.3f}  {h.chunk_id}  {h.title} p.{h.page}")
         print(f"       \"{' '.join(h.text.split())[:90]}…\"")
     if not hits:
         print("  (결과 없음: 색인은 준비됐지만 이 질의와 관련도 하한 이상인 근거가 없습니다. 질의를 바꿔 보세요.)")
+    ls = rec["langsmith"]
+    print(f"  기록: 질의 임베딩 {rec['embed_ms']}ms · DB 검색 {rec['db_ms']}ms · 점수 {rec['score']}")
+    print("  LangSmith: " + (f"추적 켜짐 — 프로젝트 {ls['project']}, 실행 이름 ss01_retrieval"
+                             + (f", trace_id {ls['trace_id']}" if ls["trace_id"] else "")
+                             if ls["enabled"] else "꺼짐(터미널·기록 파일로만 확인)"))
+    if record_path:
+        from app.config import APP_ROOT
+        p = Path(record_path)
+        if not p.is_absolute():               # 스크립트는 backend 폴더에서 실행되므로 상대 경로는 Kit 폴더 기준으로 푼다
+            p = (APP_ROOT / p).resolve()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
+        print(f"  기록 파일에 1행 추가: {p}")
     return hits
 
 
@@ -92,6 +110,8 @@ def main() -> int:
     q = sub.add_parser("search")
     q.add_argument("--query", required=True)
     q.add_argument("--k", type=int, default=5)
+    q.add_argument("--question-id", help="(선택) 품질 기록표의 질문 ID, 예: Q01")
+    q.add_argument("--record", help="(선택) 검색 기록을 JSONL로 덧붙일 파일, 예: outputs/records/retrieval.jsonl")
     sub.add_parser("live-check")
     a = ap.parse_args()
     try:
@@ -104,7 +124,7 @@ def main() -> int:
             guard = _index_guard("SEARCH")
             if guard is not None:
                 return guard
-            hits = search(a.query, a.k)
+            hits = search(a.query, a.k, a.question_id, a.record)
             print(f"SEARCH: {'PASS' if hits else 'NO_MATCH'} — {len(hits)}개"
                   + ("" if hits else " (색인 정상, 이 질의의 관련 근거 없음)"))
             return 0 if hits else 1

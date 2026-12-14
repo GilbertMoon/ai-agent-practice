@@ -26,9 +26,12 @@ OUTPUTS_DIR = APP_ROOT / "outputs"
 SHARED_KEYS = (
     "OPENAI_API_KEY", "CHAT_MODEL", "OPENAI_EMBEDDING_MODEL",
     "LANGSMITH_API_KEY", "LANGSMITH_ENDPOINT", "LANGSMITH_TRACING",
+    "ANTHROPIC_API_KEY",              # (선택) 역할별 모델 실험에서 Claude를 고를 때만 필요
 )
 SCHEMA = "ss01_safetymate"            # migrations/*.sql과 같은 이름(체크포인터는 ss01_checkpoints)
-SECRET_KEYS = ("OPENAI_API_KEY", "LANGSMITH_API_KEY", "SS01_DATABASE_URL", "SS01_PG_PASSWORD")
+SECRET_KEYS = ("OPENAI_API_KEY", "LANGSMITH_API_KEY", "SS01_DATABASE_URL", "SS01_PG_PASSWORD",
+               "ANTHROPIC_API_KEY", "SS01_RELAY_TOKEN", "SS01_APPROVER_PIN")
+ROLES = ("coordinator", "research", "safety")   # 역할별 모델 환경변수: SS01_<ROLE>_MODEL (없으면 CHAT_MODEL)
 
 
 def _load_env() -> dict[str, str]:
@@ -77,10 +80,28 @@ class Settings:
     inbox_watch: bool = True
     max_queued_runs: int = 10           # 전역 대기 큐 상한(초과 시 429) — 실행 단위 예산과 별도의 비용 보호
     sse_max_seconds: float = 900.0      # SSE 연결 1회 최대 유지 시간(클라이언트는 after=seq로 재연결)
+    # ---- 승인 유효시간·알림(선택 확장) ----
+    approval_ttl_minutes: int = 1440     # 승인 요청 유효시간(실습 기본 24시간). 서버 재시작·알림 재전송으로 연장되지 않는다.
+    notify_mode: str = "preview"         # off | preview(외부 발송 없음, 기본) | relay(강사 중계 서버로 실제 Slack 게시)
+    relay_url: str = ""                  # 강사가 알려 준 중계 서버 주소(웹훅 URL이 아니다)
+    relay_token: str = ""                # 학생별 중계 인증 토큰(비밀값)
+    app_public_url: str = "http://localhost:5173"   # 알림 링크에 쓰는 본인 PC의 웹 주소
+    approver_pin: str = ""               # (선택) 승인·거절 POST에 요구하는 로컬 확인 PIN. 비우면 끈다.
+    notifications_dir: Path = OUTPUTS_DIR / "notifications"
+    # ---- 역할별 모델(선택 확장). 비우면 chat_model 하나로 모든 역할을 처리(기본 Luna 단일 구성) ----
+    anthropic_api_key: str = ""
+    coordinator_model: str = ""
+    research_model: str = ""
+    safety_model: str = ""
 
     @property
     def live_ready(self) -> bool:
         return bool(self.openai_api_key and self.chat_model and self.embedding_model)
+
+    def role_model(self, role: str) -> str:
+        """역할별 모델명. 설정이 없으면 CHAT_MODEL(기본 단일 모델)로 돌아간다."""
+        return {"coordinator": self.coordinator_model, "research": self.research_model,
+                "safety": self.safety_model}.get(role) or self.chat_model
 
     def describe(self) -> dict:
         """비밀 값 없이 설정 상태만 반환한다."""
@@ -96,7 +117,30 @@ class Settings:
             "langsmith_project": self.langsmith_project,
             "schema": self.schema,
             "corpus_dir": str(self.corpus_dir),
+            "approval_ttl_minutes": self.approval_ttl_minutes,
+            "notify_mode": self.notify_mode,
+            "relay_url": "set" if self.relay_url else "missing",
+            "relay_token": "set" if self.relay_token else "missing",
+            "approver_pin": "set" if self.approver_pin else "off",
+            "role_models": {r: self.role_model(r) for r in ROLES},
+            "anthropic_api_key": "set" if self.anthropic_api_key else "missing",
         }
+
+
+def _kit_path(raw: str | None, default: Path) -> Path:
+    """폴더 설정값. 상대 경로는 Kit 폴더 기준으로 푼다(스크립트가 backend 폴더에서 실행되므로)."""
+    if not raw:
+        return default
+    p = Path(raw)
+    return p if p.is_absolute() else (APP_ROOT / p)
+
+
+def _ttl_minutes(raw: str | None) -> int:
+    """승인 유효시간(분). 비었거나 숫자가 아니면 기본 1440분, 최소 1분."""
+    try:
+        return max(1, int(str(raw).strip()))
+    except (TypeError, ValueError):
+        return 1440
 
 
 @lru_cache(maxsize=1)
@@ -106,10 +150,20 @@ def get_settings() -> Settings:
     url = v.get("SS01_DATABASE_URL", "")
     db_name = v.get("SS01_DATABASE_NAME", "")   # 격리 DB로 바꿀 때: 비밀번호를 명령줄에 쓰지 않도록 이름만 바꾼다
     suffix = v.get("SS01_DATABASE_SUFFIX", "")  # _offline(오프라인 데모) | _test(자동 검사): 메인 DB 이름 뒤에 붙인다
-    if url and suffix and not db_name:
+    main_name = url.split("?", 1)[0].rsplit("/", 1)[1] if url else ""
+    if db_name and not re.fullmatch(r"ss01_[a-z0-9_]{1,30}", db_name):   # 접미사(_offline 등)를 붙일 여유를 둔다
+        raise ValueError("SS01_DATABASE_NAME은 ss01_로 시작하는 소문자·숫자·_ 이름(ss01_ 뒤 30자 이하)이어야 합니다.")
+    if db_name and db_name == main_name:
+        raise ValueError("SS01_DATABASE_NAME은 실험용 DB 이름입니다. 메인 DB 이름(SS01_DATABASE_URL 끝)과 다르게 적으세요.")
+    # 실험용 DB(SS01_DATABASE_NAME, 접미사 없음)를 쓰는 동안에는 작업공간·Outbox·알림 파일도 outputs\experiments\<이름>\에 둔다.
+    # 그래야 실험 DB에서 -Reset을 해도 기본 실습의 파일(outputs\workspaces 등)이 지워지지 않는다.
+    out_base = OUTPUTS_DIR / "experiments" / db_name if (db_name and not suffix) else OUTPUTS_DIR
+    if url and suffix:
         if not re.fullmatch(r"_[a-z0-9_]{1,20}", suffix):
             raise ValueError("SS01_DATABASE_SUFFIX는 _offline 같은 소문자 접미사여야 합니다.")
-        db_name = url.split("?", 1)[0].rsplit("/", 1)[1] + suffix
+        # 접미사는 '지금 쓰는 DB' 이름 뒤에 붙인다. .env에 실험용 SS01_DATABASE_NAME이 있어도
+        # 오프라인 데모(_offline)·자동 검사(_test)는 그 DB가 아니라 따로 떨어진 DB를 쓴다.
+        db_name = (db_name or url.split("?", 1)[0].rsplit("/", 1)[1]) + suffix
     if url and db_name:
         if not re.fullmatch(r"ss01_[a-z0-9_]{1,40}", db_name):
             raise ValueError("SS01_DATABASE_NAME은 ss01_로 시작하는 소문자 이름이어야 합니다.")
@@ -127,8 +181,8 @@ def get_settings() -> Settings:
         langsmith_project=v.get("SS01_LANGSMITH_PROJECT", "ss01-starter-kit"),
         schema=SCHEMA,   # 마이그레이션·체크포인터와 같은 고정 이름(설정으로 바꾸지 않는다)
         corpus_dir=Path(v.get("SS01_CORPUS_DIR") or str(DATA_DIR / "corpus" / "pdf")),
-        workspace_root=Path(v.get("SS01_WORKSPACE_ROOT", str(OUTPUTS_DIR / "workspaces"))),
-        outbox_dir=Path(v.get("SS01_OUTBOX_DIR", str(OUTPUTS_DIR / "outbox"))),
+        workspace_root=_kit_path(v.get("SS01_WORKSPACE_ROOT"), out_base / "workspaces"),
+        outbox_dir=_kit_path(v.get("SS01_OUTBOX_DIR"), out_base / "outbox"),
         cors_origins=tuple(o.strip() for o in v.get("SS01_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()),
         agent_max_model_calls=int(v.get("SS01_AGENT_MAX_MODEL_CALLS", "40")),
         agent_max_tool_calls=int(v.get("SS01_AGENT_MAX_TOOL_CALLS", "40")),
@@ -141,6 +195,18 @@ def get_settings() -> Settings:
         inbox_watch=v.get("SS01_INBOX_WATCH", "1").strip() == "1",
         max_queued_runs=int(v.get("SS01_MAX_QUEUED_RUNS", "10")),
         sse_max_seconds=float(v.get("SS01_SSE_MAX_SECONDS", "900")),
+        approval_ttl_minutes=_ttl_minutes(v.get("SS01_APPROVAL_TTL_MINUTES", "")),
+        notify_mode=(v.get("SS01_NOTIFY_MODE", "preview").strip().lower()
+                     if v.get("SS01_NOTIFY_MODE", "preview").strip().lower() in ("off", "preview", "relay") else "preview"),
+        relay_url=v.get("SS01_RELAY_URL", "").strip(),
+        relay_token=v.get("SS01_RELAY_TOKEN", ""),
+        app_public_url=(v.get("SS01_APP_PUBLIC_URL") or "http://localhost:5173").rstrip("/"),
+        approver_pin=v.get("SS01_APPROVER_PIN", ""),
+        notifications_dir=_kit_path(v.get("SS01_NOTIFICATIONS_DIR"), out_base / "notifications"),
+        anthropic_api_key=v.get("ANTHROPIC_API_KEY", ""),
+        coordinator_model=v.get("SS01_COORDINATOR_MODEL", "").strip(),
+        research_model=v.get("SS01_RESEARCH_MODEL", "").strip(),
+        safety_model=v.get("SS01_SAFETY_MODEL", "").strip(),
     )
 
 
