@@ -108,7 +108,7 @@ class ServiceModelRouter:
         self.records = records
         self.router = ModelRouter(lightweight, advanced, max_escalations=max_escalations)
 
-    def route(self, event, retrieved_ids):
+    def route(self, event, retrieved_ids, *, trusted_evidence=None):
         allowed = set(ModelRouter._ids(retrieved_ids))
         if not allowed:
             return ServiceRoute("HOLD", "no evidence", (), [])
@@ -117,9 +117,17 @@ class ServiceModelRouter:
         advanced = ChatModelAdapter(self.router.advanced.factory, self.router.advanced.role, "advanced", self.router.advanced.price, records)
         for adapter in (light, advanced):
             adapter.retrieved_ids = sorted(allowed)
-            adapter.retrieved_evidence = event.get("retrieved_evidence", []) if isinstance(event, dict) else getattr(event, "retrieved_evidence", [])
+            adapter.retrieved_evidence = trusted_evidence if trusted_evidence is not None else (event.get("retrieved_evidence", []) if isinstance(event, dict) else getattr(event, "retrieved_evidence", []))
             adapter.user_profile = event.get("user_profile", {}) if isinstance(event, dict) else getattr(event, "user_profile", {})
-        result = ModelRouter(light, advanced, max_escalations=self.router.max_escalations).route(event)
+        if trusted_evidence is not None:
+            from dataclasses import asdict, is_dataclass
+            data = dict(event) if isinstance(event, dict) else asdict(event) if is_dataclass(event) else dict(vars(event))
+            for key in ("source", "evidence", "retrieved_ids", "retrieved_evidence"):
+                data.pop(key, None)
+            data["evidence"] = sorted(allowed)
+        else:
+            data = event
+        result = ModelRouter(light, advanced, max_escalations=self.router.max_escalations).route(data)
         decision, reason = result.decision, result.reason
         if decision == "ACTION" and (not result.evidence or not set(result.evidence) <= allowed):
             decision, reason = "HOLD", "unretrieved_evidence"
