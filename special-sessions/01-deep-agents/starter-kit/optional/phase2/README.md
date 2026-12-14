@@ -28,3 +28,10 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 - backend 의존성을 검증하려면 `starter-kit`에서 `scripts/setup.ps1 -SkipFrontend`를 실행한다. 설치는 `backend/requirements.txt`와 `backend/constraints.txt`를 사용하며 `pip check`를 수행한다.
 
 교육용 가정은 동일 ID와 버전의 본문이 불변이고, 매 조회마다 현재 사건 전체를 받는다는 것이다. 실제 수집에서는 변경 해시와 수집 위치, 인증된 담당자와 승인 상태를 별도로 확인해야 한다.
+
+### 동시 실행과 검증 범위
+
+- 스케줄러는 작업별로 처리 권한(lease)을 얻고 유효기간의 1/3마다 갱신한다. 만료되거나 교체된 권한은 갱신할 수 없다. 주기 중 만료된 작업은 다음 주기부터 복구한다. 장애나 갱신 실패 후 같은 작업이 다시 실행될 수 있으므로 외부 작업에는 사용자·사건·버전·행동을 구분하는 멱등성 키를 사용한다.
+- 라우터는 공백과 잘못된 자료형을 근거에서 제외한다. 인용이 이번 검색에 포함됐는지는 서버에서 별도로 검사한다.
+- NotificationPolicy는 SQLite의 최신 버전, 승인 대기, 만료 및 긴급 여부를 조건부 INSERT로 확인한다. now는 재생용 고정 시각이다. 실시간 실행에서는 같은 시간 단위의 clock 함수를 주입해 기록 직전 시각을 읽는다. 외부 승인 서비스와 SQLite는 트랜잭션을 공유하지 않으므로 실제 실행 직전 서버에서 다시 검증한다.
+- 이 디렉터리에서 `python -m unittest discover -v`로 회귀 테스트를 실행한다. PostgreSQL과 실제 전송은 별도 검증 대상이다.
