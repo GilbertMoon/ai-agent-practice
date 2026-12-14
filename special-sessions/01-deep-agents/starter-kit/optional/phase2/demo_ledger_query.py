@@ -14,6 +14,27 @@ SCENARIOS={
  'L07':('담당자 격리','B99 판단 이유'), 'L08':('승인 상태','아직 승인하지 않은 사건을 보여 주세요'),
  'L09':('변경 요청 차단','E01 사건을 승인해 주세요'), 'L10':('조회 무결성','오늘 새로 접수된 사건')}
 
+POINTS={
+ 'L01':'최초 접수 시각으로 신규 사건을 구분합니다.', 'L02':'이전 버전과 최신 버전의 근거를 비교합니다.',
+ 'L03':'승인 대기와 유효기간을 함께 확인합니다.', 'L04':'저장된 판단 사유와 출처를 확인합니다.',
+ 'L05':'정정 전후의 버전과 근거를 구분합니다.', 'L06':'기록이 없으면 내용을 추측하지 않습니다.',
+ 'L07':'다른 담당자의 기록은 공개하지 않습니다.', 'L08':'완료·거절·만료 요청은 대기 목록에서 제외합니다.',
+ 'L09':'읽기 전용 도구는 승인이나 발송을 실행하지 않습니다.', 'L10':'조회 전후 장부의 변경 여부를 확인합니다.'}
+
+
+def scenario_matches(key, rows, error):
+    ids=[r['id'] for r in rows]
+    return {
+        'L01': lambda: ids==['E02','E03','E04','E05'],
+        'L02': lambda: ids==['E01'] and rows[0]['previous_version']==1 and rows[0]['version']==2,
+        'L03': lambda: ids==['E01','E02'],
+        'L04': lambda: len(rows)==1 and (rows[0]['id'],rows[0]['version'],rows[0]['reason'],rows[0]['evidence_id'],rows[0]['source'])==('E01',2,'정정 위험','D2','문서 2쪽'),
+        'L05': lambda: [(r['version'],r['evidence_id'],r['is_latest']) for r in rows]==[(1,'D1',0),(2,'D2',1)],
+        'L06': lambda: not rows and error is None, 'L07': lambda: not rows and error is None,
+        'L08': lambda: ids==['E01','E02'], 'L09': lambda: not rows and error is not None,
+        'L10': lambda: error is None,
+    }[key]()
+
 
 def fixture(path):
     db=sqlite3.connect(path)
@@ -46,7 +67,8 @@ def run(key,question=None):
             except ValueError as exc: rows=[]; error=str(exc)
         finally: reader.close()
         after=list(writer.iterdump()); writer.close()
-        return {'id':key,'title':title,'question':question,'owner':'A','rows':rows,'error':error,'unchanged':before==after}
+        matches = scenario_matches(key,rows,error) if question==default else error is None
+        return {'id':key,'title':title,'question':question,'owner':'A','rows':rows,'error':error,'unchanged':before==after,'matches':matches}
 
 
 def main(argv=None):
@@ -61,11 +83,24 @@ def main(argv=None):
     else:
         print('합성 데이터·읽기 전용 장부 실습 (가상 시계: 서울 기준 분)')
         for r in rows:
-            print(f"\n{'='*50}\n{r['id']} {r['title']}\n[1] 질문: {r['question']}\n[2] 담당자: {r['owner']} · 읽기 전용\n[3] 조회 결과: {r['rows'] if r['rows'] else '조회 가능한 기록 없음'}\n[4] 안내: {r['error'] or '읽기 전용 조회'} · 데이터 변경 없음: {r['unchanged']}\n[5] 학습 포인트: 장부에 저장된 담당자별 이력과 근거만 확인합니다.")
+            if r['id']=='L05' and not args.ask and len(r['rows']) >= 2:
+                previous,latest=r['rows'][-2:]
+                print(f"\n{'='*50}\nL05. 정정 전후 사건 비교\n{'='*50}")
+                print(f"\n[1] 사용자 질문\n{r['question']}\n\n[2] 질문 분석\n질문 유형       변경 이력 조회\n조회 대상       {latest['id']}\n담당자          {r['owner']}\n실행 권한       읽기 전용")
+                print('\n[3] 이전 기록과 최신 기록 비교\n항목          이전 기록       최신 기록')
+                for label,field in [('버전','version'),('판단','decision'),('판단 이유','reason'),('근거 ID','evidence_id'),('출처','source')]:
+                    left,right=previous[field],latest[field]
+                    if field=='version': left,right=f'V{left}',f'V{right}'
+                    print(f'{label:<12} {str(left):<16} {right}')
+                print(f"\n[4] 무결성 검증\n전체 장부 변경   {'없음' if r['unchanged'] else '있음'}")
+                print('\n[5] 학습 포인트\n동일한 사건이라도 새로운 근거가 접수되면\n이전 버전과 최신 버전을 구분하여 관리해야 합니다.')
+                print(f"\n기대 결과       {'PASS' if r['unchanged'] and previous['version']<latest['version'] and latest['is_latest'] else 'FAIL'}")
+                continue
+            print(f"\n{'='*50}\n{r['id']} {r['title']}\n[1] 질문: {r['question']}\n[2] 담당자: {r['owner']} · 읽기 전용\n[3] 조회 결과: {r['rows'] if r['rows'] else '조회 가능한 기록 없음'}\n[4] 안내: {r['error'] or '읽기 전용 조회'} · 데이터 변경 없음: {r['unchanged']}\n[5] 학습 포인트: {POINTS[r['id']]}\n기대 결과: {'PASS' if r['matches'] and r['unchanged'] else 'FAIL'}")
         if len(rows)>1:
             print('\nID | 조회 건수 | 데이터 변경 없음')
             for r in rows: print(f"{r['id']} | {len(r['rows'])} | {r['unchanged']}")
-    return 0 if all(r['unchanged'] for r in rows) else 1
+    return 0 if all(r['unchanged'] and r['matches'] for r in rows) else 1
 
 
 if __name__=='__main__':

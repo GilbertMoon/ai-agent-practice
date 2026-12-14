@@ -13,6 +13,7 @@ class LedgerReadOnlyTests(unittest.TestCase):
     def test_scenarios_and_isolation(self):
         rows=[run(f'L{i:02}') for i in range(1,11)]
         self.assertTrue(all(r['unchanged'] for r in rows))
+        self.assertTrue(all(r['matches'] for r in rows))
         self.assertEqual([r['id'] for r in rows[0]['rows']],['E02','E03','E04','E05'])
         self.assertEqual([r['id'] for r in rows[1]['rows']],['E01'])
         self.assertEqual((rows[1]['rows'][0]['previous_version'],rows[1]['rows'][0]['previous_evidence_id']),(1,'D1'))
@@ -56,3 +57,23 @@ class LedgerReadOnlyTests(unittest.TestCase):
                 self.assertEqual(len(json.loads(p.stdout)),10)
         p=subprocess.run([sys.executable,'demo_ledger_query.py','--scenario','L99'],capture_output=True,timeout=15)
         self.assertNotEqual(p.returncode,0)
+
+    def test_l05_comparison_output(self):
+        p=subprocess.run([sys.executable,'demo_ledger_query.py','--scenario','L05'],capture_output=True,text=True,encoding='utf-8',timeout=15)
+        self.assertEqual(p.returncode,0,p.stderr)
+        for value in ('정정 전후 사건 비교','변경 이력 조회','V1','V2','기존 위험','정정 위험','D1','D2','문서 1쪽','문서 2쪽','기대 결과       PASS'):
+            self.assertIn(value,p.stdout)
+
+    def test_same_id_isolation_and_approval_expiry_boundary(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'ledger.db'; fixture(path)
+            reader=ReadOnlyLedger(path)
+            try:
+                a=reader.ask('A','E01 변경 이력',1500)
+                b=reader.ask('B','E01 변경 이력',1500)
+                self.assertEqual([(x['version'],x['evidence_id']) for x in a],[(1,'D1'),(2,'D2')])
+                self.assertEqual([(x['version'],x['evidence_id']) for x in b],[(1,'DB')])
+                self.assertIn('E06',[x['id'] for x in reader.ask('A','미승인 목록',1499)])
+                self.assertNotIn('E06',[x['id'] for x in reader.ask('A','미승인 목록',1500)])
+                self.assertEqual(reader.ask('A','B99 판단 이유',1500),reader.ask('A','E99 판단 이유',1500))
+            finally: reader.close()
