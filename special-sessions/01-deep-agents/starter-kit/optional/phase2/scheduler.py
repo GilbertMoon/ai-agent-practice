@@ -11,6 +11,7 @@ import signal
 import sqlite3
 import threading
 import time
+import uuid
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -89,15 +90,17 @@ class Scheduler:
                     ORDER BY updated_at,event_id,version LIMIT 1""", (now,)).fetchone()
                 if row is None:
                     break
-                if row["attempts"] > self.max_retries:
+                if row["attempts"] >= self.max_retries + 1:
                     c.execute("UPDATE scheduler_jobs SET state='failed',error='retry limit exceeded',updated_at=? WHERE event_id=? AND version=?",
                               (now, row["event_id"], row["version"]))
+                    c.commit()
                     failed += 1
                     continue
+                claim_owner = f"{self.owner}:{uuid.uuid4().hex}"
                 cur = c.execute("""UPDATE scheduler_jobs SET state='running',attempts=attempts+1,
                     lease_owner=?,lease_until=?,updated_at=? WHERE event_id=? AND version=?
                     AND (state='pending' OR (state='running' AND lease_until<=?))""",
-                    (self.owner, now + self.lease_seconds, now, row["event_id"], row["version"], now))
+                    (claim_owner, now + self.lease_seconds, now, row["event_id"], row["version"], now))
                 if cur.rowcount != 1:
                     skipped += 1
                     continue
@@ -107,15 +110,21 @@ class Scheduler:
                 self.processor(payload)
             except Exception as exc:
                 with closing(self._connect()) as c:
-                    c.execute("UPDATE scheduler_jobs SET state='pending',lease_owner=NULL,lease_until=NULL,error=?,updated_at=? WHERE event_id=? AND version=? AND lease_owner=?",
-                              (type(exc).__name__, self.clock(), row["event_id"], row["version"], self.owner))
-                failed += 1
+                    updated = c.execute("UPDATE scheduler_jobs SET state='pending',lease_owner=NULL,lease_until=NULL,error=?,updated_at=? WHERE event_id=? AND version=? AND lease_owner=? AND lease_until>?",
+                                        (type(exc).__name__, self.clock(), row["event_id"], row["version"], claim_owner, self.clock()))
+                if updated.rowcount:
+                    failed += 1
+                else:
+                    skipped += 1
                 break  # retries occur on the next scheduler tick, never in a hot loop
             else:
                 with closing(self._connect()) as c:
-                    c.execute("UPDATE scheduler_jobs SET state='done',lease_owner=NULL,lease_until=NULL,error=NULL,updated_at=? WHERE event_id=? AND version=? AND lease_owner=?",
-                              (self.clock(), row["event_id"], row["version"], self.owner))
-                processed += 1
+                    updated = c.execute("UPDATE scheduler_jobs SET state='done',lease_owner=NULL,lease_until=NULL,error=NULL,updated_at=? WHERE event_id=? AND version=? AND lease_owner=? AND lease_until>?",
+                                        (self.clock(), row["event_id"], row["version"], claim_owner, self.clock()))
+                if updated.rowcount:
+                    processed += 1
+                else:
+                    skipped += 1
         return ScheduleStats(fetched, processed, skipped, failed)
 
     def run(self, *, interval: float = 60, max_iterations: int | None = None,

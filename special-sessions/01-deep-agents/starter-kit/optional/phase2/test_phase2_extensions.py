@@ -1,7 +1,8 @@
 import sqlite3
 import tempfile
 import threading
-import time
+import subprocess
+import sys
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -48,6 +49,26 @@ class ExtensionTests(unittest.TestCase):
         error = ModelRouter(FakeModel(RuntimeError("offline")), FakeModel()).route(Event("e", 1, "doc"))
         self.assertEqual((error.decision, error.metrics.calls), ("HOLD", 1))
 
+    def test_router_invalid_after_escalation_and_bad_valid_type_holds(self):
+        invalid = ModelResult("ACTION", "invalid", ("x",), False)
+        for final in (invalid, ModelResult("ACTION", "conflict", ("x",), True),
+                      ModelResult("ACTION", "output_validation_failed", ("x",), True)):
+            result = ModelRouter(FakeModel(invalid), FakeModel(final)).route(Event("e", 1, "doc"))
+            self.assertEqual((result.decision, result.metrics.calls), ("HOLD", 2))
+        malformed = ModelRouter(FakeModel({"decision":"ACTION", "reason":"ok", "evidence":["x"], "valid":"false"}),
+                                FakeModel(invalid)).route(Event("e", 1, "doc"))
+        self.assertEqual((malformed.decision, malformed.metrics.calls), ("HOLD", 2))
+
+    def test_router_mapping_and_scheduler_payload_evidence(self):
+        self.assertEqual(ModelRouter(FakeModel(ModelResult("ACTION", "ok", ("D1",))), FakeModel())
+                         .route({"source": "D1"}).decision, "ACTION")
+        router = ModelRouter(FakeModel(ModelResult("ACTION", "ok", ("D1",))), FakeModel())
+        scheduler = Scheduler(self.path, lambda: [{"event_id":"e", "version":1, "source":"D1"}],
+                              lambda payload: self.assertEqual(router.route(payload).decision, "ACTION"))
+        self.assertEqual(scheduler.run_once().processed, 1)
+        blank = ModelRouter(FakeModel(), FakeModel()).route({"evidence": [" ", ""]})
+        self.assertEqual((blank.decision, blank.metrics.calls), ("HOLD", 0))
+
     def test_scheduler_start_stop_no_change_and_restart(self):
         seen = []
         stop = threading.Event()
@@ -68,6 +89,53 @@ class ExtensionTests(unittest.TestCase):
         restarted = Scheduler(self.path, collector, processor, owner="restart")
         self.assertEqual(restarted.run_once().processed, 1)
         self.assertEqual(processor.call_count, 2)
+
+    def test_retry_exhaustion_terminates_preserves_state_and_processes_other_job(self):
+        code = r'''import sqlite3,sys
+from scheduler import Scheduler
+p=sys.argv[1]; items=[{"event_id":"a-fail","version":1},{"event_id":"b-ok","version":1}]
+def process(item):
+ if item["event_id"]=="a-fail": raise RuntimeError("boom")
+s=Scheduler(p,lambda:items,process,max_retries=0)
+print(s.run_once(),flush=True); print(s.run_once(),flush=True)
+with sqlite3.connect(p) as c: print(c.execute("select event_id,state,attempts from scheduler_jobs order by event_id").fetchall(),flush=True)
+'''
+        proc = subprocess.run([sys.executable, "-c", code, str(self.path)], capture_output=True,
+                              text=True, timeout=3)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with closing(sqlite3.connect(self.path)) as db:
+            rows = {eid:(state,attempts) for eid,state,attempts in
+                    db.execute("SELECT event_id,state,attempts FROM scheduler_jobs")}
+        self.assertEqual(rows["a-fail"], ("failed", 1))
+        self.assertEqual(rows["b-ok"][0], "done")
+
+    def test_old_worker_cannot_overwrite_reclaimed_lease(self):
+        clock=[100.0]; started=threading.Event(); release=threading.Event()
+        def stale(_):
+            started.set(); release.wait(2); raise RuntimeError("late failure")
+        first=Scheduler(self.path,lambda:[{"event_id":"e","version":1}],stale,
+                        owner="same",lease_seconds=5,clock=lambda:clock[0])
+        thread=threading.Thread(target=first.run_once); thread.start()
+        self.assertTrue(started.wait(1)); clock[0]=106
+        second=Scheduler(self.path,lambda:[],lambda _:None,owner="same",lease_seconds=5,clock=lambda:clock[0])
+        self.assertEqual(second.run_once().processed,1)
+        release.set(); thread.join(2)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT state,lease_owner FROM scheduler_jobs").fetchone(),("done",None))
+
+    def test_expired_worker_success_is_not_committed_without_reclaim(self):
+        clock=[100.0]; started=threading.Event(); release=threading.Event(); stats=[]
+        def slow(_):
+            started.set(); release.wait(2)
+        worker=Scheduler(self.path,lambda:[{"event_id":"e","version":1}],slow,
+                         lease_seconds=5,clock=lambda:clock[0])
+        thread=threading.Thread(target=lambda:stats.append(worker.run_once())); thread.start()
+        self.assertTrue(started.wait(1)); clock[0]=106; release.set(); thread.join(2)
+        self.assertEqual(stats[0].processed,0)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT state FROM scheduler_jobs").fetchone()[0],"running")
+        replacement=Scheduler(self.path,lambda:[],lambda _:None,lease_seconds=5,clock=lambda:clock[0])
+        self.assertEqual(replacement.run_once().processed,1)
 
     def test_scheduler_concurrent_claim_prevents_duplicate_processing(self):
         entered, release = threading.Event(), threading.Event()
@@ -115,6 +183,34 @@ class ExtensionTests(unittest.TestCase):
         approval.status.return_value = "APPROVED"
         policy.register("u1", "approved", 1, "ACTION", urgent=False, expires_at=100)
         self.assertEqual(policy.briefing(20), [])
+
+    def test_notification_rechecks_latest_approval_and_expiry_before_outbox(self):
+        policy=NotificationPolicy(self.path); self.addCleanup(policy.close)
+        policy.register("u","e",1,"ACTION",urgent=False,expires_at=100)
+        class RejectingCorrection:
+            calls=0
+            def status(inner, owner, event_id, version):
+                inner.calls+=1
+                if inner.calls==1:
+                    policy.register("u","e",2,"ACTION",urgent=False,expires_at=100)
+                    return "PENDING_APPROVAL"
+                return "REJECTED"
+        policy.approval_reader=RejectingCorrection()
+        self.assertEqual(policy.briefing(20),[])
+        self.assertEqual(policy.db.execute("SELECT count(*) FROM notification_outbox").fetchone()[0],0)
+        policy.approval_reader=None
+        self.assertEqual(policy.briefing(100),[])
+        policy.register("u","expiring",1,"ACTION",urgent=False,expires_at=100)
+        class ExpiringApproval:
+            changed=False
+            def status(inner, owner, event_id, version):
+                if event_id == "expiring" and not inner.changed:
+                    inner.changed=True
+                    policy.db.execute("UPDATE notification_events SET expires_at=10 WHERE owner=? AND event_id=?",
+                                      (owner,event_id))
+                return "PENDING_APPROVAL" if event_id == "expiring" else "REJECTED"
+        policy.approval_reader=ExpiringApproval()
+        self.assertEqual(policy.briefing(20),[])
 
     def test_ledger_is_read_only_scoped_and_allowlisted(self):
         lab = Lab(self.path, "u1")

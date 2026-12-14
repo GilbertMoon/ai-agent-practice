@@ -68,6 +68,15 @@ class NotificationPolicy:
             for row in self._latest_eligible(now):
                 if bool(row["urgent"]) != urgent or self._approval(row) != "PENDING_APPROVAL":
                     continue
+                # Re-read eligibility immediately before recording delivery: a
+                # correction or approval decision may have landed since the batch read.
+                latest = self.db.execute("""SELECT * FROM notification_events
+                    WHERE owner=? AND event_id=? ORDER BY version DESC LIMIT 1""",
+                    (row["owner"], row["event_id"])).fetchone()
+                if (latest is None or latest["version"] != row["version"] or
+                    latest["decision"] != "ACTION" or latest["expires_at"] <= now or
+                    bool(latest["urgent"]) != urgent or self._approval(latest) != "PENDING_APPROVAL"):
+                    continue
                 cur = self.db.execute("INSERT OR IGNORE INTO notification_outbox VALUES(?,?,?,?,?)",
                                       (row["owner"],row["event_id"],row["version"],kind,now))
                 if cur.rowcount:
