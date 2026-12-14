@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1002" viewBox="0 0 1200 1002" font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif"><title>한 사람의 업무를 돕는 에이전트</title><defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#94a4ba"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="44" y="49" text-anchor="start" font-size="19" font-weight="700" fill="#3264e2">PROJECT 03   /   01</text>
+<text x="1156" y="51" text-anchor="end" font-size="29" font-weight="700" fill="#172539">한 사람의 업무를 돕는 에이전트</text>
+<circle cx="61" cy="100" r="17" fill="#19283d"/>
+<text x="61" y="107" text-anchor="middle" font-size="19" font-weight="700" fill="white">1</text>
+<text x="89" y="107" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">입력</text>
+<rect x="44.0" y="126" width="354.6666666666667" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="221.33333333333334" y="161" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">신규 공지</text>
+<text x="221.33333333333334" y="192" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">마감일 변경</text>
+<rect x="422.66666666666663" y="126" width="354.6666666666667" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="600.0" y="161" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">사용자 목표</text>
+<text x="600.0" y="192" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">관심 분야와 일정</text>
+<rect x="801.3333333333334" y="126" width="354.6666666666667" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="978.6666666666667" y="161" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">이전 기록</text>
+<text x="978.6666666666667" y="192" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">이미 처리한 일</text>
+<circle cx="61" cy="248" r="17" fill="#19283d"/>
+<text x="61" y="255" text-anchor="middle" font-size="19" font-weight="700" fill="white">2</text>
+<text x="89" y="255" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">상태</text>
+<path d="M221.33333333333334 212 V241 H600.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M600.0 212 V241 H600.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M978.6666666666667 212 V241 H600.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="274" width="1112.0" height="86" rx="16" fill="#edf4ff" stroke="#3264e2" stroke-width="2.2" />
+<text x="600.0" y="309" text-anchor="middle" font-size="24" font-weight="700" fill="#3264e2">LangGraph  ·  변경 판단</text>
+<text x="600.0" y="340" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">같은 버전과 해결된 사건은 여기서 종료</text>
+<circle cx="61" cy="396" r="17" fill="#19283d"/>
+<text x="61" y="403" text-anchor="middle" font-size="19" font-weight="700" fill="white">3</text>
+<text x="89" y="403" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">근거</text>
+<path d="M600.0 360 V389 H600.0 V419" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="422" width="1112.0" height="86" rx="16" fill="#edf4ff" stroke="#3264e2" stroke-width="2.2" />
+<text x="600.0" y="457" text-anchor="middle" font-size="24" font-weight="700" fill="#3264e2">LangChain  ·  Advanced RAG</text>
+<text x="600.0" y="488" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">원문과 이전 버전을 검색하고 문서 ID와 페이지를 남긴다</text>
+<circle cx="61" cy="544" r="17" fill="#19283d"/>
+<text x="61" y="551" text-anchor="middle" font-size="19" font-weight="700" fill="white">4</text>
+<text x="89" y="551" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">작업</text>
+<path d="M600.0 508 V537 H600.0 V567" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="570" width="1112.0" height="86" rx="16" fill="#fff5ee" stroke="#d85317" stroke-width="2.2" />
+<text x="600.0" y="605" text-anchor="middle" font-size="24" font-weight="700" fill="#d85317">Deep Agents  ·  계획과 실행</text>
+<text x="600.0" y="636" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">변경점을 비교하고 개인별 일정표와 회신 초안을 만든다</text>
+<circle cx="61" cy="692" r="17" fill="#19283d"/>
+<text x="61" y="699" text-anchor="middle" font-size="19" font-weight="700" fill="white">5</text>
+<text x="89" y="699" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">통제</text>
+<path d="M600.0 656 V685 H600.0 V715" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="718" width="1112.0" height="86" rx="16" fill="#fff" stroke="#8394af" stroke-width="2.2" stroke-dasharray="9 6"/>
+<text x="600.0" y="753" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">서버 검증과 사용자 승인</text>
+<text x="600.0" y="784" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">근거 부족은 보류하고 외부 전송 전에 승인을 받는다</text>
+<circle cx="61" cy="840" r="17" fill="#19283d"/>
+<text x="61" y="847" text-anchor="middle" font-size="19" font-weight="700" fill="white">6</text>
+<text x="89" y="847" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">평가</text>
+<path d="M600.0 804 V833 H600.0 V863" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="866" width="1112.0" height="86" rx="16" fill="#effaf4" stroke="#16804b" stroke-width="2.2" />
+<text x="600.0" y="901" text-anchor="middle" font-size="24" font-weight="700" fill="#16804b">LangSmith  ·  실행 전 과정 추적</text>
+<text x="600.0" y="932" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">검색 결과, 분기, 도구 호출과 최종 결과를 같은 사례로 비교</text>
+</svg>
