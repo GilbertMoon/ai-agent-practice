@@ -23,6 +23,7 @@ class ModelResult:
     valid: bool = True
     tokens: int = 0
     cost: float = 0.0
+    reason_code: Any = None
 
 
 @dataclass
@@ -40,6 +41,7 @@ class RouteResult:
     reason: str
     evidence: tuple[str, ...]
     metrics: ModelMetrics
+    reason_code: Any = None
 
 
 class ModelRouter:
@@ -69,7 +71,7 @@ class ModelRouter:
             raise TypeError("invalid model status")
         return ModelResult(decision.strip().upper(), reason.strip().casefold(),
                            cls._ids(raw.get("evidence")), raw.get("valid", True) is True,
-                           int(raw.get("tokens", 0)), float(raw.get("cost", 0.0)))
+                           int(raw.get("tokens", 0)), float(raw.get("cost", 0.0)), raw.get("reason_code"))
 
     @classmethod
     def _has_evidence(cls, event: Any) -> bool:
@@ -112,5 +114,5 @@ class ModelRouter:
         decision = result.decision if result.decision in {"ACTION", "SILENT", "HOLD"} and not unresolved else "HOLD"
         if decision == "ACTION" and not result.evidence:
             decision = "HOLD"
-        return RouteResult(decision, result.reason, result.evidence, metrics)
+        return RouteResult(decision, result.reason, result.evidence, metrics, result.reason_code)
 

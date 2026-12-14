@@ -19,6 +19,8 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+서버 통합 시 `RunContextEvidenceStore(ctx)`와 `run_scoped_retrieval`을 사용한다. `owner`와 `run_id`, `ctx`는 인증 및 서버 실행 경로에서 제공해야 하며 클라이언트가 선택할 수 없도록 해야 한다. 검색 결과는 범위와 본문을 확인해 복사한다. `route_and_finalize`는 호출자가 이미 신뢰성을 확보한 근거를 넘기는 저수준 함수다. `reason_code`가 생략된 기존 예제는 호환 기본값을 사용하며, 명시한 코드가 잘못되었거나 판단과 맞지 않으면 HOLD다. 서버가 판단을 변경하면 서버의 최종 코드와 overrides를 사용한다. 실제 운영 검색기 연결은 별도 통합 검증 대상이다.
+
 모델 라우팅 모의 실행: `python model_adapter.py --demo`. 일반·충돌·근거 부족·상위 모델 실패 네 사례를 출력한다. 출력의 fixture 모델과 미측정 토큰은 실제 호출 결과가 아니다. 서비스에서는 backend를 Python 경로에 추가한 뒤 `build_service_model_router(enabled=True, role=..., advanced_role=...)`를 사용한다. 기본값은 비활성화이며 결과는 서버의 `finalize` 및 승인 정책을 통과해야 하는 제안이다. 모델별 사용량이 없거나 단가가 없으면 비용은 `None`(N/A)이다. 실제 API 호출은 이 데모에서 수행하지 않는다.
 
 `service_adapters.py`의 `CollectorRunner.fixture(user, snapshot)`은 Phase 1의 `build_collector`와 `collect_once`를 사용한다. 수집과 이벤트 전달은 Phase 1 Collector가 담당하며, 이 래퍼는 반복 주기만 관리한다. 실제 호출에는 Phase 1 backend와 PostgreSQL 설정이 필요하다. `ApprovalValidity.check`는 Phase 1 `approvals.validity`를 호출하며 `group_briefings`는 사용자별 미리보기 텍스트만 만든다. 발송과 업무 실행 기능은 제공하지 않는다. 세 경계의 대역 테스트는 `python -m unittest -v test_service_adapters`로 실행한다.
