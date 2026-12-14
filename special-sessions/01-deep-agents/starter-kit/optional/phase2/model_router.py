@@ -50,36 +50,31 @@ class ModelRouter:
         self.max_escalations = max_escalations
 
     @staticmethod
-    def _result(raw: Any) -> ModelResult:
+    def _ids(value):
+        if isinstance(value, str):
+            value = (value,)
+        if not isinstance(value, (tuple, list, set)):
+            return ()
+        return tuple(x.strip() for x in value if isinstance(x, str) and x.strip())
+
+    @classmethod
+    def _result(cls, raw: Any) -> ModelResult:
         if isinstance(raw, ModelResult):
-            if type(raw.valid) is not bool:
-                return ModelResult(raw.decision, raw.reason, raw.evidence, False, raw.tokens, raw.cost)
-            return raw
+            raw = vars(raw)
         if not isinstance(raw, Mapping):
             raise TypeError("model must return ModelResult or a mapping")
-        evidence = raw.get("evidence", ())
-        if isinstance(evidence, str):
-            evidence = (evidence,)
-        return ModelResult(decision=str(raw.get("decision", "HOLD")).upper(),
-                           reason=str(raw.get("reason", "")), evidence=tuple(evidence),
-                           valid=(raw.get("valid", True) if type(raw.get("valid", True)) is bool else False),
-                           tokens=int(raw.get("tokens", 0)),
-                           cost=float(raw.get("cost", 0.0)))
+        decision = raw.get("decision", "HOLD")
+        reason = raw.get("reason", "")
+        if not isinstance(decision, str) or not isinstance(reason, str):
+            raise TypeError("invalid model status")
+        return ModelResult(decision.strip().upper(), reason.strip().casefold(),
+                           cls._ids(raw.get("evidence")), raw.get("valid", True) is True,
+                           int(raw.get("tokens", 0)), float(raw.get("cost", 0.0)))
 
-    @staticmethod
-    def _has_evidence(event: Any) -> bool:
-        if isinstance(event, Mapping):
-            values = (event.get("source"), event.get("evidence"))
-        else:
-            values = (getattr(event, "source", None), getattr(event, "evidence", None))
-        for value in values:
-            if isinstance(value, str) and value.strip():
-                return True
-            if isinstance(value, (list, tuple, set)) and any(str(item).strip() for item in value):
-                return True
-            if value is not None and not isinstance(value, (str, list, tuple, set)) and bool(value):
-                return True
-        return False
+    @classmethod
+    def _has_evidence(cls, event: Any) -> bool:
+        return any(cls._ids(event.get(key) if isinstance(event, Mapping)
+                            else getattr(event, key, None)) for key in ("source", "evidence"))
 
     def route(self, event: Any) -> RouteResult:
         metrics = ModelMetrics()
@@ -118,3 +113,4 @@ class ModelRouter:
         if decision == "ACTION" and not result.evidence:
             decision = "HOLD"
         return RouteResult(decision, result.reason, result.evidence, metrics)
+
