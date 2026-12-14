@@ -75,19 +75,52 @@ class Scheduler:
             c.commit()
         return len(batch)
 
+    def _renew(self, event_id, version, token):
+        with closing(self._connect()) as c:
+            c.execute("BEGIN IMMEDIATE")
+            now = self.clock()
+            result = c.execute("""UPDATE scheduler_jobs SET lease_until=?
+                WHERE event_id=? AND version=? AND state='running'
+                AND lease_owner=? AND lease_until>?""",
+                (now + self.lease_seconds, event_id, version, token, now))
+            c.commit()
+            return result.rowcount == 1
+
+    def _process(self, row, token, payload):
+        stop = threading.Event()
+
+        def heartbeat():
+            while not stop.wait(self.lease_seconds / 3):
+                try:
+                    if not self._renew(row["event_id"], row["version"], token):
+                        return
+                except sqlite3.Error:
+                    # Completion still requires a live token. Never revive a lost claim.
+                    return
+
+        thread = threading.Thread(target=heartbeat, daemon=True)
+        thread.start()
+        try:
+            self.processor(payload)
+        finally:
+            stop.set()
+            thread.join()
+
     def run_once(self) -> ScheduleStats:
         try:
             fetched = self._ingest()
         except Exception:
             return ScheduleStats(failed=1)
         processed = skipped = failed = 0
-        now = self.clock()
+        # Reclaim only work already expired when this tick started.
+        recovery_cutoff = self.clock()
         while True:
             with closing(self._connect()) as c:
                 c.execute("BEGIN IMMEDIATE")
+                now = self.clock()
                 row = c.execute("""SELECT * FROM scheduler_jobs
                     WHERE state='pending' OR (state='running' AND lease_until<=?)
-                    ORDER BY updated_at,event_id,version LIMIT 1""", (now,)).fetchone()
+                    ORDER BY updated_at,event_id,version LIMIT 1""", (min(now, recovery_cutoff),)).fetchone()
                 if row is None:
                     break
                 if row["attempts"] >= self.max_retries + 1:
@@ -107,11 +140,14 @@ class Scheduler:
                 c.commit()
                 payload = json.loads(row["payload"])
             try:
-                self.processor(payload)
+                self._process(row, claim_owner, payload)
             except Exception as exc:
                 with closing(self._connect()) as c:
+                    c.execute("BEGIN IMMEDIATE")
+                    finished = self.clock()
                     updated = c.execute("UPDATE scheduler_jobs SET state='pending',lease_owner=NULL,lease_until=NULL,error=?,updated_at=? WHERE event_id=? AND version=? AND lease_owner=? AND lease_until>?",
-                                        (type(exc).__name__, self.clock(), row["event_id"], row["version"], claim_owner, self.clock()))
+                                        (type(exc).__name__, finished, row["event_id"], row["version"], claim_owner, finished))
+                    c.commit()
                 if updated.rowcount:
                     failed += 1
                 else:
@@ -119,8 +155,11 @@ class Scheduler:
                 break  # retries occur on the next scheduler tick, never in a hot loop
             else:
                 with closing(self._connect()) as c:
+                    c.execute("BEGIN IMMEDIATE")
+                    finished = self.clock()
                     updated = c.execute("UPDATE scheduler_jobs SET state='done',lease_owner=NULL,lease_until=NULL,error=NULL,updated_at=? WHERE event_id=? AND version=? AND lease_owner=? AND lease_until>?",
-                                        (self.clock(), row["event_id"], row["version"], claim_owner, self.clock()))
+                                        (finished, row["event_id"], row["version"], claim_owner, finished))
+                    c.commit()
                 if updated.rowcount:
                     processed += 1
                 else:
@@ -162,3 +201,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
