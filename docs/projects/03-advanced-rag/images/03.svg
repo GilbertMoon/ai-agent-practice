@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="854" viewBox="0 0 1200 854" font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif"><title>LangChain  /  이번 학기 지원 마감일은?</title><defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#94a4ba"/></marker></defs><rect width="100%" height="100%" fill="white"/>
+<text x="44" y="49" text-anchor="start" font-size="19" font-weight="700" fill="#3264e2">PROJECT 03   /   03</text>
+<text x="1156" y="51" text-anchor="end" font-size="29" font-weight="700" fill="#172539">LangChain  /  이번 학기 지원 마감일은?</text>
+<circle cx="61" cy="100" r="17" fill="#19283d"/>
+<text x="61" y="107" text-anchor="middle" font-size="19" font-weight="700" fill="white">1</text>
+<text x="89" y="107" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">질문</text>
+<rect x="44.0" y="126" width="1112.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="600.0" y="161" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">질문 분석</text>
+<text x="600.0" y="192" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">대상 사업과 학기를 추출하고 최신 버전으로 범위를 제한</text>
+<circle cx="61" cy="248" r="17" fill="#19283d"/>
+<text x="61" y="255" text-anchor="middle" font-size="19" font-weight="700" fill="white">2</text>
+<text x="89" y="255" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">검색</text>
+<path d="M600.0 212 V241 H316.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M600.0 212 V241 H884.0 V271" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="274" width="544.0" height="86" rx="16" fill="#edf4ff" stroke="#3264e2" stroke-width="2.2" />
+<text x="316.0" y="309" text-anchor="middle" font-size="24" font-weight="700" fill="#3264e2">의미 검색</text>
+<text x="316.0" y="340" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">비슷한 표현 찾기</text>
+<rect x="612.0" y="274" width="544.0" height="86" rx="16" fill="#edf4ff" stroke="#3264e2" stroke-width="2.2" />
+<text x="884.0" y="309" text-anchor="middle" font-size="24" font-weight="700" fill="#3264e2">키워드 검색</text>
+<text x="884.0" y="340" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">정확한 사업명 찾기</text>
+<circle cx="61" cy="396" r="17" fill="#19283d"/>
+<text x="61" y="403" text-anchor="middle" font-size="19" font-weight="700" fill="white">3</text>
+<text x="89" y="403" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">통합</text>
+<path d="M316.0 360 V389 H600.0 V419" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M884.0 360 V389 H600.0 V419" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="422" width="1112.0" height="86" rx="16" fill="#fff" stroke="#b8c5d5" stroke-width="2.2" />
+<text x="600.0" y="457" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">순위 결합과 재정렬</text>
+<text x="600.0" y="488" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">중복을 제거하고 마감일이 포함된 근거를 우선 배치</text>
+<circle cx="61" cy="544" r="17" fill="#19283d"/>
+<text x="61" y="551" text-anchor="middle" font-size="19" font-weight="700" fill="white">4</text>
+<text x="89" y="551" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">생성</text>
+<path d="M600.0 508 V537 H600.0 V567" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="570" width="1112.0" height="86" rx="16" fill="#fff5ee" stroke="#d85317" stroke-width="2.2" />
+<text x="600.0" y="605" text-anchor="middle" font-size="24" font-weight="700" fill="#d85317">근거 기반 구조화 출력</text>
+<text x="600.0" y="636" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">답변 · 인용 ID · 원문 위치 · 판단 상태</text>
+<circle cx="61" cy="692" r="17" fill="#19283d"/>
+<text x="61" y="699" text-anchor="middle" font-size="19" font-weight="700" fill="white">5</text>
+<text x="89" y="699" text-anchor="start" font-size="21" font-weight="700" fill="#475b73">검증</text>
+<path d="M600.0 656 V685 H316.0 V715" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<path d="M600.0 656 V685 H884.0 V715" fill="none" stroke="#94a4ba" stroke-width="2.5" marker-end="url(#end)"/>
+<rect x="44.0" y="718" width="544.0" height="86" rx="16" fill="#effaf4" stroke="#16804b" stroke-width="2.2" />
+<text x="316.0" y="753" text-anchor="middle" font-size="24" font-weight="700" fill="#16804b">근거 일치</text>
+<text x="316.0" y="784" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">변경된 날짜와 출처 표시</text>
+<rect x="612.0" y="718" width="544.0" height="86" rx="16" fill="#fff" stroke="#8394af" stroke-width="2.2" stroke-dasharray="9 6"/>
+<text x="884.0" y="753" text-anchor="middle" font-size="24" font-weight="700" fill="#19283d">근거 부족 또는 충돌</text>
+<text x="884.0" y="784" text-anchor="middle" font-size="19" font-weight="400" fill="#42536b">답변을 보류하고 확인 요청</text>
+</svg>
