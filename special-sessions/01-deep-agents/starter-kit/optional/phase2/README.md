@@ -19,6 +19,21 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+### 즉시 알림과 정기 브리핑
+
+긴급 승인 요청은 즉시 기록하고 일반 우선순위 승인 요청은 예약 시각에 모은다. 판단과 전달 시점을 분리하면 업무 중단을 줄일 수 있다. 알림은 HITL 승인 요청을 알려 줄 뿐 승인하거나 업무를 실행하지 않는다. Mock Outbox는 외부 발송을 흉내 내는 SQLite 기록이다. 이벤트·버전·전달 유형을 키로 삼아 재시도 시 중복을 막는다. 가상 시계는 실제 대기 없이 예약과 만료를 실습한다.
+
+Python 3.12와 backend 의존성 설치 후 이 폴더에서 실행한다.
+
+```powershell
+python demo_notifications.py
+python demo_notifications.py --scenario N02
+python demo_notifications.py --list
+python demo_notifications.py --json
+```
+
+N01 긴급, N02 일반 우선순위 요청 3건 묶음, N03 빈 브리핑, N04 중복, N05 만료, N06 정정, N07 HOLD·SILENT, N08 사용자 격리, N09 서버 HOLD, N10 거절·장애 복구를 확인한다. 각 결과의 즉시 알림·브리핑·이벤트 건수와 승인 상태 유지 여부를 비교한다. HOLD는 판단 보류, SILENT는 알림이 불필요한 판단이다. 실제 서비스 연결에는 PostgreSQL 승인 상태와 Outbox의 트랜잭션 경계 및 발송 직전 재검증이 필요하다.
+
 브리핑 등록 시각은 `registered_at` 또는 주입된 `NotificationPolicy.clock`을 사용하고, 둘 다 없으면 시스템 현재 시각을 사용한다. 가상 시계 실습은 등록과 tick에 같은 시간 기준을 사용해야 한다. 과거 DB에서 등록 시각이 NULL인 행은 호환을 위해 예약 이전에 등록된 것으로 간주한다. 승인 확인 저장소와 SQLite Outbox는 별도 트랜잭션이므로 실제 발송 시 Phase 1에서 다시 검사해야 한다.
 
 `notification_adapter.py`는 서버 최종 ACTION과 승인 대기 유효성 확인을 기존 모의 알림함에 연결하는 오프라인 경계다. 교육용 브리핑은 서울 시각 09:00·13:00·18:00 정각에 사용자별로 묶고, 긴급 요청은 즉시 기록한다. 승인 확인은 읽기 전용이며 실제 승인이나 외부 발송을 하지 않는다. SQLite 알림함과 외부 승인 저장소 사이에는 단일 트랜잭션이 없으므로 실제 전달 시 Phase 1에서 다시 검증해야 한다. 실행 중 프로세스가 예약 시각을 놓친 경우 복구 정책 및 실제 Phase 1 DB 연결은 후속 작업이다. `python -m unittest -v test_notification_adapter`로 합성 대역 테스트를 실행한다.

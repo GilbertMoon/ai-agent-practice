@@ -24,6 +24,8 @@ class RetryTests(unittest.TestCase):
         self.action=SimpleNamespace(final_decision='ACTION',requires_approval=True)
 
     def test_newer_version_survives_temporary_failure(self):
+        from copy import deepcopy
+        before=deepcopy(vars(self.reader.validity))
         self.policy.clock=lambda:self.at-60
         self.service.register('u','e',1,self.action,urgent=False,expires_at=self.at+3600)
         self.lookup_fails=True
@@ -32,6 +34,7 @@ class RetryTests(unittest.TestCase):
         self.lookup_fails=False
         _,groups=self.service.tick(self.at)
         self.assertEqual([(n.event_id,n.version) for n in groups[0].items],[('e',2)])
+        self.assertEqual(vars(self.reader.validity),before)
 
     def test_late_tick_and_approval_reference(self):
         self.policy.clock=lambda:self.at-60
@@ -104,6 +107,8 @@ class RetryTests(unittest.TestCase):
         self.assertEqual([n.event_id for n in tomorrow[0].items],['tomorrow'])
 
     def test_failed_outbox_write_does_not_advance_clock(self):
+        from copy import deepcopy
+        before=deepcopy(vars(self.reader.validity))
         self.service.tick(self.at-60)
         self.service.register('u','e',1,self.action,urgent=False,expires_at=self.at+3600,registered_at=self.at-60)
         self.policy.db.execute("CREATE TRIGGER fail_outbox BEFORE INSERT ON notification_outbox BEGIN SELECT RAISE(FAIL,'forced'); END")
@@ -113,6 +118,7 @@ class RetryTests(unittest.TestCase):
         _, groups=self.service.tick(self.at)
         self.assertEqual(len(groups),1)
         self.assertEqual(self.service.tick(self.at),([],[]))
+        self.assertEqual(vars(self.reader.validity),before)
 
     def test_reference_scope_and_reopen(self):
         for key,bad in [('user_id','other'),('event_id','other'),('event_version',2)]:
