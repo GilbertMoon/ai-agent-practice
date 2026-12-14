@@ -85,4 +85,6 @@ def main(argv=None):
     return 0 if all(row['matches'] for row in results) else 1
 
 
-if __name__=='__main__': sys.exit(main())
+if __name__=='__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.exit(main())
