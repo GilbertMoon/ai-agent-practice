@@ -19,6 +19,8 @@ python scheduler.py --db phase2-scheduler.sqlite3 --interval 30 --iterations 0
 
 ## 선택형 서비스 확장 모듈
 
+`service_adapters.py`의 `CollectorRunner.fixture(user, snapshot)`은 Phase 1의 `build_collector`와 `collect_once`를 사용한다. 수집과 이벤트 전달은 Phase 1 Collector가 담당하며, 이 래퍼는 반복 주기만 관리한다. 실제 호출에는 Phase 1 backend와 PostgreSQL 설정이 필요하다. `ApprovalValidity.check`는 Phase 1 `approvals.validity`를 호출하며 `group_briefings`는 사용자별 미리보기 텍스트만 만든다. 발송과 업무 실행 기능은 제공하지 않는다. 세 경계의 대역 테스트는 `python -m unittest -v test_service_adapters`로 실행한다.
+
 `scheduler.py`, `model_router.py`, `notification_policy.py`, `ledger_query.py`는 표준 라이브러리만 사용하며 저장소 루트의 `starter-kit/backend/app`을 직접 수정하지 않는다.
 
 - 스케줄러 CLI는 안전한 빈 수집기/처리기로 실행한다. 서비스에서는 `Scheduler(db_path, collector, processor)`에 수집기와 `runs.submit_event`를 감싼 처리기를 주입한다. `--iterations 0`은 계속 실행하며 Ctrl+C로 정상 종료한다. SQLite 작업 원장은 재시작 후 완료 건을 건너뛰고, 만료 lease는 다시 처리한다. 처리 함수는 event_id/version 키에 대해 멱등이어야 한다(처리 후 완료 표시 전 프로세스가 종료되는 경우의 재실행 방지).
