@@ -50,9 +50,11 @@ def test_database():
     if not get_settings().database_url:
         pytest.exit("SS01_DATABASE_URL이 없습니다. .\\scripts\\setup.ps1 과 .\\scripts\\init-db.ps1 을 먼저 실행하세요.", returncode=2)
     import psycopg
-    from app.cli.prepare_db import prepare
+    from app.cli.prepare_db import SETUP_FAIL, DatabaseSetupError, prepare
     try:
         prepare(fixture_corpus=True)
+    except DatabaseSetupError as exc:          # 서버 꺼짐·접속 거부·생성 권한 없음 — 학생 코드 FAIL로 보이지 않게 멈춘다
+        pytest.exit("시험 DB를 준비할 수 없습니다. " + SETUP_FAIL[exc.kind].format(db=exc.database), returncode=2)
     except psycopg.OperationalError as exc:
         pytest.exit(f"시험 DB에 연결할 수 없습니다({type(exc).__name__}). DB가 실행 중인지 확인하세요"
                     "(옵션 B: .\\scripts\\start-db-docker.ps1).", returncode=2)

@@ -45,6 +45,8 @@ class _AdminConn:
         if text.startswith("CREATE DATABASE"):
             if not self.server.get("createdb", True):
                 raise psycopg.errors.InsufficientPrivilege("permission denied to create database")
+            if self.server.get("race"):                  # 조회와 생성 사이에 다른 창이 먼저 만들었다
+                raise psycopg.errors.DuplicateDatabase('database "ss01_student" already exists')
             self.server["dbs"].add(text.split('"')[1])
             self.server["created"] += 1
             return _Cursor(None)
@@ -52,8 +54,8 @@ class _AdminConn:
 
 
 def _fake_server(monkeypatch, *, dbs=(), up=True, password_ok=True, createdb=True, can_connect_existing=True,
-                 missing_msg=GARBLED):
-    server = {"dbs": set(dbs), "created": 0, "createdb": createdb}
+                 missing_msg=GARBLED, postgres_db_ok=True, race=False):
+    server = {"dbs": set(dbs), "created": 0, "createdb": createdb, "race": race, "admin": []}
 
     def connect(conninfo, autocommit=False, connect_timeout=None):
         info = conninfo_to_dict(conninfo)
@@ -63,7 +65,10 @@ def _fake_server(monkeypatch, *, dbs=(), up=True, password_ok=True, createdb=Tru
         if not password_ok:
             raise psycopg.OperationalError(GARBLED.replace("ss01_student", ""))   # 인증 실패 문구도 깨진다
         name = info["dbname"]
+        if name == "postgres" and not postgres_db_ok:
+            raise psycopg.OperationalError(GARBLED.replace("ss01_student", "postgres"))   # pg_hba가 postgres DB를 막은 경우
         if name in ("postgres", "template1"):
+            server["admin"].append(name)
             return _AdminConn(server)
         if name not in server["dbs"] or not can_connect_existing:
             raise psycopg.OperationalError(missing_msg)
@@ -114,6 +119,18 @@ def test_server_down_is_reported_as_unreachable(monkeypatch):
     assert e.value.kind == "server_unreachable"
 
 
+def test_falls_back_to_template1_when_postgres_db_is_refused(monkeypatch):
+    server = _fake_server(monkeypatch, postgres_db_ok=False)
+    assert ensure_database(URL) is True
+    assert server["admin"] == ["template1"] and server["created"] == 1
+
+
+def test_concurrent_creation_counts_as_existing(monkeypatch):
+    server = _fake_server(monkeypatch, race=True)
+    assert ensure_database(URL) is False
+    assert server["created"] == 0
+
+
 def test_no_createdb_privilege_gives_recovery_hint(monkeypatch, capsys):
     _fake_server(monkeypatch, createdb=False)
     with pytest.raises(DatabaseSetupError) as e:
@@ -130,8 +147,11 @@ def test_real_server_creates_missing_db_once_and_keeps_data():
     probe = conninfo_to_dict(base)["dbname"] + "_initdb_probe"
     url = make_conninfo(base, dbname=probe)
     admin = make_conninfo(base, dbname="postgres")
-    with psycopg.connect(admin, autocommit=True) as c:
-        c.execute(psycopg.sql.SQL("DROP DATABASE IF EXISTS {}").format(psycopg.sql.Identifier(probe)))
+    try:
+        with psycopg.connect(admin, autocommit=True, connect_timeout=5) as c:
+            c.execute(psycopg.sql.SQL("DROP DATABASE IF EXISTS {}").format(psycopg.sql.Identifier(probe)))
+    except psycopg.Error:
+        pytest.skip("관리용 postgres DB에 접속할 수 없어 실제 생성 시험을 건너뜀(가짜 접속 시험은 위에서 확인)")
     try:
         try:
             created = ensure_database(url)
@@ -149,3 +169,19 @@ def test_real_server_creates_missing_db_once_and_keeps_data():
     finally:
         with psycopg.connect(admin, autocommit=True) as c:
             c.execute(psycopg.sql.SQL("DROP DATABASE IF EXISTS {}").format(psycopg.sql.Identifier(probe)))
+
+
+def test_check_step_stops_with_db_message_when_server_is_down(tmp_path):
+    """DB 서버가 꺼져 있으면 자동 검사는 학생 코드 FAIL이 아니라 DB 안내와 종료 코드 2로 멈춘다."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    backend = Path(__file__).resolve().parents[1]
+    env = dict(os.environ, SS01_DATABASE_URL="postgresql://nobody:x@127.0.0.1:1/ss01_down", PYTHONIOENCODING="utf-8")
+    env.pop("SS01_DATABASE_SUFFIX", None)
+    r = subprocess.run([sys.executable, "-m", "pytest", "-m", "step1", "-q", "-p", "no:cacheprovider"],
+                       cwd=backend, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert r.returncode == 2, r.stdout[-800:]
+    assert "시험 DB를 준비할 수 없습니다" in r.stdout + r.stderr
+    assert "FAIL  TODO" not in r.stdout
