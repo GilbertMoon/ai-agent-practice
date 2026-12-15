@@ -434,7 +434,7 @@ def stage02_05():
 def stage03_01():
     f = Fig("ss01_stage03_01_event_decision_flow", "3", "01", "이벤트가 도착하면 누가 판단하는가",
             "서버 규칙으로 끝낼 수 있는 경우는 LLM 없이 끝내고, 나머지만 Deep Agent가 판단한 뒤 서버가 확정한다.",
-            "replay-event.ps1 결과 표의 path 열(deterministic / agent / existing)을 확인한다.")
+            "replay-event.ps1 표: 결과 열 EXISTING_*는 멱등, 사유 코드 DUPLICATE_EVENT 등은 사전 판단.")
     c = f.color
     xs, cw = [85, 541, 997, 1453], 382
     row1 = [("이벤트 도착", ["POST /api/events", "replay-event.ps1"], False, None),
