@@ -110,13 +110,23 @@ def build_tools(ctx: RunContext, execute_review_request) -> dict:
         state = db.fetch_one("SELECT last_version, last_decision, updated_at FROM user_event_state "
                              "WHERE user_id=%s AND event_id=%s", (ctx.user_id, ctx.event_id))
         history = db.fetch_all("""SELECT event_version, decision, reason_code, decision_json->>'reason_summary' AS reason_summary,
-                                         status, finished_at FROM runs
+                                         status, closed_reason, finished_at FROM runs
                                   WHERE user_id=%s AND event_id=%s AND run_id <> %s AND path <> 'baseline'
                                   ORDER BY event_version""", (ctx.user_id, ctx.event_id, ctx.run_id))
-        approvals = db.fetch_all("SELECT event_version, status FROM approvals WHERE user_id=%s AND event_id=%s "
-                                 "ORDER BY event_version", (ctx.user_id, ctx.event_id))
-        return _json({"state": state, "history": history, "approvals": approvals,
-                      "first_time": state is None and not history})
+        approvals = db.fetch_all("""SELECT a.event_version, a.status, a.closed_reason,
+                                           EXISTS (SELECT 1 FROM outbox o WHERE o.approval_id = a.approval_id) AS sent
+                                    FROM approvals a WHERE a.user_id=%s AND a.event_id=%s
+                                    ORDER BY a.event_version""", (ctx.user_id, ctx.event_id))
+        out = {"state": state, "history": history, "approvals": approvals,
+               "first_time": state is None and not history}
+        # 만료로 닫힌 검토 요청은 발송되지 않았다. 그 버전의 이전 ACTION은 이행되지 않았으므로
+        # '이미 다룸(ALREADY_COVERED)'의 근거로 읽히지 않게 사실을 명시한다(-Renew 재분석).
+        unsent = sorted({a["event_version"] for a in approvals if a["status"] == "EXPIRED" and not a["sent"]})
+        if unsent:
+            out["expired_unsent_versions"] = unsent
+            out["note"] = (f"버전 {unsent}의 검토 요청은 담당자 결정 없이 만료되어 발송되지 않았다. 그 버전의 이전 ACTION 판단은 "
+                           "아직 이행되지 않았으므로 '이미 다룸(ALREADY_COVERED)'의 근거가 아니다. 이전 판단과 상관없이 지금 사건을 다시 판단한다.")
+        return _json(out)
 
     @tool(args_schema=AssessmentInput)
     def get_existing_assessment(issue_key: str | None = None) -> str:
