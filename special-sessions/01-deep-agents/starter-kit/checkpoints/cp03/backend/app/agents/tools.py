@@ -109,7 +109,10 @@ def build_tools(ctx: RunContext, execute_review_request) -> dict:
                "first_time": state is None and not history}
         # 만료로 닫힌 검토 요청은 발송되지 않았다. 그 버전의 이전 ACTION은 이행되지 않았으므로
         # '이미 다룸(ALREADY_COVERED)'의 근거로 읽히지 않게 사실을 명시한다(-Renew 재분석).
-        unsent = sorted({a["event_version"] for a in approvals if a["status"] == "EXPIRED" and not a["sent"]})
+        # 만료 후 같은 버전을 다시 요청해 실제로 발송했다면 그 버전은 '미발송'이 아니다.
+        sent_versions = {a["event_version"] for a in approvals if a["sent"]}
+        unsent = sorted({a["event_version"] for a in approvals
+                         if a["status"] == "EXPIRED" and not a["sent"] and a["event_version"] not in sent_versions})
         if unsent:
             out["expired_unsent_versions"] = unsent
             out["note"] = (f"버전 {unsent}의 검토 요청은 담당자 결정 없이 만료되어 발송되지 않았다. 그 버전의 이전 ACTION 판단은 "

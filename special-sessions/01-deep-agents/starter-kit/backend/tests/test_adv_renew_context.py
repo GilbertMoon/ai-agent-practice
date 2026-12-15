@@ -53,3 +53,21 @@ def test_no_note_when_request_was_sent(fixture_agent):
     prev = _previous_state(r["run_id"])
     assert "note" not in prev and "expired_unsent_versions" not in prev
     assert any(x["event_version"] == 1 and x["sent"] is True for x in prev["approvals"])
+
+
+def test_no_note_when_expired_version_was_renewed_and_sent(fixture_agent):
+    """v1 만료 → -Renew로 다시 요청 → 승인·발송. 그 뒤 v2(E08)를 볼 때 v1을 '미발송'이라 하지 않는다."""
+    a = _pending(fixture_agent)
+    db.execute("UPDATE approvals SET expires_at = now() - interval '1 second' WHERE approval_id=%s", (a["approval_id"],))
+    runs.expire_due_approvals()
+    renewed = runs.submit_event(U, event("E01_scaffold_fall_v1.json"), run_async=False, renew_expired=True)
+    b = db.fetch_one("SELECT * FROM approvals WHERE run_id=%s", (renewed["run_id"],))
+    assert b and b["status"] == "PENDING_APPROVAL"
+    runs.decide_and_resume(str(b["approval_id"]), U, True, run_async=False)
+    assert db.fetch_one("SELECT count(*) AS n FROM outbox WHERE run_id=%s", (renewed["run_id"],))["n"] == 1
+    r = runs.submit_event(U, event("E08_scaffold_fall_v2_material_correction.json"), run_async=False)
+    prev = _previous_state(r["run_id"])
+    assert "note" not in prev and "expired_unsent_versions" not in prev
+    v1 = [x for x in prev["approvals"] if x["event_version"] == 1]
+    assert any(x["status"] == "EXPIRED" and x["sent"] is False for x in v1)
+    assert any(x["sent"] is True for x in v1)
