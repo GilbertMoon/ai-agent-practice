@@ -532,6 +532,9 @@ starter-kit/
 | `INIT-DB: FAIL`, `vector` 확장 오류 | 옵션 A: pgvector 미설치. 옵션 B로 바꾸거나 확장을 설치한다. |
 | `INIT-DB: FAIL — pgvector 0.x은 너무 낮습니다` | 옵션 A: pgvector를 0.8 이상으로 올리고 DB에서 `ALTER EXTENSION vector UPDATE;`. 어렵다면 옵션 B. |
 | `INIT-DB: FAIL`, 접속 오류 | 옵션 B: `.\scripts\start-db-docker.ps1`을 다시 실행한다. 옵션 A: `.env`의 주소·계정·포트를 확인한다. |
+| `INIT-DB: FAIL — DB 서버에 닿지 않습니다` | 옵션 A: Windows 서비스 `postgresql-x64-버전`을 시작한다(`Get-Service postgresql*`로 확인). 옵션 B: `.\scripts\start-db-docker.ps1`. `.env`의 호스트·포트도 확인한다. |
+| `INIT-DB: FAIL — DB 서버는 켜져 있지만 접속이 거부됐습니다` | `.env`의 `SS01_DATABASE_URL` 사용자·비밀번호가 PostgreSQL 설치 때 정한 값과 같은지 확인한다. 비밀번호에 `@` `:` `/` `#`가 있으면 URL 인코딩이 필요하다. |
+| `INIT-DB: FAIL — … DB를 만들 권한(CREATEDB)이 없습니다` | 관리자 계정으로 psql에서 안내된 `CREATE DATABASE` 문을 실행하거나, 계정에 `CREATEDB` 권한을 받은 뒤 다시 실행한다. DB가 없기만 하면 `init-db.ps1`이 서버 언어(한국어·영어)와 상관없이 직접 만든다. |
 | 옵션 B에서 `.env`를 지우고 `setup.ps1`을 다시 실행한 뒤 접속 오류(비밀번호 인증 실패) | DB 비밀번호는 Docker 볼륨을 처음 만들 때 정해진다. 새 `.env`의 비밀번호는 기존 볼륨과 다르다(`setup.ps1`이 경고를 낸다). 먼저 이전 `.env`를 되살린다. 그래도 안 되면 `docker compose down -v`는 DB 데이터(색인·실행 기록)를 모두 지우므로, §3 복구 순서대로 필요한 데이터를 백업하고 **강사 확인과 본인 동의가 있을 때만** Kit 폴더에서 `docker compose down -v` → `.\scripts\start-db-docker.ps1` → `.\scripts\init-db.ps1`. |
 | 포트 5433이 이미 사용 중 | `.env`의 `SS01_PG_PORT`와 `SS01_DATABASE_URL` 포트를 같이 바꾼다. |
 | `FETCH`에서 `MISMATCH` | 기관이 파일을 바꿨다. DATA.md 1절을 참고한다. |

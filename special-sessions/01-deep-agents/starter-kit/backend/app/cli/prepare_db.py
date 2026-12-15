@@ -37,19 +37,65 @@ def db_name(url: str) -> str:
     return conninfo_to_dict(url).get("dbname") or ""
 
 
+class DatabaseSetupError(Exception):
+    """DB 준비 실패를 원인별로 나눈다. kind: server_unreachable · auth_or_access · create_denied."""
+
+    def __init__(self, kind: str, database: str, detail: str = ""):
+        super().__init__(f"{kind}: {database}")
+        self.kind, self.database, self.detail = kind, database, detail
+
+
+def _server_reachable(url: str, timeout: float = 3.0) -> bool:
+    """호스트·포트에 TCP로 닿는지만 본다(서버 꺼짐과 인증 실패를 구분하는 데 쓴다). 소켓 경로·여러 호스트면 True로 둔다."""
+    import socket
+    info = conninfo_to_dict(url)
+    host, port = info.get("host") or "localhost", int(info.get("port") or 5432)
+    if host.startswith("/") or "," in host:
+        return True
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def ensure_database(url: str) -> bool:
-    """대상 데이터베이스가 없으면 만든다(같은 서버의 postgres DB로 접속해 CREATE DATABASE). 만들었으면 True."""
+    """대상 데이터베이스가 없으면 만든다(같은 서버의 관리용 DB로 접속해 CREATE DATABASE). 만들었으면 True.
+
+    'DB 없음'은 오류 문구가 아니라 pg_database 조회로 판정한다. 접속 시작 단계의 오류에는 SQLSTATE가 없고
+    문구는 서버 로캘을 따른다(한국어 Windows 설치 기본값 lc_messages=Korean_Korea.949는 CP949로 보내 UTF-8
+    클라이언트에서 깨진다). 그래서 문자열 비교로는 판정할 수 없다.
+    - 서버에 닿지 않음 → DatabaseSetupError("server_unreachable")
+    - 서버는 켜져 있지만 관리용 DB에도 접속 못함(비밀번호·사용자·pg_hba) → DatabaseSetupError("auth_or_access")
+    - DB가 이미 있는데 접속 실패(CONNECT 권한 등) → DatabaseSetupError("auth_or_access")
+    - DB가 없고 CREATEDB 권한이 없음(SQLSTATE 42501) → DatabaseSetupError("create_denied")
+    이미 있는 DB와 그 안의 데이터는 건드리지 않는다(두 번째 실행은 False를 돌려준다).
+    """
     name = db_name(url)
     try:
         with psycopg.connect(url, connect_timeout=5):
             return False
     except psycopg.OperationalError as exc:
-        if "does not exist" not in str(exc) and "존재하지" not in str(exc):
-            raise
-    admin = make_conninfo(url, dbname="postgres")
-    with psycopg.connect(admin, autocommit=True, connect_timeout=5) as c:
-        c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-    return True
+        original = exc
+    last: psycopg.OperationalError = original
+    for admin_db in ("postgres", "template1"):
+        try:
+            c = psycopg.connect(make_conninfo(url, dbname=admin_db), autocommit=True, connect_timeout=5)
+        except psycopg.OperationalError as exc:
+            last = exc
+            continue
+        with c:
+            if c.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone():
+                raise DatabaseSetupError("auth_or_access", name, str(original)) from original
+            try:
+                c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+            except psycopg.errors.InsufficientPrivilege as exc:
+                raise DatabaseSetupError("create_denied", name, exc.sqlstate or "") from exc
+            except psycopg.errors.DuplicateDatabase:     # 동시에 다른 창이 먼저 만든 경우
+                return False
+        return True
+    kind = "server_unreachable" if not _server_reachable(url) else "auth_or_access"
+    raise DatabaseSetupError(kind, name, str(last)) from last
 
 
 def load_fixture_corpus(force: bool = False) -> dict:
@@ -72,6 +118,16 @@ def load_fixture_corpus(force: bool = False) -> dict:
                        content_hash(ch["content"])))
     n = db.fetch_one("SELECT count(*) AS n FROM chunks WHERE retired_at IS NULL")["n"]
     return {"loaded": True, "active_chunks": n}
+
+
+SETUP_FAIL = {
+    "server_unreachable": "INIT-DB: FAIL — DB 서버에 닿지 않습니다. 옵션 A는 Windows 서비스 'postgresql-x64-버전'이 실행 중인지, "
+                          "옵션 B는 'docker compose up -d db'를 실행했는지, .env의 SS01_DATABASE_URL 호스트·포트가 맞는지 확인하세요.",
+    "auth_or_access": "INIT-DB: FAIL — DB 서버는 켜져 있지만 접속이 거부됐습니다(DB {db}). .env의 SS01_DATABASE_URL 사용자·비밀번호가 "
+                      "PostgreSQL 설치 때 정한 값과 같은지 확인하세요. 비밀번호에 @ : / # 같은 문자가 있으면 URL 인코딩이 필요합니다.",
+    "create_denied": "INIT-DB: FAIL — DB {db}가 없고, 이 계정에는 DB를 만들 권한(CREATEDB)이 없습니다. 관리자(postgres) 계정으로 "
+                     "psql에서 'CREATE DATABASE {db};'를 실행하거나 'ALTER ROLE 사용자 CREATEDB;'로 권한을 받은 뒤 다시 실행하세요.",
+}
 
 
 def prepare(fixture_corpus: bool = False) -> dict:
@@ -100,6 +156,9 @@ def main() -> int:
     a = ap.parse_args()
     try:
         out = prepare(a.fixture_corpus)
+    except DatabaseSetupError as exc:
+        print(SETUP_FAIL[exc.kind].format(db=exc.database))
+        return 1
     except psycopg.OperationalError as exc:
         print(f"INIT-DB: FAIL — DB에 연결할 수 없습니다({type(exc).__name__}). DB 서버가 실행 중인지, .env의 "
               "SS01_DATABASE_URL(호스트·포트·사용자·비밀번호)이 맞는지 확인하세요.")
