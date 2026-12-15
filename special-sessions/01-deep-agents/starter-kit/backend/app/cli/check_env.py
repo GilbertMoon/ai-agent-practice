@@ -172,6 +172,10 @@ def main() -> int:
         rows.append(("LangSmith(선택)", report["langsmith"]["status"] if report["langsmith"]["status"] != "BLOCKED" else "INFO",
                      report["langsmith"].get("reason") or report["langsmith"].get("detail")
                      or f"project {s.langsmith_project}"))
+        if report["langsmith"]["status"] == "PASS" and not s.langsmith_tracing:
+            # 키 접속만 PASS이고 추적이 꺼져 있으면 2교시 S2-2에서야 Trace가 없다는 것을 알게 된다
+            rows.append(("LangSmith 추적", "INFO", "LANGSMITH_TRACING=false → Trace가 기록되지 않습니다. "
+                         "2교시 전에 .env에서 LANGSMITH_TRACING=true로 바꾸세요"))
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
     for name, st, detail in rows:

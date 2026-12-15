@@ -27,6 +27,11 @@ Invoke-WithEnv $vars {
         Invoke-Py -m app.cli.prepare_db --fixture-corpus | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "오프라인 DB 준비 실패. .\scripts\init-db.ps1 결과를 확인하세요." }
     }
+    if ($Reset -and -not $Offline) {
+        # Live 초기화는 키가 준비된 것을 확인한 뒤에만 한다(키 문제로 재생이 실패하면 기록만 사라지므로)
+        Invoke-Py -c "import sys; from app.config import get_settings; sys.exit(0 if get_settings().live_ready else 1)"
+        if ($LASTEXITCODE -ne 0) { throw "OPENAI_API_KEY·모델 설정이 없어 초기화하지 않았습니다. .\scripts\check-env.ps1 -Live 를 먼저 PASS로 만드세요." }
+    }
     if ($Reset) {
         Write-Step "실행 데이터 초기화(색인·프로필 유지)"
         Invoke-Py -m app.cli.reset_runtime --yes | Out-Null

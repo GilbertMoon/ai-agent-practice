@@ -1,5 +1,5 @@
 ﻿<#
-.SYNOPSIS  [S0-3] 환경 점검. 기본은 Node.js·npm 패키지·Python·패키지·.env·DB·pgvector만 확인(비용 없음).
+.SYNOPSIS  [S0-3·S0-4] 환경 점검(-Live는 S0-4). 기본은 Node.js·npm 패키지·Python·패키지·.env·DB·pgvector만 확인(비용 없음).
            FAIL 줄이 하나라도 있으면 마지막 줄이 'CHECK-ENV: FAIL'이고 종료 코드가 1이다.
            -Live면 LLM·Embedding·LangSmith에 최소 호출(토큰 수십 개)을 한다. 키 값은 출력하지 않는다(set/missing).
 .EXAMPLE   .\scripts\check-env.ps1
