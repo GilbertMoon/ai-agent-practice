@@ -53,6 +53,27 @@
 - 역할별 모델 실험은 이 비교에 섞지 않는다(따로 기록).
 - 4교시에 이미 만든 실행 결과를 재사용하면 조건(사건·모델·색인)이 같은지 확인하고, 재사용분과 새 호출 비용을 나눠 적는다.
 
+### 채점 방식 v1과 v2
+
+| | v1(기본) | v2 |
+|---|---|---|
+| 만든 시점 | 실행 전에 고정 | v1 전체 실행 결과(2026-12-15)를 본 **뒤** |
+| 보류 판정 | 답변 어디든 보류 표지(`근거 부족` 등)가 있으면 보류 | 명시적 상태 `ANSWER`·`PARTIAL`(답했고 일부는 근거 부족)·`HOLD` |
+| 상태를 정하는 법 | 부분 문자열 | ① 모델이 첫 줄에 적은 `판단: 답변`·`부분 답변`·`보류` ② 없으면 문장 단위 규칙 |
+| 결과 파일 | `stage2_scores.json`, `eval_sheet.csv` | `stage2_scores_v2.json`, `eval_sheet_v2.csv` |
+
+```powershell
+.\scripts\evaluate.ps1 score -Scoring v2               # 저장된 출력을 v2로 다시 채점. 모델 호출 없음(무료)
+.\scripts\evaluate.ps1 run -Live -Scoring v2 -Cases EV-C2  # 판단을 첫 줄에 적게 해 새로 실행(유료) → stage2_outputs_v2.jsonl
+```
+
+- 정답·필수 사실·인용 검사는 두 방식이 같다. `PARTIAL`은 판단 정확도에서 답변으로 센다. `-Scoring v2` 채점은 v1과 달라진 행을 따로 보여 준다.
+- **다시 채점한 값은 새 측정이 아니다.** 결과를 보고 만든 기준이므로 v1 값과 나란히 적고, v1 값을 v2 값으로 바꾸지 않는다.
+- 규칙은 완전하지 않다. 규칙으로 정한 `PARTIAL`, 인용이 있는 `HOLD`(한계를 먼저 쓴 답·부정문일 수 있다), v2로 실행했는데 첫 줄 선언이 없는 답에는 `needs_review`가 `O`로 붙는다. 사람이 읽는다.
+- v2로 실행한 출력은 v1로 채점하지 않는다(`EVAL: FAIL`). 실패했거나 평가셋에 없는 행이 섞이면 제외한 행을 보여 주고 `EVAL: LIMITED`로 끝난다.
+- `run -Scoring v2`는 프롬프트가 다르므로 v1 실행과 토큰·정확도를 바로 비교하지 않는다.
+- `score -Scoring v2`는 `stage2_outputs_v2.jsonl`이 있으면 그것을 채점한다. v1 출력을 다시 채점하려면 `-Outputs`로 파일을 지정한다.
+
 ## 4. 기록표 칸
 
 `case_id, type, system, mode, proposal, decision, decision_correct, correct_hold, facts, required_evidence_cited, citation_accuracy, claim_support, unit_missing, row_confusion, unsupported_claim, model_calls, tool_calls, search_calls, input_tokens, output_tokens, elapsed_s, usd, approval_wait_s`

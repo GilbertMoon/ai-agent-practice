@@ -47,6 +47,8 @@
 
 ## 4. 알림 모드
 
+아래에 없는 값(예: `slack`)을 적으면 `preview`로 동작하고, `check-env.ps1`이 `알림 모드` WARN 줄로, `approval.ps1 -List`가 `주의:` 줄로 알려 준다.
+
 | `SS01_NOTIFY_MODE` | 동작 |
 |---|---|
 | `off` | 알림 없음 |

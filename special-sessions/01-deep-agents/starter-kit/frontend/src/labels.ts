@@ -58,6 +58,7 @@ export const EVENT_LABEL: Record<string, string> = {
   decision_made: "판단 확정",
   server_nudge: "서버 재요청",
   approval_required: "승인 요청",
+  notification: "승인 대기 알림",
   approval_decided: "승인 결정",
   run_resumed: "실행 재개",
   approval_result: "승인 실행 결과",

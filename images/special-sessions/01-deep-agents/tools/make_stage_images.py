@@ -840,11 +840,78 @@ def advanced_03():
     return f
 
 
+def advanced_04():
+    f = Fig("ss01_advanced_04_single_call_vs_deep_agent_measured", "A", "04", "같은 질문 9개, 두 방식의 실측 결과",
+            "2026-12-15 · gpt-6-luna · 기본 색인 · 9사례 × 2방식 = 18회 · 1회 측정 · 채점 방식 v1",
+            "이 표는 '질문 하나에 답하기'만 잰다. 승인·재개가 있는 업무의 가치는 재지 않는다.")
+    sc, dc = STAGES["1"][0], STAGES["2"][0]
+
+    def pair(x, y, w, title, rows, note=None):
+        f.rect(x, y, w, 290 if note else 262, fill="white")
+        f.text(x + 30, y + 48, title, 28, NAVY, True, maxw=w - 60)
+        for i, (lab, val, frac, col) in enumerate(rows):
+            yy = y + 78 + i * 84
+            f.text(x + 30, yy + 34, lab, 23, col, True)
+            bw = w - 30 - 180 - 190
+            f.rect(x + 200, yy + 8, bw, 36, fill="#E8EEF3", rx=8)
+            f.rect(x + 200, yy + 8, max(bw * frac, 6), 36, fill=col, rx=8)
+            f.text(x + w - 24, yy + 37, val, 28, NAVY, True, anchor="end")
+        if note:
+            f.text(x + 30, y + 268, note, 21, TEXT2, maxw=w - 60)
+    s, d = "Single-call", "Deep Agent"
+    # 정확도: 분모가 서로 다르므로 분수로 적는다
+    pair(85, 296, 570, "판단 정확도", [(s, "7/9", 7 / 9, sc), (d, "6/9", 6 / 9, dc)])
+    pair(675, 296, 570, "필수 사실", [(s, "10/12", 10 / 12, sc), (d, "6/12", 6 / 12, dc)])
+    pair(1265, 296, 570, "인용 정확도", [(s, "12/16", 12 / 16, sc), (d, "9/11", 9 / 11, dc)])
+    top = 204640
+    pair(85, 578, 865, "입력 토큰 합계", [(s, "15,692", 15692 / top, sc), (d, "204,640", 1, dc)],
+         "약 13배 · 검색 결과와 지시문을 호출마다 다시 읽는다")
+    pair(970, 578, 865, "처리 시간 합계", [(s, "21초", 21.05 / 93.33, sc), (d, "93초", 1, dc)],
+         "약 4.4배 · 모델 호출 9회 대 40회")
+    return f
+
+
+def advanced_05():
+    f = Fig("ss01_advanced_05_when_to_use_deep_agents", "A", "05", "Deep Agents는 언제 사용해야 하는가?",
+            "작은 구조에서 시작한다. 오른쪽으로 갈수록 할 수 있는 일과 비용이 함께 늘어난다.",
+            "\"Agent가 더 똑똑한가?\"가 아니라 \"이 업무에 어떤 기능이 꼭 필요한가?\"를 묻는다.")
+    cols = [("1", "Single-call", "검색 1회 + 모델 1회",
+             ["질문 하나, 답 하나", "근거가 한두 곳에 있음", "빠르고 싸야 함"], "작업발판 폭 기준은?", "토큰 적음 · 기다림 짧음"),
+            ("4", "고정 워크플로", "순서를 코드가 정함 (LangGraph)",
+             ["단계와 순서가 늘 같음", "분기 조건을 코드로 적을 수 있음", "승인·재개도 넣을 수 있음"],
+             "매일 같은 점검표 만들기", "호출 수를 예측할 수 있음"),
+            ("2", "Deep Agent", "순서를 모델이 정함",
+             ["조사할 내용이 미리 정해지지 않음", "계획·역할 분담·중간 파일이 필요", "상태 유지·승인·추적까지 이어짐"],
+             "새 사고 공지 → 조사 → 보고 → 승인", "토큰 많음 · 실행마다 다름")]
+    for i, (k, t, sub, when, ex, cost) in enumerate(cols):
+        col, tint, _ = STAGES[k]
+        x, w = 85 + i * 590, 570
+        f.rect(x, 296, w, 400, fill="white", stroke=col if k == "2" else None, sw=3)
+        f.rect(x, 296, w, 92, fill=col, rx=22)
+        f.rect(x, 350, w, 38, fill=col, rx=0)
+        f.text(x + 28, 338, t, 31, "white", True)
+        f.text(x + 28, 373, sub, 22, "white", maxw=w - 50)
+        for j, ln in enumerate(when):
+            f.text(x + 28, 436 + j * 42, "· " + ln, 24, NAVY, maxw=w - 50)
+        f.rect(x + 20, 560, w - 40, 56, fill=tint, rx=14)
+        f.text(x + 38, 596, "예: " + ex, 23, col, True, maxw=w - 72)
+        f.text(x + 28, 662, "비용: " + cost, 23, TEXT2, maxw=w - 50)
+        if i < 2:
+            f.arrow([(x + w + 1, 470), (x + w + 19, 470)], MUTED, 4)
+    f.rect(85, 716, 1750, 176, fill="white")
+    f.text(115, 760, "Deep Agent에 돈을 쓸 이유가 있는지 묻는 6가지", 27, STAGES["2"][0], True)
+    qs = ["계획을 실행 중에 바꿔야 하는가", "역할을 나눌 만큼 일이 다른가", "외부 도구를 여러 번 불러야 하는가",
+          "중간 산출물을 남겨야 하는가", "사람 승인 뒤 이어서 해야 하는가", "누가 왜 했는지 추적해야 하는가"]
+    for i, q in enumerate(qs):
+        f.text(115 + (i % 3) * 572, 810 + (i // 3) * 50, f"{'①②③④⑤⑥'[i]} {q}", 25, NAVY, maxw=560)
+    return f
+
+
 FIGS = {"overview": [overview_01],
         "stage02": [stage02_01, stage02_02, stage02_03, stage02_04, stage02_05],
         "stage03": [stage03_01, stage03_02, stage03_03, stage03_04],
         "stage04": [stage04_01, stage04_02, stage04_03, stage04_04],
-        "advanced": [advanced_01, advanced_02, advanced_03]}
+        "advanced": [advanced_01, advanced_02, advanced_03, advanced_04, advanced_05]}
 
 
 def find_browser() -> str | None:
