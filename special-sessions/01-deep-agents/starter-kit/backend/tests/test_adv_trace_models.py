@@ -74,6 +74,60 @@ def test_traced_search_with_tracing_on_sends_same_ranks(indexed, settings_env):
     assert hits[0].chunk_id == indexed[1].chunk_id
 
 
+@pytest.fixture()
+def env_only_in_dotenv(monkeypatch, settings_env):
+    """학생 PC 상황: LangSmith 키·추적 설정이 .env(Settings)에만 있고 langsmith가 읽는 os.environ에는 없다(#320).
+
+    configure_tracing_env()가 os.environ을 바꾸므로 원래 값으로 되돌리도록 먼저 등록하고, langsmith의 환경변수
+    캐시(get_env_var)를 앞뒤로 비운다.
+    """
+    from langsmith import utils as ls_utils
+    settings_env(SS01_LANGSMITH_TRACING="true", SS01_LANGSMITH_PROJECT="ss01-test-320",
+                 LANGSMITH_API_KEY="lsv2_fake_for_test")
+    assert get_settings().langsmith_tracing is True          # Settings는 여기서 캐시된다(.env에서 읽은 것과 같음)
+    for k in ("LANGSMITH_TRACING", "LANGSMITH_API_KEY", "LANGSMITH_PROJECT", "LANGSMITH_ENDPOINT",
+              "LANGCHAIN_TRACING_V2", "LANGSMITH_TRACING_V2"):
+        monkeypatch.setenv(k, "")                            # 되돌릴 원래 값을 등록한 뒤 지운다
+        monkeypatch.delenv(k)
+    ls_utils.get_env_var.cache_clear()
+    yield
+    ls_utils.get_env_var.cache_clear()
+
+
+def test_search_cli_sends_trace_when_key_is_only_in_dotenv(indexed, env_only_in_dotenv, monkeypatch, capsys):
+    # S1-6 knowledge.ps1 -Search: 화면에 '추적 켜짐'이라고 쓰면 실제로 ss01_retrieval Trace가 만들어지고 전송돼야 한다
+    import langsmith
+    from langsmith.run_helpers import tracing_context
+
+    import app.tracing as tracing
+    from app.cli import knowledge
+    monkeypatch.setattr(tracing, "Retriever", lambda: _retriever())
+    fake = MagicMock(spec=langsmith.Client)
+    with tracing_context(client=fake):                       # enabled는 지정하지 않는다 — 환경변수가 결정
+        hits = knowledge.search(indexed[1].text, 3)
+    out = capsys.readouterr().out
+    assert hits and hits[0].chunk_id == indexed[1].chunk_id
+    assert "trace_id" in out and "프로젝트 ss01-test-320" in out, out
+    sent = [c for c in fake.method_calls if c[0] in ("create_run", "update_run", "batch_ingest_runs", "multipart_ingest")]
+    assert sent, "추적 설정이 켜져 있으면 실제로 실행 기록이 전달된다"
+    assert any(c[0] == "flush" for c in fake.method_calls), "짧은 CLI는 끝나기 전에 전송 대기열을 비운다"
+    assert "lsv2_fake_for_test" not in str(sent)
+
+
+def test_search_cli_does_not_claim_tracing_when_no_trace_was_made(indexed, settings_env, monkeypatch, capsys):
+    # 설정은 켜졌지만 Trace가 만들어지지 않으면 '추적 켜짐'이라고 쓰지 않는다
+    settings_env(SS01_LANGSMITH_TRACING="true", LANGSMITH_API_KEY="lsv2_fake_for_test")
+    import app.tracing as tracing
+    from app.cli import knowledge
+    monkeypatch.setattr(tracing, "Retriever", lambda: _retriever())
+    monkeypatch.setattr(knowledge, "configure_tracing_env", lambda *a, **k: None, raising=False)
+    from langsmith.run_helpers import tracing_context
+    with tracing_context(enabled=False):
+        knowledge.search(indexed[1].text, 3)
+    out = capsys.readouterr().out
+    assert "추적 켜짐" not in out and "Trace가 만들어지지 않았습니다" in out, out
+
+
 def test_first_hit_rank_by_document_and_page(indexed):
     from app.tracing import first_hit_rank, traced_search
     _, rec = traced_search(indexed[2].text, k=5, retriever=_retriever())

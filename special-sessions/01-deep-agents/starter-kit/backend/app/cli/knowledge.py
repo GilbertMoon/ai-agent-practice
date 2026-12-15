@@ -10,7 +10,7 @@ import argparse
 import sys
 
 from app import db
-from app.config import get_settings
+from app.config import configure_tracing_env, get_settings
 from app.indexing.corpus import load_manifest
 
 CHECK_QUERY = "비계 작업발판 안전난간 설치 기준"
@@ -48,7 +48,8 @@ def search(query: str, k: int, question_id: str | None = None, record_path: str 
     from pathlib import Path
 
     from app.tracing import traced_search
-    hits, rec = traced_search(query, k=k, question_id=question_id)      # TODO 1-3, 1-5
+    configure_tracing_env()          # .env의 LangSmith 설정을 langsmith가 읽는 환경변수로 옮긴다(#320)
+    hits, rec = traced_search(query, k=k, question_id=question_id, flush=True)      # TODO 1-3, 1-5
     print(f"== 질의: {query}  (상위 {k}개, 관련도 하한 이상만)")
     for i, h in enumerate(hits, 1):
         print(f"  {i}. {h.score:.3f}  {h.chunk_id}  {h.title} p.{h.page}")
@@ -57,9 +58,13 @@ def search(query: str, k: int, question_id: str | None = None, record_path: str 
         print("  (결과 없음: 색인은 준비됐지만 이 질의와 관련도 하한 이상인 근거가 없습니다. 질의를 바꿔 보세요.)")
     ls = rec["langsmith"]
     print(f"  기록: 질의 임베딩 {rec['embed_ms']}ms · DB 검색 {rec['db_ms']}ms · 점수 {rec['score']}")
-    print("  LangSmith: " + (f"추적 켜짐 — 프로젝트 {ls['project']}, 실행 이름 ss01_retrieval"
-                             + (f", trace_id {ls['trace_id']}" if ls["trace_id"] else "")
-                             if ls["enabled"] else "꺼짐(터미널·기록 파일로만 확인)"))
+    if not ls["enabled"]:
+        print("  LangSmith: 꺼짐(터미널·기록 파일로만 확인)")
+    elif ls["trace_id"]:
+        print(f"  LangSmith: 추적 켜짐 — 프로젝트 {ls['project']}, 실행 이름 ss01_retrieval, trace_id {ls['trace_id']}")
+    else:                                   # 설정은 켜졌지만 Trace가 만들어지지 않음 — '켜짐'이라고 말하지 않는다
+        print(f"  LangSmith: 추적 설정은 켜짐(프로젝트 {ls['project']})이지만 Trace가 만들어지지 않았습니다 — "
+              "LANGSMITH_* 환경변수·키를 확인하세요.")
     if record_path:
         from app.config import APP_ROOT
         p = Path(record_path)
