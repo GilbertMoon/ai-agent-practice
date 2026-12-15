@@ -99,11 +99,12 @@ def is_hold(output: dict, markers: list[str]) -> bool:
 # v2: 답변 상태를 명시한다 — ANSWER(답변) | PARTIAL(답변했고 일부는 근거 부족) | HOLD(보류).
 #     ① 모델이 첫 줄에 선언한 '판단: …'이 있으면 그것을 쓴다(source=declared)
 #     ② 없으면 문장 단위 규칙으로 정한다(source=rule). 한계: 질문의 핵심은 못 답하고 주변 사실만 인용한 답도 PARTIAL이
-#        될 수 있으므로 규칙으로 정한 PARTIAL에는 needs_review를 붙여 사람이 확인한다.
+#        될 수 있고, 한계를 먼저 쓴 답·'근거 부족이 아니다' 같은 부정문은 HOLD가 될 수 있다. 그래서 규칙으로 정한 PARTIAL과
+#        인용이 있는 HOLD에는 needs_review를 붙여 사람이 확인한다. v2로 실행했는데 선언이 없는 답도 확인 대상이다.
 SCORINGS = ("v1", "v2")
 STATES = {"답변": "ANSWER", "부분답변": "PARTIAL", "보류": "HOLD"}
-DECLARED = re.compile(r"^[\s*_#>\-]*판단[\s*_]*[::][\s*_]*(부분\s*답변|답변|보류)[\s*_.]*$")
-ABSTAIN_V2 = ("찾지 못", "찾을 수 없")      # v1 표지에 더하는 보류 표현
+DECLARED = re.compile(r"^[\s*_#>\-]*판단[\s*_]*[:\uff1a][\s*_]*(부분\s*답변|답변|보류)(?:입니다)?[\s*_.]*$")
+ABSTAIN_V2 = ("찾지 못했", "찾지 못함", "찾을 수 없", "근거에 없", "근거에는 없", "근거가 없")      # v1 표지에 더하는 보류 표현
 SENTENCE = re.compile(r"[^\n]+?(?:(?<=[다요음함])[.](?:\*\*)?(?:\s*\[\[[^\]\n]+\]\])*|$)", re.M)
 
 
@@ -126,7 +127,8 @@ def answer_state(answer: str, markers: list[str]) -> dict:
         state = "HOLD"            # 첫 문장이 보류(프롬프트의 약속)이거나, 보류 문장 말고 인용된 답이 없다
     else:
         state = "PARTIAL" if any(abstains) else "ANSWER"
-    return {"state": state, "source": "rule", "needs_review": state == "PARTIAL"}
+    return {"state": state, "source": "rule",
+            "needs_review": state == "PARTIAL" or (state == "HOLD" and bool(citations(answer or "")))}
 
 
 def unit_missing(fact: str, answer: str) -> bool:

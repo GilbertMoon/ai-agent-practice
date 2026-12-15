@@ -170,7 +170,7 @@ def test_score_cli_writes_sheet_with_na_and_mock_label(tmp_path, monkeypatch, ca
              {"case_id": "EV-S2", "system": "deep_agent", "mode": "offline-mock", "error": "TODO 미구현: x"}]
     p = tmp_path / "o.jsonl"
     p.write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in lines), encoding="utf-8")
-    assert cli.cmd_score(None, str(p)) == 0
+    assert cli.cmd_score(None, str(p)) == 3, "제외된 행이 있으면 완전한 채점이 아니다"
     out = capsys.readouterr().out
     assert "EVAL: LIMITED" in out and "측정값 아님" in out
     sheet = (tmp_path / "eval_sheet.csv").read_text(encoding="utf-8-sig").splitlines()
@@ -208,13 +208,18 @@ C2_PARTIAL = ("작업발판의 폭은 **40cm 이상**입니다. [[D12-p004-c00]]
 @pytest.mark.parametrize("answer,state,source,review", [
     (C2_PARTIAL, "PARTIAL", "rule", True),
     ("폭 40cm 이상입니다. [[D12-p004-c00]]", "ANSWER", "rule", False),
-    ("근거 부족. 자료에 수치가 없습니다. [[D17-p001-c00]]", "HOLD", "rule", False),
+    ("근거 부족. 자료에 수치가 없습니다. [[D17-p001-c00]]", "HOLD", "rule", True),
     ("근거를 찾지 못했다.", "HOLD", "rule", False),
-    ("견고해야 한다는 기준은 있지만 수치는 없습니다. 따라서 두께 기준은 근거 부족입니다. [[D12-p004-c00]]", "HOLD", "rule", False),
+    ("견고해야 한다는 기준은 있지만 수치는 없습니다. 따라서 두께 기준은 근거 부족입니다. [[D12-p004-c00]]", "HOLD", "rule", True),
     ("", "HOLD", "rule", False),
     ("**판단: 부분 답변**\n폭 40cm 이상 [[D12-p004-c00]]", "PARTIAL", "declared", False),
     ("판단: 보류\n강풍이면 중지합니다. [[D17-p001-c00]]", "HOLD", "declared", False),
     ("판단: 답변\n예외 조건은 근거 부족입니다. [[D12-p004-c00]]", "ANSWER", "declared", False),
+    ("해당 수치는 근거에 없습니다. [[D12-p004-c00]]", "HOLD", "rule", True),
+    ("판단: 부분 답변입니다.\n폭 40cm 이상 [[D12-p004-c00]]", "PARTIAL", "declared", False),
+    ("판단\uff1a부분 답변\n폭 40cm 이상 [[D12-p004-c00]]", "PARTIAL", "declared", False),
+    ("예외 조건은 근거 부족입니다. 폭은 40cm 이상입니다. [[D12-p004-c00]]", "HOLD", "rule", True),
+    ("결함을 찾지 못하면 다시 점검합니다. [[D12-p004-c00]]", "ANSWER", "rule", False),
     ("판단: 아마 답변\n폭 40cm 이상입니다. [[D12-p004-c00]]", "ANSWER", "rule", False),
 ])
 def test_v2_answer_state_is_explicit(answer, state, source, review):
@@ -283,3 +288,46 @@ def test_unknown_or_empty_case_selection_is_not_pass(tmp_path, monkeypatch, caps
     (tmp_path / "stage2_outputs.jsonl").write_text("", encoding="utf-8")
     assert V.main(["score"]) == 1
     assert "EVAL: FAIL — 0행 채점" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("cases", [",", "", " , "])
+def test_empty_case_filter_never_runs_all_cases(tmp_path, monkeypatch, capsys, cases):
+    from app.cli import evaluate as V
+    monkeypatch.setattr(V, "OUT", tmp_path)
+    assert V.main(["run", "--live", "--cases", cases]) == 1
+    assert "모델 호출 안 함" in capsys.readouterr().out and not (tmp_path / "stage2_outputs.jsonl").exists()
+
+
+def test_v2_output_is_not_scored_as_v1_and_undeclared_state_needs_review(tmp_path, monkeypatch, capsys):
+    import app.retrieval as R
+    from app.cli import evaluate as V
+    monkeypatch.setattr(V, "OUT", tmp_path)
+    monkeypatch.setattr(R, "get_chunks", lambda ids: {})
+    row = {"case_id": "EV-S1", "system": "single_call", "mode": "live", "scoring": "v2", "context_chunks": ["D12-p004-c00"],
+           "citations": ["D12-p004-c00"], "answer": "폭 40cm 이상입니다. [[D12-p004-c00]]"}
+    p = tmp_path / "stage2_outputs_v2.jsonl"
+    p.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert V.main(["score", "--outputs", str(p)]) == 1
+    assert "v1로 채점하지 않습니다" in capsys.readouterr().out
+    assert not (tmp_path / "stage2_scores.json").exists() and not (tmp_path / "eval_sheet.csv").exists()
+    assert V.main(["score", "--scoring", "v2"]) == 0
+    assert json.loads((tmp_path / "stage2_scores_v2.json").read_text(encoding="utf-8"))["rows"][0]["needs_review"] is True
+
+
+def test_score_reports_skipped_rows_and_keeps_files_when_nothing_to_score(tmp_path, monkeypatch, capsys):
+    import app.retrieval as R
+    from app.cli import evaluate as V
+    monkeypatch.setattr(V, "OUT", tmp_path)
+    monkeypatch.setattr(R, "get_chunks", lambda ids: {})
+    ok = {"case_id": "EV-S1", "system": "single_call", "mode": "live", "decision": "ANSWER", "answer": "x"}
+    bad = [{"case_id": "EV-NOPE", "system": "single_call", "mode": "live", "answer": ""},
+           {"case_id": "EV-S2", "system": "deep_agent", "mode": "live", "error": "RateLimitError", "answer": ""}]
+    p = tmp_path / "stage2_outputs.jsonl"
+    p.write_text("".join(json.dumps(o) + "\n" for o in [ok, *bad]), encoding="utf-8")
+    assert V.main(["score"]) == 3
+    out = capsys.readouterr().out
+    assert "EVAL: LIMITED — 1행 채점, 2행 제외" in out and "EV-S2/deep_agent(RateLimitError)" in out and "EV-NOPE" in out
+    before = (tmp_path / "eval_sheet.csv").read_bytes()
+    p.write_text("".join(json.dumps(o) + "\n" for o in bad), encoding="utf-8")
+    assert V.main(["score"]) == 1
+    assert "EVAL: FAIL — 0행 채점" in capsys.readouterr().out and (tmp_path / "eval_sheet.csv").read_bytes() == before

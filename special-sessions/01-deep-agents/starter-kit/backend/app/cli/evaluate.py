@@ -147,15 +147,18 @@ def cmd_retrieval(eval_path, corpus_dir, k) -> int:
 
 
 # ---------------------------------------------------------------- 2단계
-def server_finalize(output: dict, retrieved_ids: set[str], markers: list[str], scoring: str = "v1") -> dict:
+def server_finalize(output: dict, retrieved_ids: set[str], markers: list[str], scoring: str = "v1",
+                    asked_state: bool = False) -> dict:
     """두 방식에 같은 서버 규칙: 모델 제안(proposal)과 서버 확정(decision)을 나눈다.
     - 제안이 보류면 HOLD
     - 인용이 없거나, 이번 실행에서 검색되지 않은 chunk_id를 인용하면 HOLD(근거 없는 답변 차단)
-    v2는 보류 여부만 명시적 답변 상태(answer_state)로 정한다. PARTIAL은 답변으로 보고 상태를 따로 남긴다. 인용 검사는 같다."""
+    v2는 보류 여부만 명시적 답변 상태(answer_state)로 정한다. PARTIAL은 답변으로 보고 상태를 따로 남긴다. 인용 검사는 같다.
+    asked_state: 첫 줄 선언을 요청한 v2 실행. 선언이 없어 규칙으로 정했으면 사람이 확인할 행으로 표시한다."""
     from app.decisions import citations
     if scoring == "v2":
         st = E.answer_state(output.get("answer") or "", markers)
-        output.update({"answer_state": st["state"], "state_source": st["source"], "needs_review": st["needs_review"]})
+        output.update({"answer_state": st["state"], "state_source": st["source"],
+                       "needs_review": st["needs_review"] or (asked_state and st["source"] == "rule")})
         proposal = "HOLD" if st["state"] == "HOLD" else "ANSWER"
     else:
         proposal = "HOLD" if any(m in (output.get("answer") or "") for m in markers) else "ANSWER"
@@ -193,7 +196,7 @@ def run_single(question: str, model, retriever, markers, k: int = 5, scoring: st
     out = {"system": "single_call", "answer": msg.text if isinstance(msg.text, str) else str(msg.text),
            "search_calls": 1, "tool_calls": 0, "elapsed_s": round(time.perf_counter() - t0, 2),
            "context_chunks": [h.chunk_id for h in hits], "usage": _usage(budget)}
-    return server_finalize(out, {h.chunk_id for h in hits}, markers, scoring)
+    return server_finalize(out, {h.chunk_id for h in hits}, markers, scoring, asked_state=scoring == "v2")
 
 
 def run_agent(question: str, model, retriever, markers, scoring: str = "v1") -> dict:
@@ -217,7 +220,7 @@ def run_agent(question: str, model, retriever, markers, scoring: str = "v1") -> 
            "search_calls": sum(tc["name"] == "search_documents" for tc in calls), "tool_calls": len(calls),
            "elapsed_s": round(time.perf_counter() - t0, 2), "context_chunks": sorted(retrieved),
            "usage": _usage(budget)}
-    return server_finalize(out, retrieved, markers, scoring)
+    return server_finalize(out, retrieved, markers, scoring, asked_state=scoring == "v2")
 
 
 def cmd_run(eval_path, system, live, offline, cases_filter, scoring: str = "v1") -> int:
@@ -229,6 +232,9 @@ def cmd_run(eval_path, system, live, offline, cases_filter, scoring: str = "v1")
         print("EVAL: FAIL — --live 또는 --offline 중 하나를 고르세요(Live는 유료 호출).")
         return 1
     wanted = [c.strip() for item in cases_filter or [] for c in item.split(",") if c.strip()]   # 'EV-C2,EV-H1' 한 덩어리도 받는다
+    if cases_filter is not None and not wanted:      # 빈 값을 '전체 사례'로 읽어 유료 18회를 돌리지 않는다
+        print("EVAL: FAIL — --cases가 비어 있습니다. 사례 ID를 적거나, 전체를 실행하려면 --cases를 빼세요(모델 호출 안 함).")
+        return 1
     unknown = [c for c in wanted if c not in {x["case_id"] for x in spec["cases"]}]
     if unknown:      # 0건을 실행하고 PASS라고 하지 않는다
         print(f"EVAL: FAIL — 평가셋에 없는 사례 ID: {', '.join(unknown)} (모델 호출 안 함)")
@@ -284,7 +290,8 @@ def cmd_run(eval_path, system, live, offline, cases_filter, scoring: str = "v1")
     label = "측정값 아님(대본 모델)" if offline else "Live 측정"
     status = "PASS" if n_fail == 0 else ("FAIL" if n_ok == 0 else "LIMITED")
     print(f"출력: {path}")
-    print(f"EVAL: {status} — 2단계 실행 {n_ok}건 성공, {n_fail}건 실패 ({label}). 다음: python -m app.cli.evaluate score")
+    print(f"EVAL: {status} — 2단계 실행 {n_ok}건 성공, {n_fail}건 실패 ({label}). "
+          f"다음: .\\scripts\\evaluate.ps1 score{' -Scoring v2' if scoring == 'v2' else ''}")
     return 0 if status == "PASS" else (1 if status == "FAIL" else 3)
 
 
@@ -299,7 +306,8 @@ def score_outputs(spec: dict, outputs: list[dict], chunk_text: dict[str, str], s
         if not case or o.get("error"):
             continue
         if scoring == "v2":       # 저장된 답변·검색 목록(context_chunks)으로 서버 확정만 다시 한다. 원본 기록은 바꾸지 않는다
-            o = server_finalize(dict(o), set(o.get("context_chunks") or []), markers, "v2")
+            o = server_finalize(dict(o), set(o.get("context_chunks") or []), markers, "v2",
+                                asked_state=o.get("scoring") == "v2")
         r = E.score_output(case, o, chunk_text, markers, E.distractors_for(case, tcases) if case["type"] == "table" else None)
         u = o.get("usage") or {}
         cost = estimate(u.get("by_model") or {})
@@ -326,7 +334,7 @@ def _print_v2_changes(old: list[dict], new: list[dict], post_hoc: bool) -> None:
         print("  없음")
     review = [f"{r['case_id']}/{r['system']}" for r in new if r["needs_review"]]
     if review:
-        print(f"  사람이 확인할 행(규칙으로 정한 PARTIAL): {', '.join(review)}")
+        print(f"  사람이 확인할 행(규칙으로 정한 부분 답변·인용이 있는 보류): {', '.join(review)}")
     if post_hoc:
         print("  주의: v2는 v1 실행 결과를 본 뒤에 만든 사후 기준이다. 저장된 출력을 다시 채점한 값이며 새 측정이 아니다. v1 값과 함께 적는다.")
 
@@ -360,6 +368,17 @@ def cmd_score(eval_path, outputs_path, scoring: str = "v1") -> int:
         print(f"EVAL: BLOCKED — 출력 파일 없음: {p} (먼저 run)")
         return 2
     outputs = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if scoring == "v1" and any(o.get("scoring") == "v2" for o in outputs):
+        print("EVAL: FAIL — v2로 실행한 출력은 v1로 채점하지 않습니다(프롬프트와 판단 규칙이 다름). "
+              "→ .\\scripts\\evaluate.ps1 score -Scoring v2 (결과 파일은 바꾸지 않았습니다)")
+        return 1
+    known = {c["case_id"] for c in spec["cases"]}
+    skipped = [f"{o.get('case_id') or '?'}/{o.get('system') or '?'}({'평가셋에 없는 사례' if o.get('case_id') not in known else o['error']})"
+               for o in outputs if o.get("case_id") not in known or o.get("error")]
+    if len(skipped) == len(outputs):
+        print(f"EVAL: FAIL — 0행 채점(채점할 수 있는 출력 없음, 제외 {len(skipped)}행. 결과 파일은 바꾸지 않았습니다)"
+              + (f": {', '.join(skipped)}" if skipped else ""))
+        return 1
     ids = sorted({c for o in outputs for c in (o.get("citations") or [])})
     chunk_text = {}
     if ids:
@@ -393,9 +412,13 @@ def cmd_score(eval_path, outputs_path, scoring: str = "v1") -> int:
     if "offline-mock" in modes:
         print("  주의: offline-mock 행은 대본 모델 출력이다. 실제 비교 결과로 쓰지 않는다.")
     print(f"기록표: {sheet}")
-    status = "FAIL" if not rows else ("LIMITED" if modes == ["offline-mock"] else "PASS")
-    print(f"EVAL: {status} — {len(rows)}행 채점" + (" (대본 모델: 측정값 아님)" if status == "LIMITED" else ""))
-    return 0 if rows else 1
+    offline_only = modes == ["offline-mock"]
+    if skipped:      # 실패한 행을 조용히 분모에서 빼지 않는다
+        print(f"  주의: 위 합계의 분모에 들어가지 않은 행 {len(skipped)}개 — {', '.join(skipped)}")
+    status = "LIMITED" if offline_only or skipped else "PASS"
+    print(f"EVAL: {status} — {len(rows)}행 채점" + (f", {len(skipped)}행 제외" if skipped else "")
+          + (" (대본 모델: 측정값 아님)" if offline_only else ""))
+    return 3 if skipped else 0
 
 
 def cmd_template() -> int:

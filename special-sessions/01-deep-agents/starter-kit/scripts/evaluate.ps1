@@ -12,6 +12,11 @@ param([Parameter(Position = 0, Mandatory = $true)][ValidateSet('retrieval', 'run
       [switch]$Live, [switch]$Offline, [string[]]$Cases, [string]$CorpusDir, [string]$Outputs,
       [ValidateSet('v1', 'v2')][string]$Scoring = 'v1')
 . "$PSScriptRoot\_common.ps1"
+# 상대 경로는 지금 폴더 기준으로 읽는다(Python은 backend 폴더에서 실행된다)
+if ($Outputs) { $Outputs = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Outputs) }
+if ($PSBoundParameters.ContainsKey('Cases') -and -not (($Cases -join '') -replace '[,\s]', '')) {
+    throw "-Cases가 비어 있습니다. 사례 ID를 적거나, 전체를 실행하려면 -Cases를 빼세요."
+}
 $vars = Get-LiveEnv
 if ($Offline) { $vars = Get-OfflineEnv }
 Invoke-WithEnv $vars {

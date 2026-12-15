@@ -427,6 +427,12 @@ def test_notify_mode_check_warns_on_unknown_value(raw, mode, warn):
         assert "slack" in note and "preview" in note
 
 
+def test_notify_mode_warning_hides_pasted_secret():
+    from app.config import notify_mode_check
+    mode, note = notify_mode_check("https://hooks.example/T0/abc123")
+    assert mode == "preview" and "abc123" not in note and "hooks" not in note
+
+
 def test_check_env_shows_notify_mode_warning(monkeypatch, capsys):
     from app import config
     from app.cli import check_env

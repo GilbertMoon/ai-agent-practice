@@ -147,7 +147,8 @@ def notify_mode_check(raw: str | None) -> tuple[str, str | None]:
     text = "" if raw is None else str(raw).strip()
     if not text or text.lower() in NOTIFY_MODES:
         return text.lower() or "preview", None
-    return "preview", f"'{text}'은(는) 없는 모드여서 preview(미리보기, 외부 전송 없음)로 동작합니다"
+    shown = f"'{text}'은(는)" if re.fullmatch(r"[A-Za-z_-]{1,12}", text) else "적힌 값은"   # 잘못 붙여 넣은 URL·토큰을 출력하지 않는다
+    return "preview", f"{shown} 없는 모드여서 preview(미리보기, 외부 전송 없음)로 동작합니다"
 
 
 def ttl_minutes_check(raw: str | None) -> tuple[int, str | None]:
