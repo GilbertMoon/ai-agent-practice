@@ -70,5 +70,13 @@ export const streamUrl = (u: string, id: string, after = 0) =>
 export const downloadUrl = (u: string, id: string) =>
   `${BASE}/runs/${encodeURIComponent(id)}/report/download?user=${encodeURIComponent(u)}`;
 
-export const errorText = (e: unknown) =>
-  e instanceof ApiError ? `${e.message} (${e.code})` : "서버에 연결할 수 없습니다. 백엔드가 실행 중인지 확인하세요.";
+export const OFFLINE_TEXT = "서버에 연결할 수 없습니다. 백엔드가 실행 중인지 확인하세요.";
+
+/** 개발 서버 프록시(Vite)가 백엔드에 닿지 못하면 JSON 오류 본문 없이 502·503·504를 돌려준다(#325). */
+export const isGatewayError = (e: ApiError) => [502, 503, 504].includes(e.status) && e.code === `HTTP_${e.status}`;
+
+export const errorText = (e: unknown) => {
+  if (!(e instanceof ApiError)) return OFFLINE_TEXT;
+  if (isGatewayError(e)) return `${OFFLINE_TEXT} (${e.code})`;
+  return `${e.message} (${e.code})`;
+};

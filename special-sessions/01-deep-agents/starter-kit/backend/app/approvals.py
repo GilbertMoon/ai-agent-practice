@@ -122,10 +122,20 @@ def expires_at(a: dict) -> datetime | None:
     return created + timedelta(minutes=get_settings().approval_ttl_minutes)
 
 
+# 이미 닫힌 요청의 오류 코드(#325). 대체·만료로 닫힌 요청은 상태별 코드, 사람이 결정한 요청은 ALREADY_DECIDED.
+# 메시지는 예전과 같다("현재 상태 X에서는 결정할 수 없습니다."). EXPIRED는 '지금 막 만료를 확인한 경우'와 같은 코드다.
+CLOSED_CODES = {"SUPERSEDED": "SUPERSEDED", "EXPIRED": "EXPIRED"}
+
+
+def closed_code(status: str) -> str:
+    return CLOSED_CODES.get(status, "ALREADY_DECIDED")
+
+
 def check_validity(conn, a: dict, at: datetime | None = None) -> dict:
     """승인 가능 여부(조회 전용 — 상태를 바꾸지 않는다). at: 시험·실습용 기준 시각(없으면 DB 서버 시각)."""
     if a["status"] != "PENDING_APPROVAL":
-        return {"ok": False, "code": "ALREADY_DECIDED", "message": f"현재 상태 {a['status']}에서는 결정할 수 없습니다."}
+        return {"ok": False, "code": closed_code(a["status"]),
+                "message": f"현재 상태 {a['status']}에서는 결정할 수 없습니다."}
     if _expired(conn, a, at):
         return {"ok": False, "code": "EXPIRED", "reason": "EXPIRED",
                 "message": "승인 요청 유효시간이 지났습니다. 이전 요청으로는 발송하지 않습니다. 최신 상태로 새 사례를 만드세요."}
@@ -170,7 +180,8 @@ def decide(approval_id: str, user_id: str, approve: bool, comment: str | None = 
         a = c.execute("SELECT * FROM approvals WHERE approval_id=%s AND user_id=%s FOR UPDATE",
                       (approval_id, user_id)).fetchone()
         if a["status"] != "PENDING_APPROVAL":
-            raise ApprovalError("ALREADY_DECIDED", f"현재 상태 {a['status']}에서는 결정할 수 없습니다.")
+            # run_id를 붙이지 않는다: 이미 닫힌 요청이라 실행 마무리(runs.finish_superseded)를 다시 하지 않는다.
+            raise ApprovalError(closed_code(a["status"]), f"현재 상태 {a['status']}에서는 결정할 수 없습니다.")
         run = c.execute("SELECT status FROM runs WHERE run_id=%s FOR UPDATE", (a["run_id"],)).fetchone()
         if not run or run["status"] != "WAITING_APPROVAL":
             raise ApprovalError("RUN_NOT_WAITING", "실행이 승인 대기 상태가 아니어서 결정할 수 없습니다.")

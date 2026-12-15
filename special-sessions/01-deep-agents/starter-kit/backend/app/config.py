@@ -135,12 +135,45 @@ def _kit_path(raw: str | None, default: Path) -> Path:
     return p if p.is_absolute() else (APP_ROOT / p)
 
 
-def _ttl_minutes(raw: str | None) -> int:
-    """승인 유효시간(분). 비었거나 숫자가 아니면 기본 1440분, 최소 1분."""
+TTL_DEFAULT_MINUTES = 1440
+TTL_MAX_MINUTES = 525600            # 1년. 이보다 크면 DB 시각 계산이 넘칠 수 있어 상한으로 보정한다
+
+
+def ttl_minutes_check(raw: str | None) -> tuple[int, str | None]:
+    """승인 유효시간(분)과 보정 안내. 안내가 None이면 그대로 쓴 값이다(check-env가 WARN으로 보여 준다).
+
+    - 비어 있으면 기본 1440분(안내 없음)
+    - 정수가 아닌 숫자(0.5, 1e3)는 반올림한 정수 분으로, 1 미만은 1분으로, 상한 초과는 상한으로 보정한다
+    - 숫자가 아니면 기본 1440분
+    """
+    text = "" if raw is None else str(raw).strip()
+    if not text:
+        return TTL_DEFAULT_MINUTES, None
     try:
-        return max(1, int(str(raw).strip()))
-    except (TypeError, ValueError):
-        return 1440
+        return _ttl_clamp(int(text), text)
+    except ValueError:
+        pass
+    try:
+        f = float(text)
+    except ValueError:
+        return TTL_DEFAULT_MINUTES, f"'{text}'은(는) 숫자가 아니어서 기본 {TTL_DEFAULT_MINUTES}분을 씁니다"
+    if f != f or f in (float("inf"), float("-inf")):
+        return TTL_DEFAULT_MINUTES, f"'{text}'은(는) 쓸 수 없는 값이어서 기본 {TTL_DEFAULT_MINUTES}분을 씁니다"
+    n, note = _ttl_clamp(int(round(f)), text)
+    return n, note or f"'{text}'은(는) 정수가 아니어서 {n}분으로 보정했습니다(분 단위 정수만 씁니다)"
+
+
+def _ttl_clamp(n: int, text: str) -> tuple[int, str | None]:
+    if n < 1:
+        return 1, f"'{text}'은(는) 1분보다 작아서 최소 1분으로 보정했습니다"
+    if n > TTL_MAX_MINUTES:
+        return TTL_MAX_MINUTES, f"'{text}'은(는) 상한보다 커서 {TTL_MAX_MINUTES}분(1년)으로 보정했습니다"
+    return n, None
+
+
+def _ttl_minutes(raw: str | None) -> int:
+    """승인 유효시간(분). 비었거나 숫자가 아니면 기본 1440분, 최소 1분(보정 규칙은 ttl_minutes_check)."""
+    return ttl_minutes_check(raw)[0]
 
 
 @lru_cache(maxsize=1)

@@ -7,6 +7,8 @@
   (a) FixtureDescriptionProvider — 기본. data/fixtures/figures/descriptions.json(사람이 이미지와 대조해 쓴 예시 설명).
   (b) OpenAIVisionProvider — 명시적으로 --vision-api를 줄 때만. OPENAI_API_KEY가 없으면 보내지 않는다.
       Vision 결과는 항상 UNVERIFIED로 시작한다(사람이 검토해 fixture에 VERIFIED로 옮겨야 색인됨).
+      호출마다 HTTP 상태·finish_reason·토큰(추론 토큰 포함)을 기록한다. 빈 응답·출력 한도 잘림은 한도를 늘려
+      1회만 다시 시도하고, 그래도 실패하면 vision_status=FAILED와 사유를 남긴다(설명 필드는 모두 비움).
 - 색인: validation_status == VERIFIED인 설명만 넣는다. 캡션이 연결되지 않은 그림(NEEDS_REVIEW)은 색인하지 않는다.
     caption 모드: "[그림] <캡션>"
     vision 모드 : "[그림] <캡션> | 설명(AI 생성·검토됨): <설명>"  (검토된 설명이 없으면 caption 모드와 같은 텍스트)
@@ -18,6 +20,7 @@ import base64
 import hashlib
 import json
 import re
+import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -61,6 +64,10 @@ class FigureRecord:
     validation_status: str = UNVERIFIED
     verified_by: str | None = None
     review_notes: str = ""
+    # Vision API 시도 결과(--vision-api일 때만): None(보내지 않음) | DRAFT(초안 받음, UNVERIFIED) | FAILED(사유는 vision_error)
+    vision_status: str | None = None
+    vision_attempts: int = 0
+    vision_error: str | None = None
 
     @property
     def figure_id(self) -> str:
@@ -225,16 +232,33 @@ VISION_PROMPT = ("산업안전 교육 자료의 그림입니다. 그림에 실�
                  "추측·법령 해석은 쓰지 마세요.")
 
 
+VISION_MAX_COMPLETION_TOKENS = 1200   # 첫 시도 출력 한도(추론 토큰 포함). 400이면 추론 모델이 한도를 다 써 빈 응답이 났다(#326 K1)
+VISION_MAX_ATTEMPTS = 2               # 빈 응답·한도 잘림·일시 오류에만 1회 재시도(재시도 때 한도 2배)
+VISION_RETRYABLE_HTTP = (408, 429, 500, 502, 503, 504)
+DRAFT, FAILED = "DRAFT", "FAILED"
+
+
+def _usage(j: dict) -> dict:
+    u = j.get("usage") or {}
+    det = u.get("completion_tokens_details") or {}
+    return {"prompt_tokens": int(u.get("prompt_tokens") or 0), "completion_tokens": int(u.get("completion_tokens") or 0),
+            "reasoning_tokens": int(det.get("reasoning_tokens") or 0), "total_tokens": int(u.get("total_tokens") or 0)}
+
+
 class OpenAIVisionProvider:
     """(선택·유료) OpenAI Chat Completions에 이미지를 보내 설명을 받는다. 테스트에서는 실행하지 않는다(MockTransport).
 
     - API 키가 없으면 VisionUnavailable(전송하지 않음).
     - 결과는 UNVERIFIED. 사람 검토 없이 색인되지 않는다.
+    - 호출마다 기록(self.log): 그림 ID, 시도 번호, HTTP 상태, finish_reason, 입력·출력·추론 토큰, 출력 글자 수, 시간, 오류.
+    - 추론 강도(reasoning_effort)를 함께 보낸다(기본 low). 모델이 이 값을 받지 않으면(HTTP 400) 빼고 다시 보낸다.
     """
     source = "vision_api"
     URL = "https://api.openai.com/v1/chat/completions"
 
-    def __init__(self, api_key: str | None, model: str, transport=None, timeout: float = 60.0):
+    def __init__(self, api_key: str | None, model: str, transport=None, timeout: float = 60.0,
+                 reasoning_effort: str | None = "low", max_completion_tokens: int = VISION_MAX_COMPLETION_TOKENS,
+                 max_attempts: int = VISION_MAX_ATTEMPTS):
         if not api_key:
             raise VisionUnavailable("OPENAI_API_KEY가 없어 Vision API로 보내지 않습니다(.env 확인).")
         if not model:
@@ -243,38 +267,132 @@ class OpenAIVisionProvider:
         self.model = model
         self.client = httpx.Client(transport=transport, timeout=timeout,
                                    headers={"Authorization": f"Bearer {api_key}"})
-        self.calls = 0
+        self.reasoning_effort = (reasoning_effort or "").strip() or None
+        self.max_completion_tokens = max(16, int(max_completion_tokens))
+        self.max_attempts = max(1, int(max_attempts))
+        self.calls = 0              # 실제로 보낸 HTTP 요청 수(재시도 포함)
+        self.retries = 0
+        self.failures = 0           # 재시도 뒤에도 설명을 받지 못한 그림 수
+        self.figures = 0            # 설명을 요청한 그림 수
+        self.log: list[dict] = []
+        self.last_attempts = 0
+        self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0}
 
-    def describe(self, png: bytes, caption: str | None) -> str:
+    def _post_once(self, content: list, budget: int, figure_id: str | None, attempt: int) -> tuple[str | None, dict]:
+        """요청 1회. (설명 또는 None, 기록). 기록의 retryable이 True면 다시 시도할 만한 실패다."""
+        import httpx  # noqa: PLC0415
+        payload = {"model": self.model, "max_completion_tokens": budget,
+                   "messages": [{"role": "user", "content": content}]}
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
+        rec = {"figure_id": figure_id, "attempt": attempt, "max_completion_tokens": budget,
+               "reasoning_effort": self.reasoning_effort, "http_status": None, "finish_reason": None,
+               "prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0, "output_chars": 0,
+               "ms": 0, "error": None, "retryable": False}
+        t0 = time.perf_counter()
+        try:
+            r = self.client.post(self.URL, json=payload)
+        except httpx.HTTPError as exc:
+            rec.update(ms=round((time.perf_counter() - t0) * 1000), error=f"Vision 호출 실패: {type(exc).__name__}",
+                       retryable=isinstance(exc, (httpx.TimeoutException, httpx.TransportError)))
+            self.log.append(rec)
+            return None, rec
+        except Exception as exc:  # noqa: BLE001 — 실패는 '설명 없음'으로 처리한다
+            rec.update(ms=round((time.perf_counter() - t0) * 1000), error=f"Vision 호출 실패: {type(exc).__name__}")
+            self.log.append(rec)
+            return None, rec
+        self.calls += 1
+        rec.update(http_status=r.status_code, ms=round((time.perf_counter() - t0) * 1000))
+        if r.status_code == 400 and self.reasoning_effort and "reasoning_effort" in (r.text or ""):
+            # 이 모델은 추론 강도를 받지 않는다(비추론 모델 등): 빼고 같은 시도를 다시 보낸다(재시도로 세지 않음)
+            rec["error"] = "reasoning_effort 미지원 → 빼고 다시 보냄"
+            self.log.append(rec)
+            self.reasoning_effort = None
+            return self._post_once(content, budget, figure_id, attempt)
+        if r.status_code >= 400:
+            rec.update(error=f"Vision 호출 실패: HTTP {r.status_code}", retryable=r.status_code in VISION_RETRYABLE_HTTP)
+            self.log.append(rec)
+            return None, rec
+        try:
+            j = r.json()
+            choice = j["choices"][0]
+            msg = choice.get("message") or {}
+            text = msg.get("content") or ""
+        except Exception as exc:  # noqa: BLE001
+            rec["error"] = f"Vision 호출 실패: 응답 형식 {type(exc).__name__}"
+            self.log.append(rec)
+            return None, rec
+        u = _usage(j)
+        for k in self.usage:
+            self.usage[k] += u[k]
+        fr = choice.get("finish_reason")
+        text = redact(normalize(text))[0].strip() if isinstance(text, str) else ""
+        rec.update(finish_reason=fr, prompt_tokens=u["prompt_tokens"], completion_tokens=u["completion_tokens"],
+                   reasoning_tokens=u["reasoning_tokens"], output_chars=len(text))
+        if msg.get("refusal"):
+            rec["error"] = "Vision 응답 거절(refusal)"
+        elif not text:
+            rec.update(error=f"Vision 응답이 비어 있음(finish_reason={fr}, 출력 토큰 {u['completion_tokens']} 중 "
+                             f"추론 {u['reasoning_tokens']})", retryable=fr in ("length", "stop", None))
+        elif fr == "length":
+            rec.update(error=f"Vision 응답이 출력 한도({budget})에서 잘림(finish_reason=length)", retryable=True)
+        elif fr not in ("stop", None):
+            rec["error"] = f"Vision 응답 비정상 종료(finish_reason={fr})"
+        self.log.append(rec)
+        return (None if rec["error"] else text), rec
+
+    def describe(self, png: bytes, caption: str | None, figure_id: str | None = None) -> str:
         content = [{"type": "text", "text": VISION_PROMPT + (f"\n캡션(원문): {caption}" if caption else "")},
                    {"type": "image_url",
                     "image_url": {"url": "data:image/png;base64," + base64.b64encode(png).decode()}}]
-        try:
-            r = self.client.post(self.URL, json={"model": self.model, "max_completion_tokens": 400,
-                                                 "messages": [{"role": "user", "content": content}]})
-            self.calls += 1
-            r.raise_for_status()
-            text = r.json()["choices"][0]["message"]["content"]
-        except Exception as exc:  # noqa: BLE001 — 실패는 '설명 없음'으로 처리한다
-            raise DescriptionError(f"Vision 호출 실패: {type(exc).__name__}") from exc
-        if not text or not text.strip():
-            raise DescriptionError("Vision 응답이 비어 있음")
-        return text.strip()
+        rec: dict = {}
+        for attempt in range(1, self.max_attempts + 1):
+            self.last_attempts = attempt
+            budget = self.max_completion_tokens * attempt          # 재시도 때 출력 한도를 늘린다(추론 토큰 몫)
+            text, rec = self._post_once(content, budget, figure_id, attempt)
+            if text:
+                return text
+            if not rec.get("retryable") or attempt == self.max_attempts:
+                break
+            self.retries += 1
+        err = rec.get("error") or "Vision 응답이 비어 있음"
+        attempts = rec.get("attempt", 1)
+        raise DescriptionError(err + (f" — {attempts}회 시도 후 실패" if attempts > 1 else ""))
 
     def apply(self, fig: FigureRecord, png: bytes) -> bool:
+        self.figures += 1
+        self.last_attempts = 0
         try:
-            desc = self.describe(png, fig.caption)
+            desc = self.describe(png, fig.caption, fig.figure_id)
         except DescriptionError as exc:
-            fig.ai_description, fig.description_source = None, None
+            # 실패: 이전(예시) 설명까지 모두 비워 '어느 모델이 만든 설명인지'가 남지 않게 한다(#326 K2).
+            fig.ai_description = fig.description_model = fig.description_source = fig.verified_by = None
             fig.validation_status = UNVERIFIED
+            fig.vision_status, fig.vision_error = FAILED, str(exc)
+            fig.vision_attempts = self.last_attempts
             fig.review_notes = str(exc)
+            self.failures += 1
             return False
-        fig.ai_description = redact(normalize(desc))[0]
+        fig.ai_description = desc
         fig.description_model = self.model
         fig.description_source = "vision_api"
         fig.validation_status = UNVERIFIED          # 사람이 검토하기 전에는 색인하지 않는다
         fig.verified_by = None
+        fig.vision_status, fig.vision_error = DRAFT, None
+        fig.vision_attempts = self.last_attempts
+        fig.review_notes = ""
         return True
+
+    def summary(self) -> dict:
+        from collections import Counter
+
+        from app.pricing import call_cost
+        finish = Counter(str(r["finish_reason"]) for r in self.log if r["http_status"] == 200)
+        cost = call_cost(self.model, self.usage["prompt_tokens"], self.usage["completion_tokens"])
+        return {"model": self.model, "reasoning_effort": self.reasoning_effort,
+                "max_completion_tokens": self.max_completion_tokens, "figures": self.figures, "calls": self.calls,
+                "retries": self.retries, "failures": self.failures, **self.usage,
+                "finish_reasons": dict(finish), "estimated_usd": cost if cost is not None else "N/A"}
 
 
 # ---------------------------------------------------------------- 색인 텍스트
@@ -282,7 +400,8 @@ def figure_text(fig: FigureRecord, mode: str = "caption") -> str | None:
     """색인할 텍스트. 캡션이 연결되지 않았으면 None(색인 안 함)."""
     if fig.caption_status != LINKED or not fig.caption:
         return None
-    if mode == "vision" and fig.validation_status == VERIFIED and fig.ai_description:
+    if (mode == "vision" and fig.validation_status == VERIFIED and (fig.ai_description or "").strip()
+            and fig.vision_status != FAILED):
         return f"[그림] {fig.caption} | 설명(AI 생성·검토됨): {fig.ai_description}"
     return f"[그림] {fig.caption}"
 

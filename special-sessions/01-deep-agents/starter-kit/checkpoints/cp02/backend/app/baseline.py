@@ -150,11 +150,30 @@ def call_single_model(model, prompt: str):
     raise NotImplementedError("[TODO 4-5] baseline.py의 call_single_model에서 구조화 출력 단일 호출을 구현하세요.")
 
 
+TRACE_NAME = "ss01_single_call"
+
+
+def traced_single_call(model, prompt: str, metadata: dict | None = None):
+    """call_single_model을 LangSmith 루트 실행 ss01_single_call로 감싼다(#326 K7). 추적이 꺼져 있으면 그대로 부른다.
+    이름 없는 RunnableSequence 대신 이 이름·메타데이터(ss01_run_id 등)로 Trace를 찾을 수 있다. 결과는 같다."""
+    from app.config import get_settings
+    if not get_settings().langsmith_tracing:
+        return call_single_model(model, prompt)
+    from langsmith import traceable
+
+    def ss01_single_call(prompt: str):
+        return call_single_model(model, prompt)
+    meta = {"ss01_path": "baseline", "prompt_version": PROMPT_VERSION, **(metadata or {})}
+    return traceable(name=TRACE_NAME, run_type="chain", metadata=meta,
+                     tags=["ss01", "single-call", "S4-6"])(ss01_single_call)(prompt)
+
+
 def run(user_id: str, event_id: str, version: int, model, retriever: Retriever | None = None,
-        snapshot: dict | None = None) -> dict[str, Any]:
+        snapshot: dict | None = None, trace_metadata: dict | None = None) -> dict[str, Any]:
     """이벤트는 이미 events 테이블에 등록되어 있어야 한다. DB에 실행 기록을 남기지 않는다(평가 전용).
     snapshot: 비교 대상 Agent 실행이 시작할 때 기록한 입력(decision_input_snapshot). 주면 이전 처리 상태와
-    이전 버전 목록을 그 시점 값으로 쓴다(같은 입력 조건)."""
+    이전 버전 목록을 그 시점 값으로 쓴다(같은 입력 조건).
+    trace_metadata: (선택) LangSmith ss01_single_call 루트에 붙일 메타데이터(예: 비교 대상 ss01_run_id)."""
     t0 = time.perf_counter()
     ctx = _context(user_id, event_id, version)
     if snapshot is not None:
@@ -174,7 +193,8 @@ def run(user_id: str, event_id: str, version: int, model, retriever: Retriever |
         event=dump(e),
         evidence="\n".join(f"- [{h.chunk_id}] {h.title} p.{h.page} (유사도 {h.score:.3f}): {h.text[:law_refs.MODEL_VIEW_CHARS]}" for h in hits)
         or "(관련도 하한 이상 검색 결과 없음)")
-    raw, parsed = call_single_model(model, prompt)                              # TODO 4-5
+    raw, parsed = traced_single_call(model, prompt, {"event_id": event_id, "event_version": version,
+                                                     "ss01_user_id": user_id, **(trace_metadata or {})})   # TODO 4-5
     usage = getattr(raw, "usage_metadata", None) or {}
     proposal = DecisionProposal(**parsed.model_dump(exclude={"report_markdown"})) if parsed else None
     # Deep Agent 경로와 같은 법령 표기 규칙을 적용한다(비교 공정성).
