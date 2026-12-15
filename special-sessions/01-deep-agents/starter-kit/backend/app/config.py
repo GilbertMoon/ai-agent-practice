@@ -139,6 +139,17 @@ TTL_DEFAULT_MINUTES = 1440
 TTL_MAX_MINUTES = 525600            # 1년. 이보다 크면 DB 시각 계산이 넘칠 수 있어 상한으로 보정한다
 
 
+NOTIFY_MODES = ("off", "preview", "relay")
+
+
+def notify_mode_check(raw: str | None) -> tuple[str, str | None]:
+    """알림 모드와 보정 안내. 없는 값(예: slack)은 외부 전송이 없는 preview로 바꾸고 안내를 돌려준다(조용히 넘어가지 않는다)."""
+    text = "" if raw is None else str(raw).strip()
+    if not text or text.lower() in NOTIFY_MODES:
+        return text.lower() or "preview", None
+    return "preview", f"'{text}'은(는) 없는 모드여서 preview(미리보기, 외부 전송 없음)로 동작합니다"
+
+
 def ttl_minutes_check(raw: str | None) -> tuple[int, str | None]:
     """승인 유효시간(분)과 보정 안내. 안내가 None이면 그대로 쓴 값이다(check-env가 WARN으로 보여 준다).
 
@@ -229,8 +240,7 @@ def get_settings() -> Settings:
         max_queued_runs=int(v.get("SS01_MAX_QUEUED_RUNS", "10")),
         sse_max_seconds=float(v.get("SS01_SSE_MAX_SECONDS", "900")),
         approval_ttl_minutes=_ttl_minutes(v.get("SS01_APPROVAL_TTL_MINUTES", "")),
-        notify_mode=(v.get("SS01_NOTIFY_MODE", "preview").strip().lower()
-                     if v.get("SS01_NOTIFY_MODE", "preview").strip().lower() in ("off", "preview", "relay") else "preview"),
+        notify_mode=notify_mode_check(v.get("SS01_NOTIFY_MODE"))[0],
         relay_url=v.get("SS01_RELAY_URL", "").strip(),
         relay_token=v.get("SS01_RELAY_TOKEN", ""),
         app_public_url=(v.get("SS01_APP_PUBLIC_URL") or "http://localhost:5173").rstrip("/"),

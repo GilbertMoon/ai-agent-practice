@@ -100,3 +100,9 @@ Deep Agent(agent). agent 경로는 `submit_decision`(LLM 제안) → `finalize()
 **`advanced/ss01_advanced_03_always_on_scheduling`** — 외부 공지 상시 수집(`collect-notices.ps1`, 선택 · Phase 2 개념).
 그림 읽는 법: 윗줄은 Kit에 있는 수집기 흐름(출처 → `collect_once()` → 항목 분류)이고, 오른쪽 아래 "전달"은 기본으로 꺼져 있다가 켜면 STAGE 3 `submit_event`로 들어간다.
 왼쪽 아래 점선 칸은 Kit에 없는 운영 개념(OS 스케줄러, 웹훅 푸시)이며 기본 실습에서는 다루지 않는다.
+
+**`advanced/ss01_advanced_04_single_call_vs_deep_agent_measured`** — 같은 질문 9개에 대한 Single-call과 Deep Agent의 실측 비교(2026-12-15, 18회, 채점 방식 v1).
+그림 읽는 법: 윗줄은 정확도(분모가 서로 달라 분수로 적었다), 아랫줄은 입력 토큰과 시간 합계다. 표본이 작은 1회 측정이며 질문 하나에 답하는 일만 쟀다.
+
+**`advanced/ss01_advanced_05_when_to_use_deep_agents`** — Deep Agents를 언제 쓰는가: Single-call → 고정 워크플로 → Deep Agent.
+그림 읽는 법: 왼쪽에서 시작해 필요한 기능이 있을 때만 오른쪽으로 간다. 아래 6개 질문에 "예"가 거의 없으면 Deep Agent의 추가 비용을 설명하기 어렵다.

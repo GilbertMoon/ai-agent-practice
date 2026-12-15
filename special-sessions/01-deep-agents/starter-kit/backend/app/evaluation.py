@@ -93,6 +93,42 @@ def is_hold(output: dict, markers: list[str]) -> bool:
     return any(m in text for m in markers)
 
 
+# ---------------------------------------------------------------- 채점 방식 v2(2026-12-15, v1 전체 실행 뒤에 만든 사후 규칙)
+# v1: 답변 전체에서 보류 표지(hold_markers)를 부분 문자열로 찾는다. 값을 모두 답하고 끝에 "예외 조건은 근거 부족"이라고
+#     한계를 적어도 답변 전체가 보류가 된다. 실행 전에 고정한 기준이므로 v1은 바꾸지 않고 기본값으로 남긴다.
+# v2: 답변 상태를 명시한다 — ANSWER(답변) | PARTIAL(답변했고 일부는 근거 부족) | HOLD(보류).
+#     ① 모델이 첫 줄에 선언한 '판단: …'이 있으면 그것을 쓴다(source=declared)
+#     ② 없으면 문장 단위 규칙으로 정한다(source=rule). 한계: 질문의 핵심은 못 답하고 주변 사실만 인용한 답도 PARTIAL이
+#        될 수 있으므로 규칙으로 정한 PARTIAL에는 needs_review를 붙여 사람이 확인한다.
+SCORINGS = ("v1", "v2")
+STATES = {"답변": "ANSWER", "부분답변": "PARTIAL", "보류": "HOLD"}
+DECLARED = re.compile(r"^[\s*_#>\-]*판단[\s*_]*[::][\s*_]*(부분\s*답변|답변|보류)[\s*_.]*$")
+ABSTAIN_V2 = ("찾지 못", "찾을 수 없")      # v1 표지에 더하는 보류 표현
+SENTENCE = re.compile(r"[^\n]+?(?:(?<=[다요음함])[.](?:\*\*)?(?:\s*\[\[[^\]\n]+\]\])*|$)", re.M)
+
+
+def declared_state(answer: str) -> str | None:
+    """첫 줄의 '판단: 답변|부분 답변|보류' 선언. 없거나 형식이 다르면 None(추측하지 않는다)."""
+    first = next((ln for ln in (answer or "").splitlines() if ln.strip()), "")
+    m = DECLARED.match(first)
+    return STATES[re.sub(r"\s+", "", m.group(1))] if m else None
+
+
+def answer_state(answer: str, markers: list[str]) -> dict:
+    """v2 답변 상태: {"state": ANSWER|PARTIAL|HOLD, "source": declared|rule, "needs_review": bool}."""
+    state = declared_state(answer)
+    if state:
+        return {"state": state, "source": "declared", "needs_review": False}
+    words = (*markers, *ABSTAIN_V2)
+    units = [u.strip() for u in SENTENCE.findall(answer or "") if u.strip(" *-#\t")]
+    abstains = [any(w in u for w in words) for u in units]
+    if not units or (any(abstains) and (abstains[0] or not any(citations(u) and not a for u, a in zip(units, abstains)))):
+        state = "HOLD"            # 첫 문장이 보류(프롬프트의 약속)이거나, 보류 문장 말고 인용된 답이 없다
+    else:
+        state = "PARTIAL" if any(abstains) else "ANSWER"
+    return {"state": state, "source": "rule", "needs_review": state == "PARTIAL"}
+
+
 def unit_missing(fact: str, answer: str) -> bool:
     """숫자는 답변에 있는데 그 숫자 뒤 단위가 원문과 다르거나 빠진 경우."""
     m = NUM_UNIT.search(fact)

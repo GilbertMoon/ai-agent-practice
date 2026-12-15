@@ -237,10 +237,13 @@ def main() -> int:
     rows.append(("OpenAI 키(Live 실습)", "PASS" if s.live_ready else "INFO",
                  f"key {keys}, chat {s.chat_model or 'missing'}, embedding {s.embedding_model or 'missing'}"
                  + ("" if s.live_ready else " → 키 없이도 -Offline 실습은 가능")))
-    from app.config import _load_env, ttl_minutes_check
+    from app.config import _load_env, notify_mode_check, ttl_minutes_check
     ttl, ttl_note = ttl_minutes_check(_load_env().get("SS01_APPROVAL_TTL_MINUTES"))
     if ttl_note:
         rows.append(("승인 유효시간", "WARN", f"SS01_APPROVAL_TTL_MINUTES: {ttl_note} → .env에 분 단위 정수를 적으세요"))
+    mode_note = notify_mode_check(_load_env().get("SS01_NOTIFY_MODE"))[1]
+    if mode_note:
+        rows.append(("알림 모드", "WARN", f"SS01_NOTIFY_MODE: {mode_note} → .env에 off, preview, relay 중 하나를 적으세요"))
     if args.live:
         report["llm"] = check_llm(s)
         report["embedding"] = check_embedding(s)

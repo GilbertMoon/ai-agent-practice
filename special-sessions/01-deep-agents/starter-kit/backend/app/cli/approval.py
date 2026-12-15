@@ -47,6 +47,10 @@ def main() -> int:
         for r in rows:
             print(f"{approvals.request_ref(str(r['approval_id'])):<10} {r['event_id'] + ' v' + str(r['event_version']):<22} "
                   f"{r['status']:<17} {str(r['expires_at'] or '-'):<26} {r['closed_reason'] or '-':<16} {r['notify'] or '-'}")
+        from app.config import _load_env, notify_mode_check
+        note = notify_mode_check(_load_env().get("SS01_NOTIFY_MODE"))[1]
+        if note:
+            print(f"주의: SS01_NOTIFY_MODE: {note}")
         print(f"APPROVAL: PASS — {len(rows)}건(이번 조회에서 만료 처리 {expired}건), 알림 모드 {get_settings().notify_mode}")
         return 0
     aid = _find(a.user, a.ref)

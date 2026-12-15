@@ -415,3 +415,24 @@ def test_detail_redacts_org_and_project_ids():
     d = _detail(Exception("429 for organization org-AbC123xyz in Project proj_Xyz789"))
     assert "org-AbC123xyz" not in d and "proj_Xyz789" not in d
     assert "org_<redacted>" in d and "proj_<redacted>" in d
+
+
+@pytest.mark.parametrize("raw,mode,warn", [(None, "preview", False), ("", "preview", False), (" Relay ", "relay", False),
+                                           ("off", "off", False), ("slack", "preview", True)])
+def test_notify_mode_check_warns_on_unknown_value(raw, mode, warn):
+    from app.config import notify_mode_check
+    got, note = notify_mode_check(raw)
+    assert got == mode and bool(note) is warn
+    if warn:
+        assert "slack" in note and "preview" in note
+
+
+def test_check_env_shows_notify_mode_warning(monkeypatch, capsys):
+    from app import config
+    from app.cli import check_env
+    real = config._load_env
+    monkeypatch.setattr(config, "_load_env", lambda *a, **k: {**real(*a, **k), "SS01_NOTIFY_MODE": "slack"})
+    monkeypatch.setattr("sys.argv", ["check_env"])
+    check_env.main()
+    line = next(ln for ln in capsys.readouterr().out.splitlines() if "알림 모드" in ln)
+    assert "WARN" in line and "slack" in line and "relay" in line
