@@ -407,3 +407,52 @@ def test_tail_db_error_leaves_running_for_next_attempt(agent, monkeypatch):
     out = runs.recover_on_startup()
     assert out["finalized_after_resume"] == 1
     _assert_completed_once(rid, agent, m, t)
+
+
+# ---------------------------------------------------------------- 재시작 없이 발송 직후 예외(모델 429·DB 오류 등)
+def _error_after_execute(monkeypatch):
+    """Tool이 Outbox 행 + EXECUTED를 커밋한 뒤 일반 예외가 난다(프로세스는 살아 있다)."""
+    current = approvals.execute_review_request
+
+    def wrapped(run_id, args):
+        current(run_id, args)
+        raise RuntimeError("model 429 after the send")
+    monkeypatch.setattr(approvals, "execute_review_request", wrapped)
+
+
+def test_error_after_send_finalizes_without_restart(agent, monkeypatch):
+    rid, aid = _pending()
+    _error_after_execute(monkeypatch)
+    m = agent["model"]
+    runs.decide_and_resume(aid, U, approve=True, run_async=False)
+    s = _state(rid)
+    assert (s["status"], s["approval"], s["outbox"]) == ("COMPLETED", "EXECUTED", 1), s
+    assert EXECUTED_LABEL in _section10(s["markdown"]), "발송된 요청을 '승인 대기'로 보고하면 안 된다"
+    assert db.fetch_one("SELECT count(*) AS n FROM outbox")["n"] == 1
+    assert agent["model"] == m + 1, "재개 1번 외에 모델을 다시 부르지 않는다"
+    assert len(_events(rid, "run_completed")) == 1 and not _events(rid, "run_failed")
+
+
+def test_error_after_send_and_tail_failure_fails_without_resend(agent, monkeypatch):
+    rid, aid = _pending()
+    _error_after_execute(monkeypatch)
+
+    def save_fails(*a, **k):
+        raise RuntimeError("db down")
+    monkeypatch.setattr(reports, "save", save_fails)
+    runs.decide_and_resume(aid, U, approve=True, run_async=False)
+    s = _state(rid)
+    assert (s["status"], s["approval"], s["outbox"]) == ("FAILED", "EXECUTED", 1), s
+    assert "INTERRUPTED_AFTER_SEND" in str(s["error"])
+    assert db.fetch_one("SELECT count(*) AS n FROM outbox")["n"] == 1
+
+
+def test_error_before_send_still_fails_and_closes_approval(agent, monkeypatch):
+    rid, aid = _pending()
+
+    def boom(run_id, args):
+        raise RuntimeError("tool failed before send")
+    monkeypatch.setattr(approvals, "execute_review_request", boom)
+    runs.decide_and_resume(aid, U, approve=True, run_async=False)
+    s = _state(rid)
+    assert (s["status"], s["approval"], s["outbox"]) == ("FAILED", "FAILED", 0), s

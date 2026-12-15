@@ -820,6 +820,17 @@ def _safe_resume(run_id: str, approve: bool, comment: str | None) -> None:
             _resume(run_id, approve, comment)
         except Exception as exc:  # noqa: BLE001
             log.exception("resume %s failed", run_id)
+            # 이미 Mock 발송이 기록됐다면(예: 발송 뒤 모델 429·DB 오류) '승인 대기' 보고서로 FAILED 처리하지 않는다.
+            # 재시작 복구와 같은 결정표로 다시 보고, 다시 보내지 않고 완료 기록만 마무리한다(TAIL).
+            after, after_facts = _recovery_plan(run_id)
+            if after_facts.get("outbox"):
+                if after in ("TAIL", SEND_UNVERIFIED):
+                    result = _apply_recovery(run_id, after, after_facts)
+                    if result in ("FINALIZED", SEND_UNVERIFIED, "SKIP"):
+                        return
+                _fail(run_id, RuntimeError(f"INTERRUPTED_AFTER_SEND: 검토 요청 발송(Mock) 뒤 처리가 끊겼습니다"
+                                           f"({type(exc).__name__}). 다시 보내지 않습니다."), expected_status="RUNNING")
+                return
             db.execute("UPDATE approvals SET status='FAILED', comment=%s WHERE run_id=%s AND status='APPROVED'",
                        (f"{_RESUME_FAILED}: {type(exc).__name__}", run_id))
             _fail(run_id, exc)
