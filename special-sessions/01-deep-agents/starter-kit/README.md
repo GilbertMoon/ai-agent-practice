@@ -297,7 +297,7 @@ CLI(`replay-event.ps1`, `compare.ps1`)와 백엔드(`start-backend.ps1`)는 Live
 - Live에서 `replay-event.ps1 -Reset`(`-Offline` 없이) 또는 `init-db.ps1 -ResetRuntime`(`-Offline` 없이)을 실행하면 메인 DB의 실행 이력이 모두 지워진다.
   3교시 승인 대기 건과 4교시 비교에 쓸 E01 기록이 사라진다. 색인·프로필은 남는다. Offline 초기화는 항상 `-Offline`을 함께 붙인다.
 - Live CLI 실행(`replay-event.ps1` 등)이 끝나기 전에 Ctrl+C로 끊지 않는다. 끊으면 다음 명령이 그 실행을 `FAILED`(중단)로 닫고 `REPLAY: FAIL`(`EXISTING_INTERRUPTED`)을 보여 준다. 그때는 같은 명령에 `-RetryFailed`를 붙여 다시 실행한다(Live 비용이 한 번 더 든다). CLI 실행이 끝난 뒤에 `start-backend.ps1`을 켠다(백엔드는 다른 창이 처리 중인 실행은 건드리지 않지만, 처리하던 프로세스가 사라진 실행은 시작할 때 `FAILED`로 닫는다).
-- **실행이 `RUNNING`(또는 `QUEUED`)인 동안 백엔드를 끄거나 다시 켜지 않는다.** 백엔드는 자동 재시작(`--reload`)이 없어서 4교시 TODO를 고친 뒤 다시 켜야 하는데, 그때 진행 중인 실행(예: E08 수신 직후, 승인 후 재개 중)이 있으면 다시 켜는 순간 그 실행이 `FAILED`(`INTERRUPTED_BY_RESTART`)가 된다(`-RetryFailed`로 다시 실행할 수 있지만 1~3분·비용이 더 든다). 화면에서 `WAITING_APPROVAL`이나 `COMPLETED`가 된 것을 보고 끈다.
+- **실행이 `RUNNING`(또는 `QUEUED`)인 동안 백엔드를 끄거나 다시 켜지 않는다.** 백엔드는 자동 재시작(`--reload`)이 없어서 4교시 TODO를 고친 뒤 다시 켜야 하는데, 그때 첫 분석 중인 실행(예: E08 수신 직후)이 있으면 다시 켜는 순간 그 실행이 `FAILED`(`INTERRUPTED_BY_RESTART`)가 된다(`-RetryFailed`로 다시 실행할 수 있지만 1~3분·비용이 더 든다). 승인·거절 뒤 재개 중이던 실행은 다시 켤 때 이어서 끝난다: 발송 전이면 같은 결정으로 재개하고, Mock 발송이 이미 기록됐으면 다시 보내지 않고 완료 기록(보고서 10절·`COMPLETED`)만 마무리한다. 화면에서 `WAITING_APPROVAL`이나 `COMPLETED`가 된 것을 보고 끈다.
 - **TODO 4-1 전에는 승인도 거절도 누르지 않는다**(TODO 4-1이 PASS가 될 때까지). 재개가 실패해 실행이 `FAILED`가 되고 그 승인 요청은 되살릴 수 없다(승인이면 승인 상태도 `FAILED`, 거절이면 `REJECTED`로 남는다. E08을 받기 전이면 `-RetryFailed`로 그 이벤트를 처음부터 다시 실행할 수는 있다).
 - E08(`EVT-SCF-001 v2`, 같은 사건의 실질 정정)은 **E01 승인을 끝낸 뒤** 수신한다. E01이 승인 대기인 채로 E08이 도착하면 E01 승인 요청은 새 버전에 의해 무효화(`SUPERSEDED`)된다.
 - 같은 사건을 다시 돌리려고 이벤트 파일을 복사해 version이나 event_id를 바꾸지 않는다. 뒤의 E08·E09가 `EVENT_VERSION_CONFLICT`, `STALE_VERSION`, `DUPLICATE_EVENT` 등으로 막혀 4교시 흐름이 깨진다.
@@ -524,7 +524,7 @@ starter-kit/
 | `ask.ps1`·`knowledge.ps1 -Search` | 색인이 비어 있으면 `ASK:`/`SEARCH: INDEX_NOT_READY` → 2(모델 호출 0) |
 | `start-frontend.ps1`·`start-backend.ps1` | `ALREADY_RUNNING`(화면만)·`PORT_IN_USE`·`FAIL` → 1 · Ctrl+C로 정상 중지 → 0. 모르는 인자를 주면 오류로 멈춘다 |
 
-재생 표의 `결과` 칸: `NEW_…`(이번에 새로 실행) · `EXISTING_COMPLETED`·`EXISTING_WAITING_APPROVAL`(이미 처리됨) · `EXISTING_IN_PROGRESS`(처리 중) · `NEW_FAILED`(이번 실행 실패)·`EXISTING_FAILED`·`EXISTING_INTERRUPTED`(실패·중단 → `-RetryFailed`) · `EXISTING_FAILED_AFTER_SEND`(검토 요청 기록 뒤 실패 → `-RetryFailed` 불가, 강사에게). `EXISTING_…`은 새 실행의 증거가 아니다. 사유 코드가 `DUPLICATE_EVENT`·`NON_MATERIAL_CHANGE`·`STALE_VERSION`·`ALREADY_RESOLVED`이면 LLM 없이 코드(Gate)가 끝낸 것이다.
+재생 표의 `결과` 칸: `NEW_…`(이번에 새로 실행) · `EXISTING_COMPLETED`·`EXISTING_WAITING_APPROVAL`(이미 처리됨) · `EXISTING_IN_PROGRESS`(처리 중) · `NEW_FAILED`(이번 실행 실패)·`EXISTING_FAILED`·`EXISTING_INTERRUPTED`(실패·중단 → `-RetryFailed`) · `EXISTING_FAILED_AFTER_SEND`(검토 요청 기록 뒤 실패 → `-RetryFailed` 불가, 강사에게) · `EXISTING_SEND_UNVERIFIED`(발송 여부를 확정할 수 없음 → 자동 재발송·`-RetryFailed` 없음, 강사에게). `EXISTING_…`은 새 실행의 증거가 아니다. 사유 코드가 `DUPLICATE_EVENT`·`NON_MATERIAL_CHANGE`·`STALE_VERSION`·`ALREADY_RESOLVED`이면 LLM 없이 코드(Gate)가 끝낸 것이다.
 
 | 증상 | 조치 |
 |---|---|
@@ -554,9 +554,10 @@ starter-kit/
 | 3교시 Live E01을 Ctrl+C로 끊은 뒤 같은 명령이 `결과` `EXISTING_INTERRUPTED`, 상태 `FAILED`, `REPLAY: FAIL` + `복구: … -RetryFailed …`(종료 코드 1) | 끊긴 실행을 다음 명령이 `FAILED`(중단)로 닫았다. `.\scripts\replay-event.ps1 -Event E01_scaffold_fall_v1.json -RetryFailed` → `REPLAY: PASS — 1건(새 실행 1건)`. 초기화는 필요 없다. |
 | 같은 명령이 `결과` `EXISTING_FAILED` + `REPLAY: FAIL`(종료 코드 1) | 이전 실행이 429·시간 초과 등으로 실패했다. 원인을 고친 뒤 같은 명령에 `-RetryFailed`. 그래도 실패하면 §3의 E08 경로. |
 | `결과` `EXISTING_FAILED_AFTER_SEND`("검토 요청은 이미 Mock Outbox에 기록됐지만 그 뒤 처리가 끊겼습니다 …") | 승인된 검토 요청이 Mock Outbox에 기록된 뒤 실패했다. 같은 알림이 두 번 나가지 않도록 `-RetryFailed`도 적용되지 않는다(보호 동작). 화면 `승인함`의 Mock Outbox와 `처리 이력`을 확인하고 강사에게 알린다. |
+| `결과` `EXISTING_SEND_UNVERIFIED`, 화면 `실행이 실패했습니다: SEND_UNVERIFIED: …` | 승인 상태와 Mock Outbox 기록이 서로 맞지 않아 (정상 경로에서는 생기지 않는 상태) 발송 여부를 확정할 수 없다. 같은 알림이 두 번 나가지 않도록 자동으로 다시 보내지 않고 `-RetryFailed`도 적용되지 않는다(보호 동작). 화면 `승인함`의 Mock Outbox와 `처리 이력`을 확인하고 강사에게 알린다. |
 | 3교시 Live E01이 `FAILED`(예: `429`) | 초기화하지 않는다. §3 "문제가 생겼을 때"의 순서대로: 4교시에 E08을 수신해 승인 흐름을 하고, S4-6은 `.\scripts\compare.ps1 -Event E08_scaffold_fall_v2_material_correction.json`으로 비교한다. 이벤트 파일의 version을 올려 다시 돌리지 않는다. 전체 초기화는 강사 확인과 본인 동의가 있을 때만 하는 마지막 수단이다(§3). |
 | 백엔드를 켰더니 3교시 Live 실행이 `FAILED` | Live CLI 실행이 끝나기 전에 백엔드를 켰다. 백엔드는 시작할 때 진행 중이던 실행을 `FAILED`로 닫는다. CLI 실행이 끝난 뒤 켠다. 이미 `FAILED`면 위 행을 따른다. |
-| 4교시 TODO를 고치고 백엔드를 다시 켰더니 E08(또는 재개 중이던 실행)이 `FAILED` | 실행이 `RUNNING`인 동안 백엔드를 껐다 켰다(`INTERRUPTED_BY_RESTART`). 화면 재수신은 새 실행을 만들지 않는다. 창 3에서 `.\scripts\replay-event.ps1 -Event E08_scaffold_fall_v2_material_correction.json -RetryFailed`로 다시 실행한 뒤 화면 `처리 이력`에서 연다. 같은 실수를 막으려면 `WAITING_APPROVAL`·`COMPLETED`를 확인한 뒤 끈다(초기화하지 않는다). |
+| 4교시 TODO를 고치고 백엔드를 다시 켰더니 E08이 `FAILED` | 실행이 `RUNNING`인 동안 백엔드를 껐다 켰다(`INTERRUPTED_BY_RESTART`). 화면 재수신은 새 실행을 만들지 않는다. 창 3에서 `.\scripts\replay-event.ps1 -Event E08_scaffold_fall_v2_material_correction.json -RetryFailed`로 다시 실행한 뒤 화면 `처리 이력`에서 연다. 같은 실수를 막으려면 `WAITING_APPROVAL`·`COMPLETED`를 확인한 뒤 끈다(초기화하지 않는다). |
 | 백엔드 포트 충돌(`BACKEND: PORT_IN_USE — 포트 8001 …` + `빈 포트로 시작: …`, 종료 코드 1) | 출력된 두 명령을 그대로 쓴다. 예: 창 1 `.\scripts\start-backend.ps1 -Port 8002`(Offline 대체 경로면 `-Offline -Port 8002`), 창 2 `.\scripts\start-frontend.ps1 -Port 5174 -BackendPort 8002`, 브라우저 `http://127.0.0.1:5174`. `-Port`는 그 서버 자신의 포트, `-BackendPort`는 화면이 API를 보낼 백엔드 포트(창 1의 `-Port`와 같은 값)다 |
 | Live 명령이 키 오류 | `.\scripts\check-env.ps1 -Live`로 확인한다. 당장 해결되지 않으면 같은 명령에 `-Offline`을 붙여 흐름만 확인하고(`OFFLINE_PASS`) 그 단계를 `LIVE_PENDING`으로 적는다. |
 | Live 실행 중 `429`(rate limit) | 개인 키의 사용 한도에 걸렸다. 색인·검색·ask·compare는 1~2분 기다린 뒤 한 번만 다시 실행한다. 반복되면 `LIVE_PENDING`으로 적고 Offline으로 흐름을 확인한다. **E01·E08 이벤트 재생이 실패(`FAILED`)했으면** 한도가 풀린 뒤 같은 명령에 `-RetryFailed`를 붙여 한 번만 다시 실행한다. 그래도 안 되면 강사에게 알리고 §3 복구 순서대로 한다. `insufficient_quota`는 기다려도 풀리지 않는다. |

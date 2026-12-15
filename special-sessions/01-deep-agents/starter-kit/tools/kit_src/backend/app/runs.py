@@ -224,21 +224,21 @@ def _sent(run_id: str) -> bool:
 
 
 def _reconcile_existing(user_id: str, event: EventIn) -> None:
-    """같은 사용자·이벤트 버전의 실행이 RUNNING인데 처리 중인 프로세스가 없으면(Ctrl+C 등으로 중단)
-    FAILED(INTERRUPTED)로 닫는다. 표지를 잡은 상태에서 상태를 다시 확인하고 RUNNING일 때만 바꾸므로,
-    그 사이 승인 대기·완료로 바뀐 실행은 건드리지 않는다. 승인·거절 후 재개 대기 실행과 QUEUED는 대상이 아니다."""
+    """같은 사용자·이벤트 버전의 실행이 RUNNING인데 처리 중인 프로세스가 없으면(Ctrl+C 등으로 중단) 재시작 복구와
+    같은 결정표(_recovery_plan)로 닫는다: 승인 뒤 Tool까지 끝났으면 완료 기록만 마무리하고(모델·Tool 재호출 없음),
+    아니면 FAILED(INTERRUPTED)로 닫는다. 표지를 잡은 상태에서 상태를 다시 확인하고 RUNNING일 때만 바꾸므로,
+    그 사이 승인 대기·완료로 바뀐 실행은 건드리지 않는다. 승인·거절 후 재개 대기 실행과 QUEUED는 대상이 아니다
+    (재개는 백엔드 시작 때 recover_on_startup이 한다)."""
     for r in db.fetch_all("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
                              AND status='RUNNING' AND path='agent'""", (user_id, event.event_id, event.version)):
         rid = str(r["run_id"])
         with claim_if_idle(rid) as idle:
             if not idle:
                 continue
-            a = db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (rid,))
-            if a and a["status"] in ("APPROVED", "REJECTED"):
+            action, facts = _recovery_plan(rid)
+            if action in ("RESUME", "SKIP"):
                 continue
-            msg = ("INTERRUPTED_AFTER_SEND: 검토 요청 기록 뒤 처리가 끊겼습니다" if _sent(rid)
-                   else "INTERRUPTED: 처리하던 프로세스가 끝났습니다(Ctrl+C·창 닫기 등)")
-            _fail(rid, RuntimeError(msg), expected_status="RUNNING")
+            _apply_recovery(rid, action, facts, "INTERRUPTED: 처리하던 프로세스가 끝났습니다(Ctrl+C·창 닫기 등)")
 
 
 def _existing_outcome(status: str | None, approval: str | None, live: bool) -> tuple[str, str]:
@@ -294,7 +294,12 @@ def submit_event(user_id: str, event: EventIn, source_file: str | None = None, r
             live = status == "RUNNING" and run_is_live(gate.existing_run_id)
             outcome, msg = _existing_outcome(status, prev.get("approval"), live)
             err = prev.get("error") or {}
-            if outcome == "EXISTING_FAILED" and _sent(gate.existing_run_id):
+            if outcome == "EXISTING_FAILED" and str(err.get("message", "")).startswith(SEND_UNVERIFIED):
+                outcome = "EXISTING_SEND_UNVERIFIED"
+                msg = ("검토 요청의 Mock 발송 기록(Outbox)과 승인 상태가 서로 맞지 않아 발송 여부를 확정할 수 없습니다. "
+                       "같은 알림이 두 번 나가지 않도록 자동으로 다시 보내거나 다시 실행하지 않습니다(-RetryFailed도 적용되지 "
+                       "않음). 화면 처리 이력·Mock Outbox에서 기록을 확인하고 강사에게 알리세요.")
+            elif outcome == "EXISTING_FAILED" and _sent(gate.existing_run_id):
                 outcome = "EXISTING_FAILED_AFTER_SEND"
                 msg = ("검토 요청은 이미 Mock Outbox에 기록됐지만 그 뒤 처리가 끊겼습니다. 같은 알림이 두 번 나가지 않도록 "
                        "다시 실행하지 않습니다(-RetryFailed도 적용되지 않음). 화면 처리 이력·Mock Outbox에서 기록을 확인하고 "
@@ -387,10 +392,15 @@ def _context(run: dict) -> RunContext:
     ctx = RunContext(run_id=rid, user_id=run["user_id"], event_id=run["event_id"], event_version=run["event_version"],
                      emit=lambda t, p: emit(rid, t, p),
                      retriever=(_retriever_factory or Retriever)())
-    for r in db.fetch_all("""SELECT e.chunk_id, c.document_id, c.page, c.content AS text, e.score FROM evidence e
-                             JOIN chunks c USING (chunk_id) WHERE e.run_id=%s""", (rid,)):
-        ctx.retrieved[r["chunk_id"]] = dict(r)
+    ctx.retrieved.update(_stored_evidence(rid))
     return ctx
+
+
+def _stored_evidence(run_id: str) -> dict:
+    """이 실행이 저장한 검색 근거(chunk_id → 근거). 재개·복구가 같은 근거로 보고서를 정리한다."""
+    return {r["chunk_id"]: dict(r) for r in db.fetch_all(
+        """SELECT e.chunk_id, c.document_id, c.page, c.content AS text, e.score FROM evidence e
+           JOIN chunks c USING (chunk_id) WHERE e.run_id=%s""", (run_id,))}
 
 
 def _agent_for(run: dict, ctx: RunContext, budget: Budget, followup: bool = False):
@@ -669,12 +679,13 @@ def _store_decision(run: dict, final: dict, reg: Registration | None) -> None:
         _upsert_state(c, run["user_id"], run["event_id"], run["event_version"], ev["material_hash"], final["decision"], run_id)
 
 
-def _complete(run: dict, final: dict, agent_body: str | None) -> None:
+def _complete(run: dict, final: dict, agent_body: str | None) -> bool:
+    """RUNNING → COMPLETED(보고서 저장과 한 트랜잭션). 이번 호출이 완료로 바꿨으면 True."""
     run_id = str(run["run_id"])
     cur = db.fetch_one("SELECT status FROM runs WHERE run_id=%s", (run_id,))
     if not cur or cur["status"] != "RUNNING":
         log.warning("run %s is %s at completion; report and status unchanged", run_id, cur and cur["status"])
-        return
+        return False
     md = validation = None
     if final["decision"] in ("ACTION", "HOLD"):
         approval = db.fetch_one("SELECT * FROM approvals WHERE run_id=%s", (run_id,))
@@ -685,13 +696,14 @@ def _complete(run: dict, final: dict, agent_body: str | None) -> None:
         cur = c.execute("SELECT status FROM runs WHERE run_id=%s FOR UPDATE", (run_id,)).fetchone()
         if not cur or cur["status"] != "RUNNING":
             log.warning("run %s was %s at completion; report and status unchanged", run_id, cur and cur["status"])
-            return
+            return False
         if md is not None:
             reports.save(run_id, md, validation, agent_body, conn=c)
         c.execute("UPDATE runs SET status='COMPLETED', finished_at=now() WHERE run_id=%s", (run_id,))
     if md is not None:
         emit(run_id, "report_saved", {"agent": "server", "validation": validation["status"]})
     emit(run_id, "run_completed", {"status": "COMPLETED", "decision": final["decision"]})
+    return True
 
 
 def _notify_pending(run_id: str, approval_id: str) -> None:
@@ -795,18 +807,32 @@ def _safe_resume(run_id: str, approve: bool, comment: str | None) -> None:
         return
     try:
         # 표지를 잡은 뒤 다시 확인: 그 사이 다른 프로세스가 재개를 끝냈거나 실패 처리했으면 다시 실행하지 않는다
-        # (모델 중복 호출·보고서 덮어쓰기 방지).
-        cur = db.fetch_one("""SELECT r.status, a.status AS approval FROM runs r LEFT JOIN approvals a USING (run_id)
-                              WHERE r.run_id=%s""", (run_id,))
-        if not cur or cur["status"] != "RUNNING" or cur["approval"] not in ("APPROVED", "REJECTED"):
-            log.info("resume %s skipped: %s", run_id, cur)
+        # (모델 중복 호출·보고서 덮어쓰기 방지). 재개 그래프·Tool은 끝났고 완료 기록만 남았으면 그것만 마무리한다.
+        action, facts = _recovery_plan(run_id)
+        if action == "TAIL":
+            _apply_recovery(run_id, action, facts)
             return
+        if action != "RESUME":
+            log.info("resume %s skipped: %s %s", run_id, action, facts)
+            return
+        approve = facts["approval"] == "APPROVED"      # DB에 저장된 결정이 기준
         try:
             _resume(run_id, approve, comment)
         except Exception as exc:  # noqa: BLE001
             log.exception("resume %s failed", run_id)
+            # 이미 Mock 발송이 기록됐다면(예: 발송 뒤 모델 429·DB 오류) '승인 대기' 보고서로 FAILED 처리하지 않는다.
+            # 재시작 복구와 같은 결정표로 다시 보고, 다시 보내지 않고 완료 기록만 마무리한다(TAIL).
+            after, after_facts = _recovery_plan(run_id)
+            if after_facts.get("outbox"):
+                if after in ("TAIL", SEND_UNVERIFIED):
+                    result = _apply_recovery(run_id, after, after_facts)
+                    if result in ("FINALIZED", SEND_UNVERIFIED, "SKIP"):
+                        return
+                _fail(run_id, RuntimeError(f"INTERRUPTED_AFTER_SEND: 검토 요청 발송(Mock) 뒤 처리가 끊겼습니다"
+                                           f"({type(exc).__name__}). 다시 보내지 않습니다."), expected_status="RUNNING")
+                return
             db.execute("UPDATE approvals SET status='FAILED', comment=%s WHERE run_id=%s AND status='APPROVED'",
-                       (f"재개 실패: {type(exc).__name__}", run_id))
+                       (f"{_RESUME_FAILED}: {type(exc).__name__}", run_id))
             _fail(run_id, exc)
     finally:
         lease.__exit__(None, None, None)
@@ -858,54 +884,163 @@ def _resume(run_id: str, approve: bool, comment: str | None) -> None:
     try:
         # 멈춰 있던 그래프(thread_id=run_id)를 체크포인트에서 꺼내 사람의 결정으로 이어서 실행한다.
         agent.invoke(Command(resume=payload), config)
+        # 재개 그래프가 끝났다는 표시. 이 뒤(완료 기록 전)에 프로세스가 끊기면 복구는 모델을 다시 부르지 않고
+        # 완료 기록만 마무리한다(_recovery_plan).
+        db.execute("UPDATE runs SET trace = coalesce(trace,'{}'::jsonb) || %s WHERE run_id=%s",
+                   (db.json_param({_RESUME_RETURNED: True}), run_id))
     finally:
         _record_usage(run_id, "resume", budget, root_id, model)
+    _finish_resume(run, approve, ws, ctx.retrieved)
+
+
+def _finish_resume(run: dict, approve: bool, ws: Path, retrieved: dict, recovered: bool = False) -> bool:
+    """재개 그래프가 끝난 뒤의 꼬리: 승인 결과 정리 → 보고서 10절 갱신 + COMPLETED(_complete) → approval_result.
+    모델·Tool을 부르지 않는다. 재시작 복구도 같은 함수로 꼬리만 다시 한다. 이번 호출이 완료로 바꿨으면 True."""
+    run_id = str(run["run_id"])
     a = db.fetch_one("SELECT * FROM approvals WHERE run_id=%s", (run_id,))
-    if approve and a["status"] == "APPROVED":       # 승인됐는데 Tool이 실행되지 않음(한도 등) → 실패로 기록
-        db.execute("UPDATE approvals SET status='FAILED', comment='승인 후 실행되지 않음' WHERE approval_id=%s",
-                   (a["approval_id"],))
+    if approve and a and a["status"] == "APPROVED":  # 승인됐는데 Tool이 실행되지 않음(한도 등) → 실패로 기록
+        db.execute("UPDATE approvals SET status='FAILED', comment='승인 후 실행되지 않음' "
+                   "WHERE approval_id=%s AND status='APPROVED'", (a["approval_id"],))
     final = run["decision_json"]
     # 승인 시점에 저장된 정리본(sanitize 후)을 그대로 쓴다. 작업공간 원본을 다시 읽으면 지운 미확인 법령 표기가
     # 되살아난다. 저장본이 없으면 원본을 같은 규칙으로 다시 정리한다.
     rep = db.fetch_one("SELECT agent_body FROM reports WHERE run_id=%s", (run_id,))
     body = rep["agent_body"] if rep and rep.get("agent_body") is not None else \
-        sanitize_body(_read_workspace(ws, "safety_report.md"), ctx.retrieved)[0]
-    _complete(run, final, body)
-    a = db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (run_id,))
-    emit(run_id, "approval_result", {"status": a["status"]})
+        sanitize_body(_read_workspace(ws, "safety_report.md"), retrieved)[0]
+    done = _complete(run, final, body)
+    if done or not recovered:                        # 복구는 실제로 완료로 바꾼 경우에만 기록(반복 재시작에도 1번)
+        a = db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (run_id,))
+        emit(run_id, "approval_result", {"status": a["status"] if a else None,
+                                         **({"recovered": True} if recovered else {})})
+    return done
 
 
 # ---------------------------------------------------------------- 재시작 복구
+# 처리하던 프로세스가 사라진 RUNNING 실행(승인 뒤 재개 중 끊김 포함)을 어떻게 닫을지 정하는 결정표.
+# 근거: Mock 발송 증거는 outbox 행이며, execute_review_request가 outbox 행과 approvals.status='EXECUTED'를
+# 한 트랜잭션에서 함께 커밋한다. 둘이 어긋나면 발송 여부를 확정할 수 없다고 본다.
+#
+#   승인 상태              Outbox  재개 그래프 끝남*  조치
+#   ---------------------  ------  ----------------  -------------------------------------------------------
+#   EXECUTED               0       -                 SEND_UNVERIFIED: FAILED(SEND_UNVERIFIED), 재발송·재시도 없음
+#   EXECUTED 아님           1 이상   -                 SEND_UNVERIFIED (위와 같음)
+#   APPROVED·REJECTED      0       아니오             RESUME: 같은 결정으로 재개(Tool은 APPROVED일 때만 1회 기록)
+#   APPROVED·REJECTED      0       예                 TAIL: 완료 기록만(APPROVED면 '승인 후 실행되지 않음')
+#   EXECUTED               1       -                 TAIL: 완료 기록만 → COMPLETED, 보고서 10절 '실행됨'
+#   SUPERSEDED             0       -                 TAIL (실행 직전 재확인으로 발송하지 않은 경우)
+#   FAILED                 0       -                 TAIL, 단 '재개 실패'(재개 중 예외)면 FAIL
+#   없음·PENDING 등         0       -                 FAIL: FAILED(INTERRUPTED…) — 첫 실행 중 중단(기존 동작)
+#   TAIL인데 저장된 판단(decision_json)이 없음        FAIL (발송 기록이 있으면 INTERRUPTED_AFTER_SEND)
+#   * 재개 그래프 끝남 = trace.resume_returned(_resume이 agent.invoke 반환 직후 기록)
+# TAIL은 모델·Tool을 다시 부르지 않는다. 모든 조치는 실행 표지(lease)를 잡은 상태에서, 상태를 다시 읽고 조건부로만
+# 바꾸므로 재시작 반복·여러 프로세스 동시 복구에도 한 번만 적용된다.
+SEND_UNVERIFIED = "SEND_UNVERIFIED"
+_RESUME_RETURNED = "resume_returned"
+_RESUME_FAILED = "재개 실패"
+
+
+def _recovery_plan(run_id: str) -> tuple[str, dict]:
+    """(조치, 근거). 조치: SKIP | RESUME | TAIL | FAIL | SEND_UNVERIFIED. 실행 표지를 잡은 상태에서 부른다."""
+    cur = db.fetch_one("""SELECT r.status, r.decision_json IS NOT NULL AS decided, r.trace,
+                                 a.status AS approval, a.comment,
+                                 (SELECT count(*) FROM outbox o WHERE o.run_id = r.run_id) AS outbox
+                          FROM runs r LEFT JOIN approvals a USING (run_id) WHERE r.run_id=%s""", (run_id,))
+    if not cur or cur["status"] != "RUNNING":
+        return "SKIP", {"status": cur and cur["status"]}
+    approval, sent = cur["approval"], int(cur["outbox"])
+    returned = bool((cur["trace"] or {}).get(_RESUME_RETURNED))
+    facts = {"approval": approval, "outbox": sent, "resume_returned": returned}
+    if (approval == "EXECUTED") != (sent > 0):
+        return SEND_UNVERIFIED, facts
+    if approval in ("APPROVED", "REJECTED") and not returned:
+        return "RESUME", facts
+    if approval == "FAILED" and str(cur["comment"] or "").startswith(_RESUME_FAILED):
+        return "FAIL", facts
+    if approval in ("APPROVED", "REJECTED", "EXECUTED", "SUPERSEDED", "FAILED") and cur["decided"]:
+        return "TAIL", facts
+    return "FAIL", facts
+
+
+def _restore_outbox_file(run_id: str) -> None:
+    """DB에 기록된 Mock 발송의 파일 사본(outputs/outbox)이 없으면 같은 내용으로 다시 쓴다(새 발송 아님).
+    execute_review_request는 커밋 뒤에 파일을 쓰므로, 그 사이에 끊기면 파일만 없을 수 있다."""
+    for r in db.fetch_all("SELECT outbox_id, user_id, payload FROM outbox WHERE run_id=%s", (run_id,)):
+        path = get_settings().outbox_dir / r["user_id"] / f"{r['outbox_id']}.json"
+        if not path.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(r["payload"], ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _finish_recovered(run_id: str) -> bool:
+    """TAIL: 저장된 판단·보고서 본문으로 _resume의 꼬리만 다시 한다(모델·Tool 호출 없음)."""
+    run = _get_run(run_id)
+    if not run or run["status"] != "RUNNING":
+        return False
+    _restore_outbox_file(run_id)
+    a = db.fetch_one("SELECT status FROM approvals WHERE run_id=%s", (run_id,))
+    ws = workspace_dir(get_settings().workspace_root, run["user_id"], run_id)
+    return _finish_resume(run, bool(a and a["status"] == "APPROVED"), ws, _stored_evidence(run_id), recovered=True)
+
+
+def _apply_recovery(run_id: str, action: str, facts: dict, fail_message: str = "INTERRUPTED_BY_RESTART") -> str:
+    """결정표의 조치를 적용한다. 반환: FINALIZED | PENDING | FAILED | SEND_UNVERIFIED | SKIP."""
+    if action == "TAIL":
+        try:
+            return "FINALIZED" if _finish_recovered(run_id) else "SKIP"
+        except Exception as exc:  # noqa: BLE001 — RUNNING으로 남긴다: 다음 재시작·재수신이 다시 꼬리만 시도한다
+            log.warning("recovery of %s could not finish (%s); left RUNNING for the next attempt",
+                        run_id, type(exc).__name__)
+            return "PENDING"
+    if action == SEND_UNVERIFIED:
+        log.error("run %s: send state unverified %s; not resent, not completed", run_id, facts)
+        _fail(run_id, RuntimeError(f"{SEND_UNVERIFIED}: 승인 상태({facts.get('approval')})와 Mock Outbox 기록"
+                                   f"({facts.get('outbox')}건)이 맞지 않아 발송 여부를 확정할 수 없습니다. "
+                                   "자동으로 다시 보내지 않습니다. 강사에게 알리세요."), expected_status="RUNNING")
+        return SEND_UNVERIFIED
+    if action == "FAIL":
+        msg = "INTERRUPTED_AFTER_SEND: 검토 요청 기록 뒤 처리가 끊겼습니다" if facts.get("outbox") else fail_message
+        _fail(run_id, RuntimeError(msg), expected_status="RUNNING")
+        return "FAILED"
+    return "SKIP"
+
+
 def recover_on_startup() -> dict:
     """프로세스 재시작 시
-    - 승인·거절이 결정된 뒤 재개 중이던 실행(run RUNNING + approval APPROVED/REJECTED) → 같은 결정으로 다시 재개
-    - 그 밖에 실행 중이던 실행(QUEUED·RUNNING) → FAILED(INTERRUPTED_BY_RESTART)
+    - RUNNING: 위 결정표대로 재개(RESUME) · 완료 기록만 마무리(TAIL) · FAILED(INTERRUPTED_BY_RESTART) ·
+      FAILED(SEND_UNVERIFIED)
+    - 오래된 QUEUED → FAILED(INTERRUPTED_BY_RESTART)
     - 승인 대기(WAITING_APPROVAL)는 그대로 둔다(checkpoint로 재개 가능)
     같은 DB를 쓰는 다른 프로세스(CLI 등)가 지금 처리 중인 실행(실행 표지가 살아 있음)은 건드리지 않는다.
     표지를 잡은 상태에서 상태를 다시 읽고 조건부로만 바꾼다. 막 제출된 QUEUED(아직 표지 전)는 잠시 보호한다."""
     rows = db.fetch_all("SELECT run_id FROM runs WHERE status IN ('QUEUED','RUNNING')")
     resumed = failed = live = 0
+    applied = {"FINALIZED": 0, "PENDING": 0, SEND_UNVERIFIED: 0}
     for r in rows:
         rid = str(r["run_id"])
         with claim_if_idle(rid) as idle:
             if not idle:
                 live += 1
                 continue
-            cur = db.fetch_one("""SELECT r.status, a.status AS approval,
-                                         r.created_at < now() - make_interval(mins => %s) AS old
-                                  FROM runs r LEFT JOIN approvals a USING (run_id) WHERE r.run_id=%s""",
-                               (_QUEUED_ORPHAN_MINUTES, rid))
+            cur = db.fetch_one("""SELECT status, created_at < now() - make_interval(mins => %s) AS old
+                                  FROM runs WHERE run_id=%s""", (_QUEUED_ORPHAN_MINUTES, rid))
             if not cur or cur["status"] not in ("QUEUED", "RUNNING"):
                 continue
-            if cur["status"] == "RUNNING" and cur["approval"] in ("APPROVED", "REJECTED"):
-                resume = cur["approval"] == "APPROVED"
-            elif cur["status"] == "QUEUED" and not cur["old"]:
-                live += 1                       # 다른 프로세스가 방금 제출: 곧 표지를 잡는다
-                continue
-            else:
-                _fail(rid, RuntimeError("INTERRUPTED_BY_RESTART"), expected_status=cur["status"])
+            if cur["status"] == "QUEUED":
+                if not cur["old"]:
+                    live += 1                   # 다른 프로세스가 방금 제출: 곧 표지를 잡는다
+                    continue
+                _fail(rid, RuntimeError("INTERRUPTED_BY_RESTART"), expected_status="QUEUED")
                 failed += 1
                 continue
+            action, facts = _recovery_plan(rid)
+            if action != "RESUME":
+                done = _apply_recovery(rid, action, facts)
+                if done == "FAILED":
+                    failed += 1
+                elif done in applied:
+                    applied[done] += 1
+                continue
+            resume = facts["approval"] == "APPROVED"
         # 표지를 놓은 뒤 재개를 맡긴다(_safe_resume이 표지를 다시 잡고 상태를 재확인한다)
         _executor.submit(_safe_resume, rid, resume, None)
         resumed += 1
@@ -916,7 +1051,9 @@ def recover_on_startup() -> dict:
         expired = 0
     waiting = db.fetch_one("SELECT count(*) AS n FROM runs WHERE status='WAITING_APPROVAL'")["n"]
     return {"failed_interrupted": failed, "resumed_after_decision": resumed, "waiting_approval": waiting,
-            "running_elsewhere": live, "expired_approvals": expired}
+            "running_elsewhere": live, "expired_approvals": expired,
+            "finalized_after_resume": applied["FINALIZED"], "finalize_pending": applied["PENDING"],
+            "send_unverified": applied[SEND_UNVERIFIED]}
 
 
 def drain(timeout: float = 120) -> bool:

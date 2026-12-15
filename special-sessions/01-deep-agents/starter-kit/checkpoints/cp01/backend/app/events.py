@@ -134,12 +134,15 @@ def _existing_run(conn, user_id: str, e: EventIn, retry_failed: bool = False,
                   renew_expired: bool = False) -> dict | None:
     """이 사용자가 같은 (event_id, version)을 이미 처리한 실행. 실패하지 않은 실행을 우선한다.
     retry_failed=True(명시적 재시도)면 실패(FAILED) 실행은 없는 것으로 본다(기록은 그대로 남는다).
-    단, 검토 요청이 이미 Mock Outbox에 기록된 실패 실행은 중복 발송을 막기 위해 재시도 대상이 아니다.
+    단, 검토 요청이 이미 Mock Outbox에 기록됐거나 승인이 EXECUTED인 실패 실행(발송 여부 미확정 포함)은
+    중복 발송을 막기 위해 재시도 대상이 아니다.
     renew_expired=True(새 사례 만들기)면 승인 요청이 만료되어 닫힌 실행도 없는 것으로 본다(만료 기록은 남는다)."""
     return conn.execute("""SELECT run_id FROM runs WHERE user_id=%s AND event_id=%s AND event_version=%s
                            AND path <> 'baseline'
                            AND (%s = false OR status <> 'FAILED'
-                                OR EXISTS (SELECT 1 FROM outbox o WHERE o.run_id = runs.run_id))
+                                OR EXISTS (SELECT 1 FROM outbox o WHERE o.run_id = runs.run_id)
+                                OR EXISTS (SELECT 1 FROM approvals ap WHERE ap.run_id = runs.run_id
+                                           AND ap.status = 'EXECUTED'))
                            AND (%s = false OR closed_reason IS DISTINCT FROM 'APPROVAL_EXPIRED')
                            ORDER BY (status = 'FAILED'), created_at DESC LIMIT 1""",
                         (user_id, e.event_id, e.version, retry_failed, renew_expired)).fetchone()
@@ -151,7 +154,9 @@ def _duplicate_of(conn, user_id: str, reg: Registration) -> dict | None:
                              ON ev.event_id = r.event_id AND ev.version = r.event_version
                            WHERE r.user_id=%s AND ev.content_hash=%s AND r.event_id <> %s AND r.path <> 'baseline'
                              AND (r.status <> 'FAILED'
-                                  OR EXISTS (SELECT 1 FROM outbox o WHERE o.run_id = r.run_id))
+                                  OR EXISTS (SELECT 1 FROM outbox o WHERE o.run_id = r.run_id)
+                                  OR EXISTS (SELECT 1 FROM approvals ap WHERE ap.run_id = r.run_id
+                                             AND ap.status = 'EXECUTED'))
                            ORDER BY r.created_at LIMIT 1""", (user_id, reg.content_hash, reg.event.event_id)).fetchone()
 
 
