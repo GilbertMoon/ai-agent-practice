@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from app import db
+from app.agents.limits import total_usage
 from app.config import OUTPUTS_DIR
 from app.pricing import estimate
 
@@ -30,20 +31,8 @@ SHEET = OUTPUTS_DIR / "records" / "quality_sheet.csv"
 
 
 def _sum_phases(usage: dict) -> dict:
-    tot = {"model_calls": 0, "tool_calls": 0, "search_calls": 0, "subagent_calls": 0, "input_tokens": 0,
-           "output_tokens": 0, "elapsed_s": 0.0, "by_model": {}}
-    for phase in ("initial", "nudge", "policy_reject", "resume"):
-        s = usage.get(phase)
-        if not isinstance(s, dict):
-            continue
-        for k in ("model_calls", "tool_calls", "search_calls", "subagent_calls", "input_tokens", "output_tokens"):
-            tot[k] += int(s.get(k) or 0)
-        tot["elapsed_s"] += float(s.get("elapsed_s") or 0)
-        for m, u in (s.get("by_model") or {}).items():
-            acc = tot["by_model"].setdefault(m, {"calls": 0, "input_tokens": 0, "output_tokens": 0})
-            for k in acc:
-                acc[k] += int(u.get(k) or 0)
-    return tot
+    """initial·nudge·policy_reject는 같은 Budget의 누적값이라 하나만, resume은 별도 Budget이라 더한다."""
+    return total_usage(usage)
 
 
 def build_row(run_id: str, practice: str, question_id: str) -> dict:

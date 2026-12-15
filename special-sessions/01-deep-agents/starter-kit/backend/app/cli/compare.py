@@ -106,14 +106,13 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         print(f"COMPARE: FAIL — Single-call 실행 실패: {type(exc).__name__}: {str(exc)[:200]}")
         return EXIT_FAIL
-    phases = [v for k, v in u.items() if isinstance(v, dict) and "model_calls" in v]
-    agent_calls = sum(p.get("model_calls", 0) for p in phases)
-    agent_tools = sum(p.get("tool_calls", 0) for p in phases)
-    agent_tokens = sum(p.get("total_tokens", 0) for p in phases)
+    from app.agents.limits import total_usage
+    tot = total_usage(u)        # initial·nudge·policy_reject는 누적값 → 하나만, resume은 더한다(중복 합산 방지)
+    agent_calls, agent_tools, agent_tokens = tot["model_calls"], tot["tool_calls"], tot["total_tokens"]
     rows = [("판단", run["decision"], b["decision"]), ("사유 코드", run["reason_code"], b["reason_code"]),
             ("모델 호출", agent_calls, b["usage"]["model_calls"]), ("도구 호출", agent_tools, b["usage"]["tool_calls"]),
             ("검색 근거 수", run["evidence"], b["retrieved"]), ("총 토큰", agent_tokens, b["usage"]["total_tokens"]),
-            ("처리 시간(초, 승인 대기 제외)", round(sum(float(p.get("elapsed_s") or 0) for p in phases), 1),
+            ("처리 시간(초, 승인 대기 제외)", round(tot["elapsed_s"], 1),
              b["latency_s"])]
     print(f"== {ev.event_id} v{ev.version} / 사용자 {a.user}")
     print("[1] 입력 조건(같아야 공정한 비교)")

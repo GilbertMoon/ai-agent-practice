@@ -122,6 +122,34 @@ class Budget:
                 "by_model": {k: dict(v) for k, v in self.by_model.items()}}
 
 
+CUMULATIVE_PHASES = ("initial", "nudge", "policy_reject")   # 같은 Budget을 공유 → 각 값은 그 시점까지의 누적
+SEPARATE_PHASES = ("resume",)                                # 새 Budget → 그 단계만의 증분
+
+
+def total_usage(usage: dict | None) -> dict:
+    """runs.usage의 단계별 기록을 한 번씩만 센 합계로 만든다.
+
+    initial·nudge·policy_reject는 같은 Budget의 누적 스냅샷이므로 가장 큰 값 하나만 쓰고,
+    resume은 별도 Budget이므로 더한다. 화면(usageTotal)과 같은 규칙이다.
+    """
+    usage = usage or {}
+    keys = ("model_calls", "tool_calls", "search_calls", "subagent_calls", "input_tokens", "output_tokens",
+            "total_tokens")
+    tot = {k: 0 for k in keys} | {"elapsed_s": 0.0, "by_model": {}}
+    cum = [usage[p] for p in CUMULATIVE_PHASES if isinstance(usage.get(p), dict)]
+    picked = ([max(cum, key=lambda s: (int(s.get("model_calls") or 0), int(s.get("total_tokens") or 0)))] if cum else []) \
+        + [usage[p] for p in SEPARATE_PHASES if isinstance(usage.get(p), dict)]
+    for s in picked:
+        for k in keys:
+            tot[k] += int(s.get(k) or 0)
+        tot["elapsed_s"] += float(s.get("elapsed_s") or 0)
+        for m, u in (s.get("by_model") or {}).items():
+            acc = tot["by_model"].setdefault(m, {"calls": 0, "input_tokens": 0, "output_tokens": 0})
+            for k in acc:
+                acc[k] += int(u.get(k) or 0)
+    return tot
+
+
 class BudgetCallback(BaseCallbackHandler):
     raise_error = True
 

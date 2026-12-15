@@ -6,11 +6,11 @@
 ## 공통 규칙
 
 - 작업 위치(이하 `<kit>`): 저장소의 `special-sessions\01-deep-agents\starter-kit` 폴더. 모든 명령은 Windows 10/11의 **Windows PowerShell 5.1**에서 `<kit>`를 현재 폴더로 두고 실행한다.
-  받은 방식에 맞는 한 줄로 이동한다. Git clone(교육용 기본): `Set-Location C:\ss01\special-sessions\01-deep-agents\starter-kit` ·
-  GitHub main ZIP을 `C:\ss01`에 풂: `Set-Location C:\ss01\ai-agent-practice-main\special-sessions\01-deep-agents\starter-kit` ·
-  교수자 학생 통합 ZIP을 `C:\ss01`에 풂: `Set-Location C:\ss01\SS01-SafetyMate\starter-kit`.
-  Git clone·GitHub ZIP으로 받았다면 강의안만 보려고 학생 통합 ZIP을 **별도 폴더 `C:\ss01-lecture`**에 풀고
-  `C:\ss01-lecture\SS01-SafetyMate\lecture\SS01_LECTURE.html`을 연다(clone 폴더 안에 풀지 않는다. README §0).
+  받은 방식에 맞는 한 줄로 이동한다. Git clone(교육용 기본): `Set-Location C:\dev\ss01\special-sessions\01-deep-agents\starter-kit` ·
+  GitHub main ZIP을 `C:\dev\ss01`에 풂: `Set-Location C:\dev\ss01\ai-agent-practice-main\special-sessions\01-deep-agents\starter-kit` ·
+  교수자 학생 통합 ZIP을 `C:\dev\ss01`에 풂: `Set-Location C:\dev\ss01\SS01-SafetyMate\starter-kit`.
+  Git clone·GitHub ZIP으로 받았다면 강의안만 보려고 학생 통합 ZIP을 **별도 폴더 `C:\dev\ss01-lecture`**에 풀고
+  `C:\dev\ss01-lecture\SS01-SafetyMate\lecture\SS01_LECTURE.html`을 연다(clone 폴더 안에 풀지 않는다. README §0).
 - 사전 준비 S0-1~S0-4는 **수업 시간(240분) 밖**에서 끝낸다.
 - 스크립트 실행이 막히면 창마다 한 번: `Set-ExecutionPolicy -Scope Process Bypass -Force`(`-Force`로 확인 질문 없이 지금 창에만 적용)
 - 자동 검사: `.\scripts\check-step.ps1 -Step N` (N=1~4). 특정 TODO만: `.\scripts\check-step.ps1 -Step 1 -Todo 1-3`.

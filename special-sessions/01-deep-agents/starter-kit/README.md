@@ -35,23 +35,23 @@
 
 DB 기본은 옵션 A(이미 PostgreSQL + pgvector 0.8 이상이 있는 PC)다. **PostgreSQL을 이번에 처음 설치한다면 옵션 B(Docker)를 권한다**(pgvector가 들어 있는 이미지를 쓰므로 확장을 따로 설치하지 않는다). 옵션은 1-2에서 고른다.
 
-저장소는 **짧은 경로**(예: `C:\ss01` 또는 `D:\ss01`)에 clone한다. 경로가 길면 `npm ci`·`pip install`이 Windows 경로 길이 제한(260자)에 걸려
+저장소는 **짧은 경로**(예: `C:\dev\ss01`)에 clone한다. 경로가 길면 `npm ci`·`pip install`이 Windows 경로 길이 제한(260자)에 걸려
 실패할 수 있다(`setup.ps1`은 Kit 경로가 90자를 넘고 Windows 긴 경로 설정이 꺼져 있으면 경고만 낸다. 설정은 바꾸지 않는다).
 
-교육용 기본은 **Git clone → `C:\ss01`** 이다.
+교육용 기본은 **Git clone → `C:\dev\ss01`** 이다.
 
 ```powershell
-git clone https://github.com/GilbertMoon/ai-agent-practice.git C:\ss01
-Set-Location C:\ss01\special-sessions\01-deep-agents\starter-kit
+git clone https://github.com/GilbertMoon/ai-agent-practice.git C:\dev\ss01
+Set-Location C:\dev\ss01\special-sessions\01-deep-agents\starter-kit
 ```
 
 받은 방식마다 Kit 폴더가 다르다. **내가 받은 방식의 한 줄만** 실행한다.
 
 | 받은 방식 | Kit 폴더로 이동하는 명령 |
 |---|---|
-| Git clone(기본, 위 명령) | `Set-Location C:\ss01\special-sessions\01-deep-agents\starter-kit` |
-| GitHub main ZIP(https://github.com/GilbertMoon/ai-agent-practice/archive/refs/heads/main.zip 의 `ai-agent-practice-main.zip`을 `C:\ss01`에 풂) | `Set-Location C:\ss01\ai-agent-practice-main\special-sessions\01-deep-agents\starter-kit` |
-| 교수자가 배포한 학생 통합 ZIP(`C:\ss01`에 풂) | `Set-Location C:\ss01\SS01-SafetyMate\starter-kit` |
+| Git clone(기본, 위 명령) | `Set-Location C:\dev\ss01\special-sessions\01-deep-agents\starter-kit` |
+| GitHub main ZIP(https://github.com/GilbertMoon/ai-agent-practice/archive/refs/heads/main.zip 의 `ai-agent-practice-main.zip`을 `C:\dev\ss01`에 풂) | `Set-Location C:\dev\ss01\ai-agent-practice-main\special-sessions\01-deep-agents\starter-kit` |
+| 교수자가 배포한 학생 통합 ZIP(`C:\dev\ss01`에 풂) | `Set-Location C:\dev\ss01\SS01-SafetyMate\starter-kit` |
 
 ZIP을 파일 탐색기에서 풀었는데 스크립트가 막히면 Kit 폴더에서 `Get-ChildItem -Recurse | Unblock-File`을 한 번 실행한다.
 
@@ -59,17 +59,17 @@ ZIP을 파일 탐색기에서 풀었는데 스크립트가 막히면 Kit 폴더�
 
 | 받은 방식 | 학생 통합 ZIP을 푸는 곳 | 강의안 |
 |---|---|---|
-| Git clone 또는 GitHub main ZIP | **별도 폴더 `C:\ss01-lecture`**(강의안을 열 때만 쓴다. Kit 실습은 `C:\ss01`의 Kit에서 한다) | `C:\ss01-lecture\SS01-SafetyMate\lecture\SS01_LECTURE.html` |
-| 학생 통합 ZIP | `C:\ss01` | `C:\ss01\SS01-SafetyMate\lecture\SS01_LECTURE.html` |
+| Git clone 또는 GitHub main ZIP | **별도 폴더 `C:\dev\ss01-lecture`**(강의안을 열 때만 쓴다. Kit 실습은 `C:\dev\ss01`의 Kit에서 한다) | `C:\dev\ss01-lecture\SS01-SafetyMate\lecture\SS01_LECTURE.html` |
+| 학생 통합 ZIP | `C:\dev\ss01` | `C:\dev\ss01\SS01-SafetyMate\lecture\SS01_LECTURE.html` |
 
-학생 통합 ZIP을 clone 폴더(`C:\ss01`) 안에 풀지 않는다. 저장소 안에 추적되지 않는 폴더가 생기고, ZIP을 먼저 풀어 둔 폴더에는 `git clone`이 실패한다.
+학생 통합 ZIP을 clone 폴더(`C:\dev\ss01`) 안에 풀지 않는다. 저장소 안에 추적되지 않는 폴더가 생기고, ZIP을 먼저 풀어 둔 폴더에는 `git clone`이 실패한다.
 
 **이미 저장소를 받아 둔 경우(이전 안내의 `-b ss01-deep-agents` 포함)** 다시 받을 필요가 없다. 최신 내용으로 맞추려면 저장소 폴더에서 다음을 실행한다. 이전 안내대로 `ss01-deep-agents` 브랜치로 받았다면 `git pull`만으로는 `main`의 최신 내용으로 바뀌지 않으므로 `git switch main`을 먼저 한다(`switch`가 내 변경 때문에 멈추면 아래 `git stash` 안내를 따르고, 그래도 안 되면 강사에게 알린다).
 `git pull --ff-only`는 내가 고친 파일을 덮어쓰지 않는다. 같은 파일이 원격에서도 바뀌었으면 아무것도 바꾸지 않고 멈춘다. 그때는 내 TODO 작업을
 `git stash`로 잠시 치운 뒤 다시 받고 `git stash pop`으로 되돌린다(충돌이 나면 강사에게 알린다).
 
 ```powershell
-Set-Location C:\ss01
+Set-Location C:\dev\ss01
 git status            # 내가 고친 파일 확인
 git fetch origin
 git switch main
@@ -532,6 +532,9 @@ starter-kit/
 | `INIT-DB: FAIL`, `vector` 확장 오류 | 옵션 A: pgvector 미설치. 옵션 B로 바꾸거나 확장을 설치한다. |
 | `INIT-DB: FAIL — pgvector 0.x은 너무 낮습니다` | 옵션 A: pgvector를 0.8 이상으로 올리고 DB에서 `ALTER EXTENSION vector UPDATE;`. 어렵다면 옵션 B. |
 | `INIT-DB: FAIL`, 접속 오류 | 옵션 B: `.\scripts\start-db-docker.ps1`을 다시 실행한다. 옵션 A: `.env`의 주소·계정·포트를 확인한다. |
+| `INIT-DB: FAIL — DB 서버에 닿지 않습니다` | 옵션 A: Windows 서비스 `postgresql-x64-버전`을 시작한다(`Get-Service postgresql*`로 확인). 옵션 B: `.\scripts\start-db-docker.ps1`. `.env`의 호스트·포트도 확인한다. |
+| `INIT-DB: FAIL — DB 서버는 켜져 있지만 접속이 거부됐습니다` | `.env`의 `SS01_DATABASE_URL` 사용자·비밀번호가 PostgreSQL 설치 때 정한 값과 같은지 확인한다. 비밀번호에 `@` `:` `/` `#`가 있으면 URL 인코딩이 필요하다. |
+| `INIT-DB: FAIL — … DB를 만들 권한(CREATEDB)이 없습니다` | 관리자 계정으로 psql에서 안내된 `CREATE DATABASE` 문을 실행하거나, 계정에 `CREATEDB` 권한을 받은 뒤 다시 실행한다. DB가 없기만 하면 `init-db.ps1`이 서버 언어(한국어·영어)와 상관없이 직접 만든다. |
 | 옵션 B에서 `.env`를 지우고 `setup.ps1`을 다시 실행한 뒤 접속 오류(비밀번호 인증 실패) | DB 비밀번호는 Docker 볼륨을 처음 만들 때 정해진다. 새 `.env`의 비밀번호는 기존 볼륨과 다르다(`setup.ps1`이 경고를 낸다). 먼저 이전 `.env`를 되살린다. 그래도 안 되면 `docker compose down -v`는 DB 데이터(색인·실행 기록)를 모두 지우므로, §3 복구 순서대로 필요한 데이터를 백업하고 **강사 확인과 본인 동의가 있을 때만** Kit 폴더에서 `docker compose down -v` → `.\scripts\start-db-docker.ps1` → `.\scripts\init-db.ps1`. |
 | 포트 5433이 이미 사용 중 | `.env`의 `SS01_PG_PORT`와 `SS01_DATABASE_URL` 포트를 같이 바꾼다. |
 | `FETCH`에서 `MISMATCH` | 기관이 파일을 바꿨다. DATA.md 1절을 참고한다. |
@@ -560,7 +563,7 @@ starter-kit/
 | `check-env.ps1 -Live`는 PASS인데 `LangSmith(선택)` 줄이 FAIL 또는 INFO | `.env`의 `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `SS01_LANGSMITH_PROJECT`를 확인한다. 이 줄은 마지막 줄 판정에 들어가지 않으므로 직접 확인해야 한다. |
 | `ask.ps1` 출력이 `LangSmith: 꺼짐(…)` | `LANGSMITH_API_KEY`가 비었거나 `LANGSMITH_TRACING`이 `true`가 아니다. |
 | `.env`에 키를 넣었는데 `check-env.ps1 -Live`의 LLM 호출이 FAIL(401) | 시스템(사용자) 환경 변수 `OPENAI_API_KEY`가 따로 설정돼 있으면 `.env`보다 그 값이 먼저 쓰인다. 현재 창에서 `Remove-Item Env:OPENAI_API_KEY` 후 다시 실행한다(영구히 바꾸려면 Windows 환경 변수 설정에서 지운다). |
-| `npm ci`·`pip install`이 `파일 이름이 너무 깁니다`·경로 오류로 실패 | Kit 경로가 너무 길다. 저장소를 `C:\ss01` 같은 짧은 경로에 다시 clone한다. |
+| `npm ci`·`pip install`이 `파일 이름이 너무 깁니다`·경로 오류로 실패 | Kit 경로가 너무 길다. 저장소를 `C:\dev\ss01` 같은 짧은 경로에 다시 clone한다. |
 | `CHECK-ENV`의 `Node.js` 줄이 FAIL(너무 낮음) | Node.js 22.13 이상(22.x) 또는 24 LTS를 설치한다(최소 20.19). |
 
 ## 7. 알려진 한계

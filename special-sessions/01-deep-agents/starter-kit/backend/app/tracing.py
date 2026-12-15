@@ -49,8 +49,13 @@ def _search_measured(retriever: Retriever, query: str, k: int) -> tuple[list[Evi
 
 
 def traced_search(query: str, k: int = 5, question_id: str | None = None,
-                  retriever: Retriever | None = None) -> tuple[list[Evidence], dict]:
-    """단독 검색 + 기록값. 반환: (근거 목록, 기록 dict). 추적이 켜져 있으면 ss01_retrieval Trace를 남긴다."""
+                  retriever: Retriever | None = None, flush: bool = False) -> tuple[list[Evidence], dict]:
+    """단독 검색 + 기록값. 반환: (근거 목록, 기록 dict). 추적이 켜져 있으면 ss01_retrieval Trace를 남긴다.
+
+    langsmith는 os.environ만 읽는다. .env에만 키가 있으면 호출하는 쪽이 먼저 configure_tracing_env()를 불러야
+    실제로 전송된다(#320). trace_id가 None이면 Trace가 만들어지지 않은 것이다.
+    flush=True(짧은 CLI): 끝나기 전에 전송 대기열을 비운다.
+    """
     s = get_settings()
     retriever = retriever or Retriever()
     meta = {"question_id": question_id or "N/A", "embedding_model": getattr(retriever.embedder, "model", s.embedding_model),
@@ -67,16 +72,23 @@ def traced_search(query: str, k: int = 5, question_id: str | None = None,
                               "score": h.score}} for i, h in enumerate(hits, 1)]
 
     trace_id = None
+    client = None
     if s.langsmith_tracing:
         from langsmith import get_current_run_tree, traceable
 
         def wrapped(query: str) -> list[dict]:
-            nonlocal trace_id
+            nonlocal trace_id, client
             rt = get_current_run_tree()
             trace_id = str(rt.trace_id) if rt else None
+            client = rt.client if rt else None
             return run(query)
         traceable(name="ss01_retrieval", run_type="retriever", metadata=meta,
                   tags=["ss01", "retrieval", "S1-6"])(wrapped)(query)
+        if flush and client is not None:
+            try:
+                client.flush()
+            except Exception:                     # 전송 실패가 검색 결과를 막지 않는다(결과·기록 파일은 그대로)
+                pass
     else:
         run(query)
     hits, m = holder["hits"], holder["measure"]

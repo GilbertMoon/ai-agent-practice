@@ -5,7 +5,7 @@
            -Ask "질문"        : 질의응답 LangGraph. -Offline이면 키 없이 격리 DB 합성 코퍼스로 실행
            -DescribeAgent    : 기존 Deep Agents 구성과 경로 B의 대응
 .NOTES     먼저 심화 패키지를 설치한다:  .\.venv\Scripts\python -m pip install -r backend\requirements-advanced.txt
-           -Ingest에 -Index를 붙이면 실제 임베딩 API를 호출해 메인 DB에 저장한다(비용 발생, 같은 문서의 기존 청크는 교체).
+           -Ingest에 -Index를 붙이면 실제 임베딩 API를 호출해 .env가 가리키는 DB(실험용 SS01_DATABASE_NAME을 정했으면 그 DB)에 저장한다(비용 발생, 같은 문서의 기존 청크는 교체).
 .EXAMPLE   .\scripts\hackathon.ps1 -Compare D05,D06
 .EXAMPLE   .\scripts\hackathon.ps1 -Compare sample
 .EXAMPLE   .\scripts\hackathon.ps1 -Ingest D05 -Path b

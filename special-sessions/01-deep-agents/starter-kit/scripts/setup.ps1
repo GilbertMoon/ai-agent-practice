@@ -15,7 +15,7 @@ try { $longPaths = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Fil
 if ($Kit.Length -gt 90 -and $longPaths -ne 1) {
     Write-Warn2 "Kit 경로가 깁니다($($Kit.Length)자): $Kit"
     Write-Warn2 "Windows 긴 경로(LongPathsEnabled)가 꺼져 있어 npm ci·pip 설치가 '파일 이름이 너무 깁니다' 오류로 실패할 수 있습니다."
-    Write-Warn2 "저장소를 짧은 경로(예: C:\ss01 또는 D:\ss01)에 다시 clone한 뒤 실행하는 것을 권장합니다."
+    Write-Warn2 "저장소를 짧은 경로(예: C:\dev\ss01)에 다시 clone한 뒤 실행하는 것을 권장합니다."
 }
 
 Write-Step "Python 3.12 가상환경 ($Venv)"

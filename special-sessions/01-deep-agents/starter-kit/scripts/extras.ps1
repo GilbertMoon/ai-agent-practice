@@ -3,7 +3,7 @@
            먼저 선택 패키지 설치: .\.venv\Scripts\python -m pip install -r backend\requirements-advanced.txt
            survey  : 문서별 표·그림 개수(파서 기준)                                  — 키 불필요
            tables  : 표 추출·검증·행 청크. -DryRun 이면 저장 안 함(키 불필요), 아니면 임베딩 저장(비용)
-           figures : 그림·캡션·검토된 설명. -Mode caption|vision, -VisionApi 는 유료 호출(명시할 때만)
+           figures : 그림·캡션·검토된 설명. -Mode caption|vision, -VisionApi 는 유료 호출(명시할 때만, -DryRun을 붙여도 Vision 호출은 일어나고 저장만 생략)
            compare : 기본 쪽 청크 vs 표 행 청크 비교(키워드 점수, 키 불필요)
 .EXAMPLE   .\scripts\extras.ps1 survey
 .EXAMPLE   .\scripts\extras.ps1 tables -Ids D08,D15 -DryRun
