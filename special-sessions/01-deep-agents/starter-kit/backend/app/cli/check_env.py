@@ -21,7 +21,7 @@ from app.config import configure_tracing_env, get_settings
 
 # 오류 메시지에 섞일 수 있는 키·접속 문자열을 가린다(runs.SECRETISH와 같은 규칙, 무거운 import를 피하려고 복제).
 SECRETISH = re.compile(r"(sk-[A-Za-z0-9_\-]{6,}|lsv2_[A-Za-z0-9_\-]+|Bearer\s+\S+|postgres(?:ql)?://\S+)")
-PROJECT_ID = re.compile(r"\b(proj|org)_[A-Za-z0-9]+")      # OpenAI 프로젝트·조직 ID는 출력하지 않는다
+PROJECT_ID = re.compile(r"\b(proj|org)[_-][A-Za-z0-9]+")   # OpenAI 프로젝트(proj_)·조직(org-) ID는 출력하지 않는다
 
 
 def _detail(exc: BaseException) -> str:
@@ -80,7 +80,7 @@ def check_embedding(s) -> dict:
         return {"status": "FAIL", "model": s.embedding_model, "error": type(exc).__name__, "detail": _detail(exc)}
 
 
-def check_role_models(s, client=None) -> list[dict]:
+def check_role_models(s, client=None, llm_status: str = "PASS") -> list[dict]:
     """설정된 역할 모델(SS01_<ROLE>_MODEL)을 토큰 비용 없이 확인한다(OpenAI models.retrieve 1회씩, 같은 모델은 1번만).
 
     - CHAT_MODEL과 같은 모델은 위 LLM 호출로 이미 확인했으므로 다시 부르지 않는다.
@@ -96,7 +96,7 @@ def check_role_models(s, client=None) -> list[dict]:
             continue
         row = {"role": role, "model": name}
         if name == s.chat_model:
-            row.update(status="PASS", detail="CHAT_MODEL과 같음(위 LLM 호출로 확인)", calls=0)
+            row.update(status=llm_status, calls=0, detail="CHAT_MODEL과 같음(위 LLM 호출 결과를 따름)")
         elif name.startswith("claude-"):
             row.update(status="INFO" if s.anthropic_api_key else "FAIL", calls=0,
                        detail="Anthropic 모델: 이 점검은 호출하지 않음(ANTHROPIC_API_KEY "
@@ -248,7 +248,7 @@ def main() -> int:
         rows.append(("LLM 호출", report["llm"]["status"], report["llm"].get("detail") or s.chat_model))
         rows.append(("Embedding 호출", report["embedding"]["status"],
                      report["embedding"].get("detail") or f"dim {report['embedding'].get('dim')}"))
-        report["role_models"] = check_role_models(s) if s.openai_api_key else []
+        report["role_models"] = check_role_models(s, llm_status=report["llm"]["status"]) if s.openai_api_key else []
         for r in report["role_models"]:
             rows.append((f"역할 모델 {r['role']}", r["status"], f"{r['model']}: {r['detail']}"))
         rows.append(("LangSmith(선택)", report["langsmith"]["status"] if report["langsmith"]["status"] != "BLOCKED" else "INFO",

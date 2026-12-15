@@ -400,3 +400,18 @@ def test_knowledge_search_record_has_embedding_usage(monkeypatch):
 def test_expires_label_handles_bad_values():
     assert notify.expires_label("not-a-date").startswith("만료 ")
     assert notify.expires_label((datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()).endswith(")")
+
+
+def test_role_same_as_chat_model_follows_llm_result():
+    from app.cli.check_env import check_role_models
+    s = SimpleNamespace(chat_model="gpt-6-luna", coordinator_model="gpt-6-luna", research_model="",
+                        safety_model="", anthropic_api_key="")
+    rows = check_role_models(s, client=_FakeOpenAI(), llm_status="FAIL")
+    assert rows[0]["status"] == "FAIL", "LLM 호출이 실패했으면 같은 모델 역할도 PASS로 보이지 않는다"
+
+
+def test_detail_redacts_org_and_project_ids():
+    from app.cli.check_env import _detail
+    d = _detail(Exception("429 for organization org-AbC123xyz in Project proj_Xyz789"))
+    assert "org-AbC123xyz" not in d and "proj_Xyz789" not in d
+    assert "org_<redacted>" in d and "proj_<redacted>" in d
