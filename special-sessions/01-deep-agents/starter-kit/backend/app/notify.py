@@ -61,10 +61,25 @@ def _summary(approval_id: str) -> dict | None:
             "link": link}
 
 
+def expires_label(expires_at: str | None) -> str:
+    """만료 시각(ISO 문자열) → 'YYYY-MM-DD HH:MM (UTC+09:00)' 형식의 이 PC 시간대 표기. 없거나 읽을 수 없으면 '만료 시각 미정'."""
+    from datetime import datetime
+    if not expires_at:
+        return "만료 시각 미정"
+    try:
+        dt = datetime.fromisoformat(str(expires_at)).astimezone()
+    except (TypeError, ValueError):
+        return f"만료 {expires_at}"
+    off = dt.strftime("%z")
+    return f"{dt:%Y-%m-%d %H:%M} 만료 (UTC{off[:3]}:{off[3:]})" if off else f"{dt:%Y-%m-%d %H:%M} 만료"
+
+
 def preview_text(p: dict, mention: str = "<@담당자-멤버ID>") -> str:
-    """Slack mrkdwn 미리보기 문구. 실제 멘션은 중계 서버가 등록된 멤버 ID로 채운다."""
+    """Slack mrkdwn 미리보기 문구. 실제 멘션은 중계 서버가 등록된 멤버 ID로 채운다.
+    만료 시각은 승인 요청을 만들 때 한 번 정해진 값이다(이 시각이 지나면 승인할 수 없다)."""
     return (f"[SafetyMate 실습] 승인 대기 · 담당자 {mention} · 계정 {p['account']}\n"
             f"요청 {p['request_ref']} · {p['risk']} · {p['decision']}({p['reason_code']}) · "
+            f"{expires_label(p.get('expires_at'))} · "
             f"<{p['link']}|상세 검토 열기> (본인 PC에서만 열림)")
 
 

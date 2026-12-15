@@ -58,6 +58,8 @@ def search(query: str, k: int, question_id: str | None = None, record_path: str 
         print("  (결과 없음: 색인은 준비됐지만 이 질의와 관련도 하한 이상인 근거가 없습니다. 질의를 바꿔 보세요.)")
     ls = rec["langsmith"]
     print(f"  기록: 질의 임베딩 {rec['embed_ms']}ms · DB 검색 {rec['db_ms']}ms · 점수 {rec['score']}")
+    u = rec.get("usage") or {}
+    print(f"  사용량: 임베딩 호출 {u.get('embedding_calls', '?')}회(토큰 {u.get('embedding_tokens', '?')}), LLM 호출 없음")
     if not ls["enabled"]:
         print("  LangSmith: 꺼짐(터미널·기록 파일로만 확인)")
     elif ls["trace_id"]:

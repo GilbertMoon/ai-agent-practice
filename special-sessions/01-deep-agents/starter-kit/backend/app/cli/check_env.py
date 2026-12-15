@@ -21,10 +21,11 @@ from app.config import configure_tracing_env, get_settings
 
 # 오류 메시지에 섞일 수 있는 키·접속 문자열을 가린다(runs.SECRETISH와 같은 규칙, 무거운 import를 피하려고 복제).
 SECRETISH = re.compile(r"(sk-[A-Za-z0-9_\-]{6,}|lsv2_[A-Za-z0-9_\-]+|Bearer\s+\S+|postgres(?:ql)?://\S+)")
+PROJECT_ID = re.compile(r"\b(proj|org)_[A-Za-z0-9]+")      # OpenAI 프로젝트·조직 ID는 출력하지 않는다
 
 
 def _detail(exc: BaseException) -> str:
-    return SECRETISH.sub("[REDACTED]", str(exc))[:200]
+    return PROJECT_ID.sub(r"\1_<redacted>", SECRETISH.sub("[REDACTED]", str(exc)))[:200]
 
 
 PACKAGES = ("deepagents", "langchain", "langchain-core", "langchain-openai", "langgraph",
@@ -79,6 +80,64 @@ def check_embedding(s) -> dict:
         return {"status": "FAIL", "model": s.embedding_model, "error": type(exc).__name__, "detail": _detail(exc)}
 
 
+def check_role_models(s, client=None) -> list[dict]:
+    """설정된 역할 모델(SS01_<ROLE>_MODEL)을 토큰 비용 없이 확인한다(OpenAI models.retrieve 1회씩, 같은 모델은 1번만).
+
+    - CHAT_MODEL과 같은 모델은 위 LLM 호출로 이미 확인했으므로 다시 부르지 않는다.
+    - claude- 모델은 Anthropic 경로라 여기서 호출하지 않는다(키 설정 여부만 본다).
+    - 403(이 프로젝트에 접근 권한 없음)·404(없는 모델)는 FAIL: 그 역할을 쓰는 실행이 FAILED로 끝나기 전에 알린다(#326 K5).
+      권한이 제한된 모델은 models.retrieve가 404를 돌려주므로 이때만 최소 채팅 호출로 403/404를 가린다.
+    """
+    from app.config import ROLES
+    out, seen = [], {}
+    for role in ROLES:
+        name = getattr(s, f"{role}_model", "")
+        if not name:
+            continue
+        row = {"role": role, "model": name}
+        if name == s.chat_model:
+            row.update(status="PASS", detail="CHAT_MODEL과 같음(위 LLM 호출로 확인)", calls=0)
+        elif name.startswith("claude-"):
+            row.update(status="INFO" if s.anthropic_api_key else "FAIL", calls=0,
+                       detail="Anthropic 모델: 이 점검은 호출하지 않음(ANTHROPIC_API_KEY "
+                              + ("설정됨)" if s.anthropic_api_key else "없음 → 이 역할 실행은 실패합니다)"))
+        elif name in seen:
+            row.update({k: v for k, v in seen[name].items() if k not in ("role", "calls")}, calls=0)
+        else:
+            if client is None:
+                from openai import OpenAI
+                client = OpenAI(api_key=s.openai_api_key, max_retries=1, timeout=30)
+            row.update(_probe_model(client, name, role))
+            seen[name] = row
+        out.append(row)
+    return out
+
+
+def _probe_model(client, name: str, role: str) -> dict:
+    """models.retrieve(토큰 없음). 404면 프로젝트 권한 제한일 수 있어(목록·조회에서 숨김) 최소 채팅 호출 1회로 실제 사유
+    (403 권한 없음 / 404 없는 모델)를 확인한다. 거부된 호출은 토큰을 쓰지 않는다."""
+    fix = f" → .env의 SS01_{role.upper()}_MODEL을 비우거나(CHAT_MODEL 사용) 접근 가능한 모델로 바꾸세요."
+    try:
+        m = client.models.retrieve(name)
+        return {"status": "PASS", "detail": f"접근 가능(models.retrieve: {getattr(m, 'id', name)})", "calls": 1}
+    except Exception as exc:  # noqa: BLE001
+        if getattr(exc, "status_code", None) != 404:
+            return {"status": "FAIL", "calls": 1, "error": type(exc).__name__,
+                    "http_status": getattr(exc, "status_code", None), "detail": f"모델 확인 실패: {_detail(exc)}"}
+    try:
+        r = client.chat.completions.create(model=name, messages=[{"role": "user", "content": "OK"}],
+                                           max_completion_tokens=16)
+        u = getattr(r, "usage", None)
+        return {"status": "PASS", "calls": 2, "usage_tokens": getattr(u, "total_tokens", None),
+                "detail": "모델 조회에는 없지만 호출은 됨(최소 호출 1회로 확인)"}
+    except Exception as exc:  # noqa: BLE001
+        code = getattr(exc, "status_code", None)
+        why = {403: "403 이 OpenAI 프로젝트에 이 모델 접근 권한이 없음",
+               404: "404 없는 모델 이름"}.get(code, type(exc).__name__)
+        return {"status": "FAIL", "calls": 2, "error": type(exc).__name__, "http_status": code,
+                "detail": f"{why}{fix} 원문: {_detail(exc)}"}
+
+
 def check_langsmith(s) -> dict:
     if not s.langsmith_api_key:
         return {"status": "BLOCKED", "reason": "LANGSMITH_API_KEY missing"}
@@ -129,6 +188,22 @@ def frontend_rows(app_root) -> list[tuple[str, str, str]]:
     return [node_row, npm_row]
 
 
+def live_usage_line(report: dict) -> str:
+    """-Live 점검이 쓴 호출·토큰(비용 확인용). 역할 모델 확인은 models.retrieve(토큰 없음)와, 조회되지 않는 모델에만
+    최소 채팅 호출(거부되면 토큰 없음)을 쓴다."""
+    u = (report.get("llm") or {}).get("usage") or {}
+    llm_calls = 1 if report.get("llm") else 0
+    emb = report.get("embedding") or {}
+    roles = report.get("role_models") or []
+    retrieve = sum(r.get("calls", 0) for r in roles)
+    role_tokens = sum(r.get("usage_tokens") or 0 for r in roles)
+    out_det = u.get("output_token_details") or {}
+    return (f"사용량: LLM 호출 {llm_calls}회(입력 {u.get('input_tokens', '?')}·출력 {u.get('output_tokens', '?')} 토큰"
+            f"{', 그중 추론 ' + str(out_det.get('reasoning')) if out_det.get('reasoning') is not None else ''}), "
+            f"Embedding 호출 {1 if emb else 0}회({emb.get('prompt_tokens', '?')} 토큰), "
+            f"역할 모델 확인 요청 {retrieve}회(토큰 {role_tokens})")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--live", action="store_true")
@@ -162,6 +237,10 @@ def main() -> int:
     rows.append(("OpenAI 키(Live 실습)", "PASS" if s.live_ready else "INFO",
                  f"key {keys}, chat {s.chat_model or 'missing'}, embedding {s.embedding_model or 'missing'}"
                  + ("" if s.live_ready else " → 키 없이도 -Offline 실습은 가능")))
+    from app.config import _load_env, ttl_minutes_check
+    ttl, ttl_note = ttl_minutes_check(_load_env().get("SS01_APPROVAL_TTL_MINUTES"))
+    if ttl_note:
+        rows.append(("승인 유효시간", "WARN", f"SS01_APPROVAL_TTL_MINUTES: {ttl_note} → .env에 분 단위 정수를 적으세요"))
     if args.live:
         report["llm"] = check_llm(s)
         report["embedding"] = check_embedding(s)
@@ -169,6 +248,9 @@ def main() -> int:
         rows.append(("LLM 호출", report["llm"]["status"], report["llm"].get("detail") or s.chat_model))
         rows.append(("Embedding 호출", report["embedding"]["status"],
                      report["embedding"].get("detail") or f"dim {report['embedding'].get('dim')}"))
+        report["role_models"] = check_role_models(s) if s.openai_api_key else []
+        for r in report["role_models"]:
+            rows.append((f"역할 모델 {r['role']}", r["status"], f"{r['model']}: {r['detail']}"))
         rows.append(("LangSmith(선택)", report["langsmith"]["status"] if report["langsmith"]["status"] != "BLOCKED" else "INFO",
                      report["langsmith"].get("reason") or report["langsmith"].get("detail")
                      or f"project {s.langsmith_project}"))
@@ -180,6 +262,8 @@ def main() -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
     for name, st, detail in rows:
         print(f"  {st:<5} {name:<22} {detail}")
+    if args.live:
+        print("  " + live_usage_line(report))
     # FAIL 줄이 하나라도 있으면 전체 FAIL(선택 항목 LangSmith만 예외).
     required = [r for r in rows if r[1] == "FAIL" and not (r[0] == "LangSmith(선택)")]
     if required:

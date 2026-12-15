@@ -73,7 +73,10 @@ ANSWER_SYSTEM = ("너는 산업안전 문서 질의응답 도우미다. 아래 '
 
 
 def make_chat_answerer(model=None) -> Callable[[str, list[dict]], str]:
-    """Live 답변기(ChatOpenAI). 호출 시 비용이 든다. 자동 시험에서는 실행하지 않는다."""
+    """Live 답변기(ChatOpenAI). 호출 시 비용이 든다. 자동 시험에서는 실행하지 않는다.
+    answer.usage: 호출 수·입력·출력·추론 토큰 누적(모델 응답의 usage_metadata 기준, CLI 사용량 줄에 쓴다)."""
+    usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0, "model": None}
+
     def answer(question: str, evidence: list[dict]) -> str:
         nonlocal model
         if model is None:
@@ -85,7 +88,14 @@ def make_chat_answerer(model=None) -> Callable[[str, list[dict]], str]:
         ctx = "\n\n".join(f"[[{e['chunk_id']}]] ({e.get('title', '')} p.{e.get('page')})\n{e['text'][:1200]}"
                           for e in evidence[:5])
         msg = model.invoke([("system", ANSWER_SYSTEM), ("human", f"질문: {question}\n\n근거:\n{ctx}")])
+        u = getattr(msg, "usage_metadata", None) or {}
+        usage["calls"] += 1
+        usage["input_tokens"] += int(u.get("input_tokens") or 0)
+        usage["output_tokens"] += int(u.get("output_tokens") or 0)
+        usage["reasoning_tokens"] += int((u.get("output_token_details") or {}).get("reasoning") or 0)
+        usage["model"] = (getattr(msg, "response_metadata", None) or {}).get("model_name") or getattr(model, "model_name", None)
         return msg.text if hasattr(msg, "text") and isinstance(msg.text, str) else str(msg.content)
+    answer.usage = usage
     return answer
 
 
@@ -182,6 +192,23 @@ def build_query_graph(retriever, answerer: Callable[[str, list[dict]], str] | No
     return g.compile(checkpointer=checkpointer)
 
 
-def ask(graph, question: str, k: int = 5, thread_id: str | None = None) -> dict:
-    config = {"configurable": {"thread_id": thread_id}} if thread_id else None
+TRACE_NAME = "ss01_hackathon_ask"
+
+
+def root_trace_id(traced_runs) -> str | None:
+    """collect_runs()로 모은 실행 중 그래프 루트(ss01_hackathon_ask, 부모 없음)의 ID = LangSmith trace_id.
+    모은 목록에는 안쪽 모델 호출(ChatOpenAI)도 섞일 수 있어 첫 항목을 쓰면 안 된다."""
+    root = next((r for r in traced_runs or [] if r.name == TRACE_NAME and r.parent_run_id is None), None)
+    return str(root.id) if root else None
+
+
+def ask(graph, question: str, k: int = 5, thread_id: str | None = None, metadata: dict | None = None,
+        callbacks: list | None = None) -> dict:
+    """그래프 1회 실행. LangSmith 추적이 켜져 있으면 루트 이름 ss01_hackathon_ask, 태그 ss01·hackathon으로 남는다."""
+    config: dict = {"run_name": TRACE_NAME, "tags": ["ss01", "hackathon", "path-b"],
+                    "metadata": {"ss01_activity": "A3-hackathon-ask", "k": k, **(metadata or {})}}
+    if thread_id:
+        config["configurable"] = {"thread_id": thread_id}
+    if callbacks:
+        config["callbacks"] = callbacks
     return graph.invoke({"question": question, "k": k, "branch": []}, config)

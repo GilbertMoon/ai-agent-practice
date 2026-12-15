@@ -138,6 +138,25 @@ def _embedder_or_none():
     return Embedder()
 
 
+def _print_embedding_usage(emb) -> None:
+    st = emb.stats
+    print(f"임베딩 사용량: 호출 {st.calls}회, 입력 {st.inputs}개, 토큰 {st.prompt_tokens}, 재시도 {st.retries} "
+          f"(모델 {emb.model}; 이미 저장된 같은 청크는 다시 임베딩하지 않음)")
+
+
+def _print_vision_usage(r: dict) -> None:
+    for c in r.get("vision_log", []):
+        if c.get("error"):
+            print(f"  ! {c['figure_id']} {c['attempt']}회차: {c['error']}"
+                  + (" → 출력 한도를 늘려 1회 재시도" if c.get("retryable") and c["attempt"] == 1 else ""))
+    u = r["vision_usage"]
+    fr = ", ".join(f"{k} {v}" for k, v in sorted(u["finish_reasons"].items())) or "-"
+    print(f"Vision 사용량: 그림 {u['figures']}개, API 호출 {u['calls']}회(재시도 {u['retries']}), 실패 {u['failures']}, "
+          f"토큰 입력 {u['prompt_tokens']} / 출력 {u['completion_tokens']}(그중 추론 {u['reasoning_tokens']}), "
+          f"finish_reason {fr}, {u.get('elapsed_s', '?')}초, 추정 비용 {u['estimated_usd']} USD "
+          f"(모델 {u['model']}, 추론 강도 {u['reasoning_effort'] or '미지정'}, 출력 한도 {u['max_completion_tokens']})")
+
+
 # ---------------------------------------------------------------- survey
 def cmd_survey(ids, corpus_dir=None) -> int:
     from app.indexing import figures as F
@@ -223,6 +242,8 @@ def cmd_tables(ids, dry_run, corpus_dir=None) -> int:
     print(f"검토 대기 파일: {r['review_file']}  (REVIEW_PENDING·FAIL 표는 색인하지 않음, 본문 텍스트에는 남음)")
     if r["stored"]:
         print(f"저장: {json.dumps(r['stored'], ensure_ascii=False)}")
+    if emb is not None:
+        _print_embedding_usage(emb)
     ok = not r["missing"] and (c["PASS"] + c["REVIEW_PENDING"] + c["FAIL"]) > 0
     print(f"EXTRAS: {'PASS' if ok else 'FAIL'} — 표 PASS {c['PASS']}, 검토 {c['REVIEW_PENDING']}, 제외 {c['FAIL']}, "
           f"행 청크 {r['chunks']}개{'(저장 안 함: --dry-run)' if dry_run else ''}"
@@ -235,7 +256,10 @@ def run_figures(ids, mode: str, vision_api: bool, dry_run: bool, corpus_dir=None
                 vision_provider=None, fixture_path: Path | None = None) -> dict:
     from app.indexing import figures as F
     fixture = F.FixtureDescriptionProvider(fixture_path or FIXTURE)
-    out = {"figures": [], "chunks": 0, "stored": {}, "missing": [], "vision_calls": 0, "vision_failures": 0}
+    import time
+    out = {"figures": [], "chunks": 0, "stored": {}, "missing": [], "vision_calls": 0, "vision_failures": 0,
+           "vision_figures": 0}
+    t0 = time.perf_counter()
     for d, path in _docs(ids, corpus_dir):
         if not path.exists():
             out["missing"].append(d["document_id"])
@@ -248,7 +272,7 @@ def run_figures(ids, mode: str, vision_api: bool, dry_run: bool, corpus_dir=None
                 if f.caption_status != F.LINKED or f.validation_status == F.VERIFIED:
                     continue
                 png = F.render_png(path, f.page, f.bbox)
-                out["vision_calls"] += 1
+                out["vision_figures"] += 1
                 if not vision_provider.apply(f, png):
                     out["vision_failures"] += 1
         chunks = F.figure_chunks(figs, mode)
@@ -257,6 +281,8 @@ def run_figures(ids, mode: str, vision_api: bool, dry_run: bool, corpus_dir=None
         for f in figs:
             desc = {"VERIFIED": "설명 검토됨", "UNVERIFIED": "설명 미검토" if f.ai_description else "설명 없음",
                     "REJECTED": "설명 반려"}[f.validation_status]
+            if f.vision_status == F.FAILED:
+                desc = "Vision 실패"         # 설명 없음(색인·인용 안 함). 사유는 검토 파일의 vision_error
             print(f"  {f.figure_id}  {f.caption_status:<12} {desc:<8} 캡션: {f.caption or '-'}"
                   + (f"  ({f.caption_note})" if f.caption_note else ""))
         for c in chunks:
@@ -265,10 +291,21 @@ def run_figures(ids, mode: str, vision_api: bool, dry_run: bool, corpus_dir=None
         out["figures"].extend(f.as_dict() for f in figs)
         if not dry_run:      # 청크가 0개여도 실행(사라진 그림 청크 정리)
             out["stored"][d["document_id"]] = store_extra_chunks(d, chunks, embedder, FIGURE_ID_RE)
-    out["review_file"] = str(_write("figures_review.json", {
-        "note": "ai_description은 원문이 아니라 AI(또는 예시 fixture)가 만든 설명이다. VERIFIED만 색인된다. "
-                "caption_status=NEEDS_REVIEW 그림은 캡션을 추측하지 않고 색인에서 뺀다.",
-        "mode": mode, "figures": out["figures"]}))
+    # 실제 HTTP 요청 수(재시도 포함). 제공자가 세지 않으면(시험용 가짜) 요청한 그림 수로 본다.
+    out["vision_calls"] = getattr(vision_provider, "calls", out["vision_figures"]) if vision_provider else 0
+    out["vision_retries"] = getattr(vision_provider, "retries", 0) if vision_provider else 0
+    out["vision_usage"] = vision_provider.summary() if hasattr(vision_provider, "summary") else None
+    if out["vision_usage"] is not None:
+        out["vision_usage"]["elapsed_s"] = round(time.perf_counter() - t0, 1)
+    review = {"note": "ai_description은 원문이 아니라 AI(또는 예시 fixture)가 만든 설명이다. VERIFIED만 색인된다. "
+                      "caption_status=NEEDS_REVIEW 그림은 캡션을 추측하지 않고 색인에서 뺀다. "
+                      "vision_status=FAILED 그림은 설명이 비어 있고 색인·인용하지 않는다(사유: vision_error).",
+              "mode": mode, "figures": out["figures"]}
+    out["vision_log"] = list(getattr(vision_provider, "log", []) or [])
+    if out["vision_usage"] is not None:
+        review["vision_usage"] = out["vision_usage"]
+        review["vision_calls"] = out["vision_log"]          # 호출별 HTTP 상태·finish_reason·토큰·오류
+    out["review_file"] = str(_write("figures_review.json", review))
     return out
 
 
@@ -285,7 +322,9 @@ def cmd_figures(ids, mode, vision_api, dry_run, corpus_dir=None) -> int:
               "결과는 UNVERIFIED로 저장되며 사람이 검토하기 전에는 색인되지 않습니다.")
         try:
             import os
-            provider = F.OpenAIVisionProvider(s.openai_api_key, os.environ.get("SS01_VISION_MODEL") or s.chat_model)
+            provider = F.OpenAIVisionProvider(s.openai_api_key, os.environ.get("SS01_VISION_MODEL") or s.chat_model,
+                                              reasoning_effort=os.environ.get("SS01_VISION_REASONING_EFFORT")
+                                              or s.reasoning_effort)
         except F.VisionUnavailable as exc:
             print(f"EXTRAS: FAIL — {exc}")
             return 1
@@ -306,10 +345,15 @@ def cmd_figures(ids, mode, vision_api, dry_run, corpus_dir=None) -> int:
     linked = sum(f["caption_status"] == F.LINKED for f in figs)
     verified = sum(f["validation_status"] == F.VERIFIED for f in figs)
     print(f"검토 파일: {r['review_file']}")
+    if vision_api and r.get("vision_usage"):
+        _print_vision_usage(r)
+    if emb is not None:
+        _print_embedding_usage(emb)
     ok = not r["missing"]
     print(f"EXTRAS: {'PASS' if ok else 'FAIL'} — 그림 {len(figs)}개, 캡션 연결 {linked}, 검토된 설명 {verified}"
           f"(그중 색인 {r.get('ai_chunks', 0)}), 색인 청크 {r['chunks']}개(mode={mode}{', 저장 안 함' if dry_run else ''})"
-          + (f", Vision 호출 {r['vision_calls']}(실패 {r['vision_failures']})" if vision_api else "")
+          + (f", Vision 호출 {r['vision_calls']}(실패 {r['vision_failures']}, 재시도 {r.get('vision_retries', 0)})"
+             if vision_api else "")
           + (f", 원문 없음 {','.join(r['missing'])}" if r["missing"] else ""))
     return 0 if ok else 1
 

@@ -356,7 +356,9 @@ def test_detail_expired_and_stale_codes_via_api(client):
     d = client.get(f"/api/approvals/{aid}", headers=H).json()
     assert d["approval"]["status"] == "EXPIRED"            # 조회 때 만료 처리(자동 승인·발송 없음)
     r = client.post(f"/api/approvals/{aid}/approve", headers=H)
-    assert r.status_code == 409 and r.json()["error"]["code"] == "ALREADY_DECIDED"
+    # 만료로 닫힌 요청은 상태별 코드 EXPIRED(#325). 메시지는 예전과 같다.
+    assert r.status_code == 409 and r.json()["error"]["code"] == "EXPIRED"
+    assert "현재 상태 EXPIRED에서는 결정할 수 없습니다." in r.json()["error"]["message"]
     assert client.get("/api/outbox", headers=H).json() == []
 
 

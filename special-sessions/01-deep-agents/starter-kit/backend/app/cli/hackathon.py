@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from app.config import get_settings
+from app.config import configure_tracing_env, get_settings
 
 
 def _fail(msg: str) -> int:
@@ -116,6 +116,10 @@ def cmd_ingest(a) -> int:
         if ids_preview:
             print(f"   chunk_id 예: {', '.join(ids_preview)}")
         ok_all &= state.get("status") in ("DRY_RUN", "INDEXED")
+    if embedder is not None:
+        st = embedder.stats
+        print(f"== 사용량: 임베딩 호출 {st.calls}회, 입력 {st.inputs}개, 토큰 {st.prompt_tokens}, 재시도 {st.retries} "
+              f"(모델 {embedder.model})")
     mode = "dry-run(임베딩·DB 쓰기 없음)" if a.dry_run else "실제 색인"
     if not ok_all:
         return _fail(f"ingest {mode}: 일부 문서가 DRY_RUN/INDEXED에 이르지 못함(위 분기 기록 확인)")
@@ -124,7 +128,7 @@ def cmd_ingest(a) -> int:
 
 
 def cmd_ask(a) -> int:
-    from app.hackathon.query_graph import ask, build_query_graph, make_chat_answerer, template_answer
+    from app.hackathon.query_graph import ask, build_query_graph, make_chat_answerer, root_trace_id, template_answer
     if a.offline:
         from app.agents.offline import KeywordRetriever
         from app.cli.replay import use_offline
@@ -137,7 +141,16 @@ def cmd_ask(a) -> int:
         from app.retrieval import Retriever
         retriever, answerer, mode = Retriever(), make_chat_answerer(), f"Live({s.chat_model})"
     graph = build_query_graph(retriever, answerer)
-    out = ask(graph, a.question, k=a.k)
+    s = get_settings()
+    trace_id = None
+    if s.langsmith_tracing:
+        from langchain_core.tracers.context import collect_runs
+        with collect_runs() as cb:
+            out = ask(graph, a.question, k=a.k, metadata={"mode": "offline" if a.offline else "live"})
+        trace_id = root_trace_id(cb.traced_runs)
+        _flush_traces()
+    else:
+        out = ask(graph, a.question, k=a.k, metadata={"mode": "offline" if a.offline else "live"})
     print(f"== 질문: {a.question}")
     print(f"== 모드: {mode}")
     print("== 분기 기록")
@@ -148,10 +161,39 @@ def cmd_ask(a) -> int:
         print("== 답변")
         print(out["answer"])
     print(f"== 판단: {out.get('decision')} ({out.get('reason_code')}) — {out.get('reason')}")
+    print("== " + _ask_usage_line(a.offline, retriever, answerer))
+    if not s.langsmith_tracing:
+        print("== LangSmith: 꺼짐(터미널로만 확인)")
+    elif trace_id:
+        print(f"== LangSmith: 추적 켜짐 — 프로젝트 {s.langsmith_project}, 실행 이름 ss01_hackathon_ask, trace_id {trace_id}")
+    else:
+        print(f"== LangSmith: 추적 설정은 켜짐(프로젝트 {s.langsmith_project})이지만 Trace가 만들어지지 않았습니다 — "
+              "LANGSMITH_* 환경변수·키를 확인하세요.")
     if out.get("decision") not in ("ANSWER", "HOLD"):
         return _fail("그래프가 판단 없이 끝났습니다.")
     print(f"HACKATHON: PASS — ask 그래프 정상 종료, 판단 {out['decision']}({out['reason_code']})")
     return 0
+
+
+def _flush_traces() -> None:
+    """짧은 CLI가 끝나기 전에 LangSmith 전송 대기열을 비운다(전송 실패가 결과를 막지 않는다)."""
+    try:
+        from langchain_core.tracers.langchain import wait_for_all_tracers
+        wait_for_all_tracers()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _ask_usage_line(offline: bool, retriever, answerer) -> str:
+    if offline:
+        return "사용량: 유료 호출 없음(오프라인 키워드 검색 + 템플릿 답변)"
+    st = getattr(getattr(retriever, "embedder", None), "stats", None)
+    u = getattr(answerer, "usage", None) or {}
+    from app.pricing import call_cost
+    cost = call_cost(u.get("model") or get_settings().chat_model, u.get("input_tokens", 0), u.get("output_tokens", 0))
+    return (f"사용량: 질의 임베딩 {st.calls if st else '?'}회(토큰 {st.prompt_tokens if st else '?'}), "
+            f"LLM 호출 {u.get('calls', 0)}회(입력 {u.get('input_tokens', 0)}·출력 {u.get('output_tokens', 0)} 토큰, "
+            f"그중 추론 {u.get('reasoning_tokens', 0)}), LLM 추정 비용 {cost if cost is not None else 'N/A'} USD")
 
 
 def cmd_describe(_a) -> int:
@@ -199,6 +241,7 @@ def main() -> int:
     q.add_argument("--k", type=int, default=5)
     sub.add_parser("describe-agent")
     a = ap.parse_args()
+    configure_tracing_env()     # .env의 LangSmith 설정을 환경변수로 옮긴다(#320과 같은 방식, #326 K4)
     from app.hackathon.lc_ingest import AdvancedDepsMissing
     try:
         return {"compare-chunks": cmd_compare, "ingest": cmd_ingest, "ask": cmd_ask,
@@ -208,6 +251,8 @@ def main() -> int:
     except NotImplementedError as exc:
         return _fail(f"경로 A 코드가 아직 TODO 상태입니다({exc}). 1교시 TODO 1-1·1-2를 먼저 완성하세요.")
     finally:
+        if get_settings().langsmith_tracing:
+            _flush_traces()                  # ingest 등 다른 하위 명령의 Trace도 전송을 마치고 끝낸다
         try:
             from app import db
             db.close_pool()

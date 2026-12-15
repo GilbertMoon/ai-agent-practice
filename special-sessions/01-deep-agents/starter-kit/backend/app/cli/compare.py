@@ -102,7 +102,8 @@ def main() -> int:
     from app.runs import default_model
     try:
         b = baseline.run(a.user, ev.event_id, ev.version, default_model(),          # TODO 4-5
-                         snapshot=snapshot if usable else None)
+                         snapshot=snapshot if usable else None,
+                         trace_metadata={"ss01_run_id": str(run["run_id"]), "compare_with": "deep_agent"})
     except Exception as exc:  # noqa: BLE001
         print(f"COMPARE: FAIL — Single-call 실행 실패: {type(exc).__name__}: {str(exc)[:200]}")
         return EXIT_FAIL
@@ -131,6 +132,14 @@ def main() -> int:
     print(f"  인용 근거 겹침(정보): {len(agent_cited & base_cited)}개 공통 / Agent {len(agent_cited)}개 / "
           f"Single-call {len(base_cited)}개")
     print("  해석 가이드: 같은 판단이면 Deep Agent의 추가 비용(토큰·시간)이 무엇을 사는지(계획·위임·중간 산출물·승인 대기·재개)를 본다.")
+    if s.langsmith_tracing:
+        print(f"  LangSmith: Single-call Trace 이름 {baseline.TRACE_NAME}, 메타데이터 ss01_run_id {run['run_id']} "
+              f"(프로젝트 {s.langsmith_project})")
+        try:
+            from langsmith.run_trees import get_cached_client
+            get_cached_client().flush()                  # 짧은 CLI: 끝나기 전에 전송 대기열을 비운다
+        except Exception:  # noqa: BLE001
+            pass
     db.close_pool()
     ok = bool(run["decision"]) and bool(b["decision"])
     if not ok:

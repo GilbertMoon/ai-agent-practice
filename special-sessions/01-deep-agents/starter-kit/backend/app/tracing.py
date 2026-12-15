@@ -62,6 +62,8 @@ def traced_search(query: str, k: int = 5, question_id: str | None = None,
             "chunk_chars": CHUNK_CHARS, "overlap_chars": OVERLAP_CHARS, "top_k": k, "min_score": retriever.min_score,
             "score": SCORE_NAME}
     holder: dict[str, Any] = {}
+    st = getattr(retriever.embedder, "stats", None)
+    before = (st.calls, st.prompt_tokens) if st else (0, 0)
 
     def run(query: str) -> list[dict]:
         hits, m = _search_measured(retriever, query, k)
@@ -92,7 +94,9 @@ def traced_search(query: str, k: int = 5, question_id: str | None = None,
     else:
         run(query)
     hits, m = holder["hits"], holder["measure"]
-    record = {**meta, "query": query, "embed_ms": m["embed_ms"], "db_ms": m["db_ms"],
+    usage = {"embedding_calls": (st.calls - before[0]) if st else None,
+             "embedding_tokens": (st.prompt_tokens - before[1]) if st else None}
+    record = {**meta, "query": query, "embed_ms": m["embed_ms"], "db_ms": m["db_ms"], "usage": usage,
               "document_versions": _docs_version(sorted({c["document_id"] for c in m["candidates"]})),
               "top3": m["candidates"][:3], "candidates": m["candidates"],
               "langsmith": {"enabled": s.langsmith_tracing, "project": s.langsmith_project if s.langsmith_tracing else None,

@@ -11,6 +11,7 @@ import { buildRows } from "../components/SubagentView";
 import { Timeline, describe as describeEvent } from "../components/Timeline";
 import type { Approval, RunDetail, RunEvent } from "../types";
 import { useRunStream } from "../useRunStream";
+import { ApiError, errorText, OFFLINE_TEXT } from "../api";
 
 const ev = (seq: number, type: string, payload: Record<string, unknown> = {}): RunEvent => ({
   seq, type, payload, created_at: "2026-12-12T01:00:00Z",
@@ -177,6 +178,17 @@ describe("ApprovalPanel", () => {
     expect(onDecided).toHaveBeenCalled();
   });
 
+  it("대체된 요청(409 SUPERSEDED)은 상태별 코드와 서버 메시지를 보여 준다 (#325)", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => json({ error: { code: "SUPERSEDED", message: "현재 상태 SUPERSEDED에서는 결정할 수 없습니다." } }, 409)));
+    const onDecided = vi.fn();
+    render(<ApprovalPanel user="u" approval={approval("PENDING_APPROVAL")} onDecided={onDecided} />);
+    await userEvent.click(screen.getByRole("button", { name: "거절" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("현재 상태 SUPERSEDED에서는 결정할 수 없습니다.");
+    expect(alert).toHaveTextContent("(SUPERSEDED)");
+    expect(onDecided).toHaveBeenCalled();
+  });
+
   it("승인 요청이 없는 실행", () => {
     render(<ApprovalPanel user="u" approval={null} onDecided={() => {}} />);
     expect(screen.getByText(/승인 요청이 없습니다/)).toBeInTheDocument();
@@ -327,5 +339,33 @@ describe("App", () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("fetch failed"))));
     render(<App />);
     expect(await screen.findByRole("alert")).toHaveTextContent("백엔드가 실행 중인지");
+  });
+});
+
+// ------------------------------------------------------------------ 오류 문구 (#325)
+describe("errorText: 프록시 502·503·504", () => {
+  it("본문 없는 502·503·504(백엔드 꺼짐)는 연결 안내 문구", () => {
+    for (const st of [502, 503, 504]) {
+      const text = errorText(new ApiError(st, `HTTP_${st}`, "Bad Gateway"));
+      expect(text).toContain(OFFLINE_TEXT);
+      expect(text).not.toContain("Bad Gateway");
+      expect(text).toContain(`HTTP_${st}`);
+    }
+  });
+
+  it("서버가 JSON 오류 코드를 준 503은 서버 메시지를 그대로 쓴다", () => {
+    expect(errorText(new ApiError(503, "DB_UNAVAILABLE", "DB 연결 실패"))).toBe("DB 연결 실패 (DB_UNAVAILABLE)");
+  });
+
+  it("다른 HTTP 오류와 네트워크 오류는 기존 문구", () => {
+    expect(errorText(new ApiError(500, "HTTP_500", "Internal Server Error"))).toBe("Internal Server Error (HTTP_500)");
+    expect(errorText(new TypeError("Failed to fetch"))).toBe(OFFLINE_TEXT);
+  });
+
+  it("실제 fetch 502(본문 비JSON)도 같은 안내로 이어진다", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("<html>Bad Gateway</html>", { status: 502, statusText: "Bad Gateway" }))));
+    const { api } = await import("../api");
+    const err = await api.ready().catch((e: unknown) => e);
+    expect(errorText(err)).toBe(`${OFFLINE_TEXT} (HTTP_502)`);
   });
 });
