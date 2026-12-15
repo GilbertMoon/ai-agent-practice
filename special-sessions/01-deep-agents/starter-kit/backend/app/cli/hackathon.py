@@ -6,7 +6,7 @@
     python -m app.cli.hackathon ask --offline --question "비계 작업발판 추락을 막으려면?"   # 키 불필요(격리 DB)
     python -m app.cli.hackathon describe-agent                      # 기존 Deep Agents 구성과 경로 B의 대응
 
-ingest에서 --dry-run을 빼면 실제 임베딩 API를 호출해 메인 DB에 저장한다(비용 발생, 경로 A 청크는 교체됨).
+ingest에서 --dry-run을 빼면 실제 임베딩 API를 호출해 .env가 가리키는 DB(실험용 SS01_DATABASE_NAME을 정했으면 그 DB)에 저장한다(비용 발생, 경로 A 청크는 교체됨).
 ask에서 --offline을 빼면 실제 임베딩 검색 + LLM 답변을 쓴다(비용 발생).
 """
 from __future__ import annotations
