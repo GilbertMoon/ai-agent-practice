@@ -17,10 +17,22 @@ Chapter 03(Document · Splitter · Embedding · Vector Store · Retriever · Con
 | `fixtures.py` 합성 페이지 텍스트 | 승인된 실제 PDF → Loader(pypdf / pypdfium2) → 품질 Gate | 결과 모양(페이지별 텍스트 + 출처 metadata)이 같다. PDF 파싱·품질 Gate는 lesson18 `pdf`와 강의 시연으로 본다 |
 | `chunking.py` RCTS·chunk_id | RecursiveCharacterTextSplitter, `chunk_id = sha256:h32` | 규칙이 같다. 기본 설정만 합성 문서 길이에 맞춰 200/40(실제는 1000/200) |
 | `store.py` 합성 Embedding + InMemoryVectorStore | text-embedding-3-small(1536차원) + Supabase pgvector `match_v2` | 흐름이 같다. 합성 Embedding은 단어·글자 조각 겹침만 반영한다(의미 이해 없음) |
-| `store.py` 문서 상태·결과 코드 | PROCESSING / ACTIVE / FAILED / REVOKED, NEW_DOCUMENT / DUPLICATE / VERSION_CHANGE_DEFERRED … | 같은 이름과 규칙. 실제는 DB 함수와 역할 권한으로 강제한다 |
+| `store.py` 문서 상태·결과 코드 | PROCESSING / ACTIVE / FAILED / REVOKED, NEW_DOCUMENT / DUPLICATE / VERSION_CHANGE_DEFERRED … | 이름과 기본 규칙이 같다. 설정 불일치(`CONFIG_MISMATCH`)와 재시도·복구(`RETRY`, `TAKEOVER`)는 실제 구현에만 있고, 실제는 DB 함수와 역할 권한으로 강제한다 |
 | `retriever.py` `RowsRetriever(BaseRetriever)` | 같은 이름의 Adapter | 같은 구조(검색 함수 주입, rank·similarity·provenance metadata) |
 | `context.py` all / dedupe / budget(120자·2건) | 같은 정책·같은 한도 | 같다 |
-| `chain.py` LCEL·RagAnswer·출처 검증 | 같은 체인과 검증 규칙 | 모델만 합성(fixture / unknown-source / truncated / abstain) |
+| `chain.py` LCEL·RagAnswer·출처 검증 | 같은 체인, 같은 비교 기준(Context 근거) | 모델은 합성(fixture / unknown-source / truncated / abstain). 인용 표기 검사는 실제 구현이 더 엄격하다(아래 설명) |
+
+### 출처 검증의 기준과 차이
+
+인용한 출처 ID는 **검색 후보 전체가 아니라 모델에 전달한 Context 근거**와 비교한다. 검색 후보였더라도 Context 정책으로 빠진 출처를 인용하면 `UNKNOWN_SOURCE`다. 이 기준은 두 구현이 같다.
+
+인용 표기 검사는 교수자 Reference가 더 엄격하다. 이 예제는 핵심 규칙만 남긴 교육용 단순화다.
+
+| 답변 본문 | 이 예제 | 교수자 Reference |
+|---|---|---|
+| 인용 표기 밖에 출처 ID를 그대로 적음 | 검사하지 않아 통과 | `CITATION_CONTRACT` (`BARE_SOURCE_ID`) |
+| `[출처: …]`가 맞게 있어도 `(출처: 지침서)`, `source: manual` 같은 다른 표기가 함께 있음 | 검사하지 않아 통과 | `CITATION_CONTRACT` (`MALFORMED_CITATION`) |
+| 본문 인용과 `sources` 목록이 다름 | `CITATION_CONTRACT` (`INLINE_SOURCES_MISMATCH`) | `CITATION_CONTRACT` (`INLINE_NOT_IN_SOURCES` 또는 `SOURCES_NOT_CITED_INLINE`) |
 
 ## 실행 환경
 
@@ -32,7 +44,7 @@ Chapter 00에서 만든 **Starter Kit 가상환경**(Python 3.12, `requirements-
 ```powershell
 Set-Location '<Fork 경로>\practice\advanced-rag\instructor-starter-kit'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $env:PYTHONIOENCODING = 'utf-8'
 .\.venv\Scripts\Activate.ps1
 Set-Location ..\..\..\completed-examples\advanced-rag\chapter03
@@ -40,7 +52,11 @@ python -m pip check
 python -m unittest discover -s tests -t .
 ```
 
-예상 결과: `No broken requirements found.` / `Ran 27 tests` / `OK`.
+예상 결과: `No broken requirements found.` / `Ran 31 tests` / `OK`.
+`Ran 27 tests`가 나오면 Fork가 오래된 것이다. Fork를 원본과 동기화한 뒤 다시 실행한다.
+
+`$OutputEncoding`은 BOM 없는 UTF-8로 둔다. BOM이 붙으면 콘솔 설정에 따라 Python 코드를 파이프로 넘기는 명령이 실패할 수 있다.
+
 테스트는 실행 중 네트워크 소켓 생성을 막아 두므로, 외부 호출이 생기면 실패한다.
 
 ## 명령 (`python -m ch03_example <명령>`)
@@ -59,7 +75,7 @@ python -m unittest discover -s tests -t .
 | `retrieve --question "..."` | `Retriever.invoke()` 결과 Document와 콜백 | 4건, rank 1~4, `invoked: true` |
 | `context --question "..."` | all / dedupe / budget 비교 | 죔줄 질문: 4 / 3(DUPLICATE_CONTENT) / 1 |
 | `ask --question "..." --policy all --model fixture` | 전체 Query 파이프라인 | 답변 + `[출처: …]`, validation PASS, semantic_grounding NOT_VERIFIED |
-| `ask --model unknown-source` | 후보 밖 출처 인용 | 보류, `UNKNOWN_SOURCE` |
+| `ask --model unknown-source` | Context 근거에 없는 출처 인용 | 보류, `UNKNOWN_SOURCE` |
 | `ask --model truncated` | 잘린 출력 | 보류, `OUTPUT_INVALID` |
 | `ask --question "비계 조립 해체 작업 절차는?" --policy budget` | Context가 비는 경우 | 보류, `NO_EVIDENCE`, model_calls 0 |
 | `ask --question "내일 서울 날씨는 맑나요?"` | 관련 문서가 없는 질문 | 후보 4건(유사도 낮음), model_calls 1, 보류 |
@@ -79,7 +95,8 @@ python -m unittest discover -s tests -t .
 | `ch03_example/chain.py` | Prompt → 모델 → PydanticOutputParser LCEL, 출처 검증, 보류 사유 |
 | `ch03_example/pipeline.py` | Query 파이프라인 `ask()`와 대표 사례 |
 | `ch03_example/__main__.py` | CLI |
-| `tests/test_ch03_example.py` | 자동 테스트 27개(네트워크 차단) |
+| `tests/test_ch03_example.py` | 명령별 동작과 실패 경로 테스트 27개(네트워크 차단) |
+| `tests/test_source_boundary.py` | 출처 경계 테스트 4개(네트워크 차단). 검색 후보였지만 Context에서 빠진 출처를 인용하면 `UNKNOWN_SOURCE`인지 확인한다 |
 
 ## 한계
 
