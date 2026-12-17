@@ -5,6 +5,26 @@
  "notes": "합성 수치는 ch04_strategy_lab.py(합성 11문항)로 재현 가능. 교수자 실측 수치는 강의 본문 T1~T3 표를 그대로 인용.",
  "files": [
   {
+   "file": "advanced_rag_ch04_00_progress.svg",
+   "sha256": "bfa128664a02222df32b854179a519d3e69329219c1e30eb2f95dbfa40562518",
+   "bytes": 13479,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 00 · 학습 지도",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~04 누적 빌딩블록",
+   "caption": "Chapter 01~05+ 학습 범위 지도(파랑 이전 · 주황 이번 · 회색 이후). Deep Agents 블록은 따로 그려져 있지 않다"
+  },
+  {
+   "file": "advanced_rag_ch04_00_progress.png",
+   "sha256": "a17601b2c6260498ef4bbdc8d5fe853294baf47cefebffbfed344606f9b63c10",
+   "bytes": 204931,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 00 · 학습 지도",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~04 누적 빌딩블록",
+   "caption": "Chapter 01~05+ 학습 범위 지도(파랑 이전 · 주황 이번 · 회색 이후). Deep Agents 블록은 따로 그려져 있지 않다"
+  },
+  {
    "file": "ch04_01_architecture.svg",
    "sha256": "1548b05b3bc10ee1da36c8266adc964ebaa0328309f717f9e2ddd5714b33c4a0",
    "bytes": 30696,
@@ -91,7 +111,7 @@
    "width": 960,
    "height": 812,
    "lecture": "PART 01 19.1 · STEP 03 · STEP 08-B · T1",
-   "insert_after_heading": "PART 01 > 19.1 이론 (RRF 문단 뒤) 또는 STEP 08-B",
+   "insert_after_heading": "PART 01 > 19.1 실습",
    "caption": "RRF 공식과 합성 Q01 동점 사례, 재정렬로 바로잡기, 합성·실측 지표"
   },
   {
@@ -101,7 +121,7 @@
    "width": 1920,
    "height": 1624,
    "lecture": "PART 01 19.1 · STEP 03 · STEP 08-B · T1",
-   "insert_after_heading": "PART 01 > 19.1 이론 (RRF 문단 뒤) 또는 STEP 08-B",
+   "insert_after_heading": "PART 01 > 19.1 실습",
    "caption": "RRF 공식과 합성 Q01 동점 사례, 재정렬로 바로잡기, 합성·실측 지표"
   },
   {
@@ -246,8 +266,8 @@
   },
   {
    "file": "ch04_13_agent_limits.svg",
-   "sha256": "c158638235fb4b1049949366ada13e3e2a8b725aca4c6b0d5a7c2c5bdba08095",
-   "bytes": 19862,
+   "sha256": "5021af4c95fe1eb015bc2aea0bf0043e67ad73b50f949c49efe0f4ed08b27ac6",
+   "bytes": 19983,
    "width": 960,
    "height": 1130,
    "lecture": "PART 05 19.5 실행 한도와 종료 조건 · T3 사례 B",
@@ -256,8 +276,8 @@
   },
   {
    "file": "ch04_13_agent_limits.png",
-   "sha256": "0653a4d0fd885cf60bb3cc0f2cf2870ad8d5e9cb3451a8d41813f005e71efffe",
-   "bytes": 302815,
+   "sha256": "5dd87e172622e11f27ffff47c43e988a5e1e0c1d938554ed89ccdcecbbe862d3",
+   "bytes": 306375,
    "width": 1920,
    "height": 2260,
    "lecture": "PART 05 19.5 실행 한도와 종료 조건 · T3 사례 B",
@@ -271,7 +291,7 @@
    "width": 960,
    "height": 1038,
    "lecture": "PART 03 T2 · PART 05 T3",
-   "insert_after_heading": "PART 03 > T2 끝 또는 PART 05 > T3 끝",
+   "insert_after_heading": "PART 05 > T3 — Deep Agents 실패와 개선 사례",
    "caption": "T2 근거 검증기 개선(오염된 사후 측정, R08 미해결)과 T3 Deep Agents 실패·개선 기록"
   },
   {
@@ -281,7 +301,7 @@
    "width": 1920,
    "height": 2076,
    "lecture": "PART 03 T2 · PART 05 T3",
-   "insert_after_heading": "PART 03 > T2 끝 또는 PART 05 > T3 끝",
+   "insert_after_heading": "PART 05 > T3 — Deep Agents 실패와 개선 사례",
    "caption": "T2 근거 검증기 개선(오염된 사후 측정, R08 미해결)과 T3 Deep Agents 실패·개선 기록"
   }
  ]

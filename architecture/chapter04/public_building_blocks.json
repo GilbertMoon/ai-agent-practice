@@ -363,7 +363,7 @@
    "tier": "ENGINE",
    "learning_state": "CURRENT",
    "implementation_state": "IMPLEMENTED",
-   "implementation_note": "verify(): facet 분해 → 주입 문서 제외 → 값·상충 확인 → SUFFICIENT 등 7가지 상태. 실패하면 모델 호출 전에 보류한다.",
+   "implementation_note": "verify(): 부정·모호 질문 확인 → 주입 문서 제외 → facet별 근거·값·상충 확인 → SUFFICIENT 등 7가지 상태. 실패하면 모델 호출 전에 보류한다.",
    "svg_anchor": {
     "x": 624,
     "y": 896,
