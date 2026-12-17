@@ -334,15 +334,20 @@ def trace_table(steps):
                  [[node, ids(update["trace"]), ids(after["trace"])] for node, _before, update, after in steps])
 
 
-def next_steps(pipe, edges):
-    """단계마다 다음에 실행되는 단계. 데이터·State(오른쪽 줄)는 실행 순서가 없으므로 값을 건네받는 단계를 적는다."""
+def run_order(pipe, edges):
+    """(실행 순서로 늘어놓은 단계, 단계마다 다음에 실행되는 단계). 데이터·State(오른쪽 줄)는 실행 순서가 없으므로 값을 건네받는 단계를 적는다."""
     data = {o[0] for o in OCC[pipe] if o[2] == X}
     visited = list(dict.fromkeys(end for e in edges for end in EDGE[e][2:4] if end not in data))
     following = {a: LABEL[b] for a, b in zip(visited, visited[1:])} | {visited[-1]: None}
     for e in edges:
         if EDGE[e][2] in data:
             following.setdefault(EDGE[e][2], LABEL[EDGE[e][3]])
-    return following
+    receiver = {}                                            # 데이터·State는 값을 건네받는 단계 바로 앞에 적는다
+    for e in edges:
+        if EDGE[e][2] in data:
+            receiver.setdefault(EDGE[e][2], EDGE[e][3])
+    order = [o for v in visited for o in [*(d for d, to in receiver.items() if to == v), v]]
+    return order, following
 
 
 def scenario(pipe, key, label, desc, edges, details, result, lesson, reproduce, kind="EXECUTION"):
@@ -353,8 +358,7 @@ def scenario(pipe, key, label, desc, edges, details, result, lesson, reproduce, 
     used = {end for e in edges for end in EDGE[e][2:4]}
     if used != set(details):
         raise SystemExit(f"{pipe}.{key}: 연결선과 단계 결과가 다르다 {sorted(used ^ set(details))}")
-    order = [o[0] for o in OCC[pipe] if o[0] in used]
-    following = next_steps(pipe, edges)
+    order, following = run_order(pipe, edges)
     steps = []
     for oid in order:
         gin, gout, verdict, reason, *tables = details[oid]
@@ -483,12 +487,12 @@ def index_scenario(key, label, desc, fault):
          "i-guard": ("Node 6개", "감싼 Node 6개", "INFO", "앞에서 멈췄으면 SKIPPED만 남기게 한다."),
          "i-file": (L.FILE["name"], f"{len(L.FILE['pages'])}쪽", "INFO", "합성 파일이다. 실제 PDF가 아니다.",
                     table("합성 파일", ["쪽", "본문"], [[n, p] for n, p in enumerate(L.FILE["pages"], 1)]))}
-    reads = {"check_file": "파일 해시", "load": "fault · FILE 본문", "split": "pages", "embed": "chunks", "store": "chunks · vectors",
+    reads = {"check_file": "파일 해시", "load": "FILE 본문", "split": "pages", "embed": "chunks", "store": "chunks · vectors",
              "verify": "stored · 저장소의 행 수"}
     for oid, (node, before, update, after) in zip(INDEX_NODES, steps):
         mark = mark_of(update)
         code = f" · {update['code']}" if update.get("code") else ""
-        d[oid] = (f"status={before['status']}" if mark == "SKIPPED" else reads[node], ids(update["trace"]) + code,
+        d[oid] = (f"status={before['status']}" if mark == "SKIPPED" else reads[node] + (" (읽기 전에 실패)" if (node, mark) == ("load", "ERROR") else ""), ids(update["trace"]) + code,
                   VERDICT[mark], REASON[mark], change_table(before, update, after))
     ok = out["status"] == "ACTIVE"
     d["i-state"] = ("Node가 돌려준 dict", f"status={final['status']} · trace {len(final['trace'])}개", "INFO", "trace만 이어 붙인다.", trace_table(steps))

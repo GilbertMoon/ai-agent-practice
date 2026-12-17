@@ -170,7 +170,14 @@ def test_next_step_is_the_next_executed_step():
     assert nexts("retrieve-error", "q-search", "q-failed", "q-generate", "q-validate") == [
         label["q-failed"], label["q-generate"], label["q-validate"], label["q-output"]]
     assert nexts("generate-error", "q-model", "q-failed", "q-validate") == [label["q-failed"], label["q-validate"], label["q-output"]]
-    for s in FLOW["scenarios"]:
+    for s in FLOW["scenarios"]:                       # 번호 목록도 실행 순서다
+        shown = [d["occurrence_id"] for d in s["step_details"]]
+        visited = [d for d in s["step_details"] if OCC[d["occurrence_id"]]["lane"] != "EXTERNAL"]
+        assert [d["next"] for d in visited[:-1]] == [label[d["occurrence_id"]] for d in visited[1:]], s["scenario_id"]
+        if "q-failed" in shown:
+            failed_node = "q-retrieve" if s["scenario_key"] == "retrieve-error" else "q-generate"
+            later = [o for o in ("q-generate", "q-validate") if o != failed_node]
+            assert shown.index(failed_node) < shown.index("q-failed") < min(map(shown.index, later)), s["scenario_id"]
         last = s["step_details"][-1]
         assert [d["occurrence_id"] for d in s["step_details"] if d["next"] is None] == [last["occurrence_id"]], s["scenario_id"]
 
