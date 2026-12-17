@@ -93,7 +93,7 @@ SYMBOLS = {
     "split": ("split", "split — 문장으로 나누기", F, "마침표를 기준으로 본문을 나눈다.", "pages", "chunks", "본문을 읽었을 때만 방문", [INDEXING], ["STEP 14"]),
     "prepare_review": ("prepare_review", "prepare_review — 승인 요청 만들기", F, "요청 번호, 내용 지문, 만료 시각을 한 번만 만든다. review는 다시 실행되므로 거기서 만들지 않는다.",
                        "World의 지문과 시각", "request", "split 뒤", [APPROVAL], ["STEP 13", "STEP 15-A"]),
-    "review": ("review", "review — 멈춤과 판정", F, "interrupt()로 멈춘다. 재개하면 첫 줄부터 다시 실행하고 만료와 내용 변경을 확인한 뒤 Command로 이동한다.",
+    "review": ("review", "review — 멈춤과 판정", F, "interrupt()로 멈춘다. 재개하면 첫 줄부터 다시 실행한다. 승인이면 만료, 내용 변경 순서로 확인하고 Command로 이동한다.",
                "request, 사람의 결정", "APPROVED 또는 REJECTED와 다음 Node", "prepare_review 뒤", [INTERRUPT, COMMAND, APPROVAL], ["STEP 13", "STEP 14", "STEP 15-A"]),
     "embed_store": ("embed_store", "embed_store — 임베딩과 저장", F, "승인된 뒤에만 실행된다. 임베딩은 교육용 숫자 두 개이고 저장소는 메모리다.",
                     "chunks", "stored", "승인했을 때만 방문", [INDEXING, APPROVAL], ["STEP 14"]),
@@ -166,8 +166,8 @@ OCC = {   # pipeline: [(id, symbol, lane, depth, label, note)] — 순서가 화
     "indexing": [
         ("i-cli", "main", B, 0, "명령 실행 — index", None),
         ("i-run", "run_index", P, 1, "run_index(scenario, decision)", None),
+        ("i-build", "build_index_graph", P, 2, "build_index_graph() → compile(saver)", "IndexJobs를 만들 때 실행된다."),
         ("i-jobs", "jobs", P, 1, "IndexJobs.start() — 작업 시작", None),
-        ("i-build", "build_index_graph", P, 2, "build_index_graph() → compile(saver)", None),
         ("i-check", "check_file", P, 1, "Node: check_file", None),
         ("i-world", "world", X, 2, "World — 파일 · 설정 · 시계 · 저장소", "그래프 밖에서 바뀔 수 있다."),
         ("i-load", "load", P, 1, "Node: load", None),
@@ -179,7 +179,8 @@ OCC = {   # pipeline: [(id, symbol, lane, depth, label, note)] — 순서가 화
         ("i-review2", "review", P, 1, "Node: review 2회째 — 판정", "첫 줄부터 다시 실행된다."),
         ("i-embed", "embed_store", P, 1, "Node: embed_store", None),
         ("i-verify", "verify", P, 1, "Node: verify", None),
-        ("i-state", "index_state", X, 1, "IndexState — 합쳐진 State", "멈춘 동안 Checkpoint에 남아 있다."),
+        ("i-resume2", "jobs", P, 1, "IndexJobs.resume() — 둘째 요청", "같은 승인을 한 번 더 보낸 경우다."),
+        ("i-state", "index_state", X, 1, "IndexState — 합쳐진 State", "단계가 끝날 때마다 Checkpoint로 저장된다."),
         ("i-print", "main", B, 0, "결과 출력", None)],
     "checks": [
         ("c-cli", "main", B, 0, "명령 실행 — 비교와 검증 명령", None),
@@ -217,57 +218,60 @@ EDGES = [   # (id, kind, from, to, label, condition)
     ("qe-to-abstain-q", COND, "q-route-question", "q-abstain", "조건 Edge → abstain", "질문 전체가 범위 밖 문장과 같을 때"),
     ("qe-search", CALL, "q-retrieve", "q-search", "search()", None),
     ("qe-docs", DATA, "q-docs", "q-search", "합성 문서", None),
-    ("qe-state-retrieve", UPDATE, "q-retrieve", "q-state", "hits · evidence_status · selected · trace", None),
+    ("qe-state-retrieve", UPDATE, "q-retrieve", "q-state", "hits 등", None),
     ("qe-fail-r", ERR, "q-retrieve", "q-failed", "예외 → failed()", "검색에서 예외가 났을 때"),
     ("qe-router-e", CALL, "q-retrieve", "q-route-evidence", "다음 Node 고르기", None),
     ("qe-to-generate", COND, "q-route-evidence", "q-generate", "조건 Edge → generate", "evidence_status가 SUFFICIENT일 때"),
     ("qe-to-abstain-e", COND, "q-route-evidence", "q-abstain", "조건 Edge → abstain", "근거가 충분하지 않을 때"),
     ("qe-to-close-e", COND, "q-route-evidence", "q-close", "조건 Edge → close_turn", "status가 ERROR일 때"),
     ("qe-model", CALL, "q-generate", "q-model", "answer_model()", None),
-    ("qe-state-generate", UPDATE, "q-generate", "q-state", "draft · model_calls · trace", None),
+    ("qe-state-generate", UPDATE, "q-generate", "q-state", "draft 등", None),
     ("qe-fail-g", ERR, "q-generate", "q-failed", "예외 → failed()", "생성에서 예외가 났을 때"),
-    ("qe-state-failed", UPDATE, "q-failed", "q-state", "status=ERROR · code · trace", "예외가 났을 때"),
+    ("qe-state-failed", UPDATE, "q-failed", "q-state", "status=ERROR", "예외가 났을 때"),
     ("qe-router-d", CALL, "q-generate", "q-route-draft", "다음 Node 고르기", None),
     ("qe-to-validate", COND, "q-route-draft", "q-validate", "조건 Edge → validate", "생성이 성공했을 때"),
     ("qe-to-close-d", COND, "q-route-draft", "q-close", "조건 Edge → close_turn", "status가 ERROR일 때"),
-    ("qe-state-validate", UPDATE, "q-validate", "q-state", "answer · sources · status · trace", None),
+    ("qe-state-validate", UPDATE, "q-validate", "q-state", "answer 등", None),
     ("qe-validate-close", DATA, "q-validate", "q-close", FIXED, None),
-    ("qe-state-abstain", UPDATE, "q-abstain", "q-state", "status=ABSTAINED · code · trace", None),
+    ("qe-state-abstain", UPDATE, "q-abstain", "q-state", "status=ABSTAINED", None),
     ("qe-abstain-close", DATA, "q-abstain", "q-close", FIXED, None),
-    ("qe-state-close", UPDATE, "q-close", "q-state", "turns · source_history · trace", None),
+    ("qe-state-close", UPDATE, "q-close", "q-state", "turns 등", None),
     ("qe-end", DATA, "q-close", "q-output", "고정 Edge → END", None),
     ("qe-output", DATA, "q-state", "q-output", "최종 State", None),
     ("qe-print", SHOW, "q-output", "q-print", "JSON 출력", None),
     ("ie-run", CALL, "i-cli", "i-run", "run_index()", None),
     ("ie-jobs", CALL, "i-run", "i-jobs", "start(owner, thread)", None),
-    ("ie-build", CALL, "i-jobs", "i-build", "build_index_graph(world, InMemorySaver())", None),
+    ("ie-build", CALL, "i-run", "i-build", "IndexJobs(world) → 그래프 만들기", None),
     ("ie-start", CALL, "i-jobs", "i-check", "invoke(State) — START에서 시작", None),
     ("ie-hash", DATA, "i-world", "i-check", "파일 지문", None),
-    ("ie-state-check", UPDATE, "i-check", "i-state", "status · trace", None),
+    ("ie-state-check", UPDATE, "i-check", "i-state", "status", None),
     ("ie-to-load", COND, "i-check", "i-load", "조건 Edge → load", "중복이 아닐 때"),
     ("ie-dup-end", COND, "i-check", "i-print", "조건 Edge → END", "같은 파일이 이미 활성일 때"),
     ("ie-pages", DATA, "i-world", "i-load", "쪽별 본문", "본문을 읽었을 때"),
-    ("ie-state-load", UPDATE, "i-load", "i-state", "pages · trace", None),
+    ("ie-state-load", UPDATE, "i-load", "i-state", "pages", None),
     ("ie-to-split", COND, "i-load", "i-split", "조건 Edge → split", "본문을 읽었을 때"),
     ("ie-parse-end", COND, "i-load", "i-print", "조건 Edge → END", "본문을 읽지 못했을 때"),
-    ("ie-state-split", UPDATE, "i-split", "i-state", "chunks · trace", None),
+    ("ie-state-split", UPDATE, "i-split", "i-state", "chunks", None),
     ("ie-to-prepare", DATA, "i-split", "i-prepare", FIXED, None),
     ("ie-mark", DATA, "i-world", "i-prepare", "지금의 지문과 시각", None),
-    ("ie-state-prepare", UPDATE, "i-prepare", "i-state", "request · WAITING_APPROVAL · trace", None),
+    ("ie-state-prepare", UPDATE, "i-prepare", "i-state", "request 등", None),
     ("ie-to-review", DATA, "i-prepare", "i-review", FIXED, None),
     ("ie-interrupt", DATA, "i-review", "i-human", "interrupt(요청) — 멈추고 기다린다", None),
     ("ie-decision", CALL, "i-human", "i-resume", "결정 전달", None),
     ("ie-refused", ERR, "i-resume", "i-print", "재개 거부", "소유자·결정 값·대기 상태가 맞지 않을 때"),
     ("ie-resume", CALL, "i-resume", "i-review2", "Command(resume=결정)", "확인을 통과했을 때"),
-    ("ie-recheck", DATA, "i-world", "i-review2", "다시 만든 지문과 지금 시각", None),
-    ("ie-state-review", UPDATE, "i-review2", "i-state", "APPROVED 또는 REJECTED · trace", None),
+    ("ie-recheck", DATA, "i-world", "i-review2", "지금 시각과 다시 만든 지문", "승인이고 만료 전일 때"),
+    ("ie-clock", DATA, "i-world", "i-review2", "지금 시각", "승인이지만 만료됐을 때"),
+    ("ie-state-review", UPDATE, "i-review2", "i-state", "승인 판정", None),
     ("ie-approved", COND, "i-review2", "i-embed", 'Command(goto="embed_store")', "승인했고 내용과 시각이 맞을 때"),
     ("ie-rejected", COND, "i-review2", "i-print", "Command(goto=END)", "거절 · 만료 · 내용 변경"),
     ("ie-write", UPDATE, "i-embed", "i-world", "행 저장", "승인한 뒤에만"),
-    ("ie-state-embed", UPDATE, "i-embed", "i-state", "stored · trace", None),
+    ("ie-state-embed", UPDATE, "i-embed", "i-state", "stored", None),
     ("ie-to-verify", DATA, "i-embed", "i-verify", FIXED, None),
     ("ie-recount", DATA, "i-world", "i-verify", "다시 센 행 수", None),
-    ("ie-state-verify", UPDATE, "i-verify", "i-state", "ACTIVE 또는 FAILED · trace", None),
+    ("ie-state-verify", UPDATE, "i-verify", "i-state", "최종 status", None),
+    ("ie-again", CALL, "i-human", "i-resume2", "저장이 끝난 뒤 같은 승인을 한 번 더 전달", "두 번 보냈을 때"),
+    ("ie-refused-again", ERR, "i-resume2", "i-print", "둘째 요청 거부", "기다리는 작업이 없을 때"),
     ("ie-end", DATA, "i-verify", "i-print", "고정 Edge → END", None),
     ("ie-print", SHOW, "i-state", "i-print", "최종 상태 → JSON 출력", None),
     ("ce-compare", CALL, "c-cli", "c-compare", "compare_rows()", "compare 명령"),
@@ -341,6 +345,8 @@ def command_step(command, output):
 
 
 APPENDED = ("trace", "turns", "source_history")
+INTERNAL = ("draft",)     # 값을 지우는 단계의 표에서는 뺀다(과제에서 직접 확인한다)
+PARTIAL = "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
 
 
 def merge(before, update):
@@ -364,8 +370,9 @@ def mark_of(update):
 def change_table(before, update, after):
     def rule(key):
         return "바꾸기 (Overwrite)" if isinstance(update[key], L.Overwrite) else "이어 붙이기 (Reducer)" if key in APPENDED else "덮어쓰기"
-    rows = [[key, text(before[key]) if key in before else "(아직 없음)", text(after[key]), rule(key)] for key in sorted(update)]
-    return table("State 변경: 실행 전 → 후", ["키", "전", "후", "합치는 규칙"], rows,
+    shown = [key for key in sorted(update) if not (key in INTERNAL and update[key] is None)]
+    rows = [[key, text(before[key]) if key in before else "(아직 없음)", text(after[key]), rule(key)] for key in shown]
+    return table("State 변경: 실행 전 → 후", ["키", "전", "후", "합치는 규칙"], rows, PARTIAL if len(shown) < len(update) else None,
                  highlight=[i for i, r in enumerate(rows) if r[3] != "덮어쓰기"])
 
 
@@ -380,7 +387,7 @@ READS = {"open_turn": (), "retrieve": ("question",), "generate": ("selected",), 
          "abstain": ("question", "evidence_status"), "close_turn": ("question", "status", "sources")}
 NODE_REASON = {"open_turn": "이전 턴의 값을 비우고 새 턴을 시작한다.", "retrieve": "후보와 근거 상태를 State에 넣었다.",
                "generate": "답변 함수를 불러 초안을 만들었다.", "validate": "인용이 고른 근거 안에 있다.",
-               "abstain": "모델을 부르지 않고 보류했다.", "close_turn": "턴 요약과 인용한 출처를 이력에 남겼다."}
+               "abstain": "모델을 부르지 않고 보류했다.", "close_turn": "턴 요약을 이력에 남겼다."}
 WHY = {"SUFFICIENT": "질문 낱말을 모두 덮고 값이 하나인 근거가 있다.", "NO_EVIDENCE": "질문 낱말을 모두 덮는 후보가 없다.",
        "VALUE_NOT_FOUND": "관련 문서는 있지만 값이 적혀 있지 않다.", "AMBIGUOUS": "서로 다른 값이 있어 하나로 정할 수 없다."}
 
@@ -425,7 +432,7 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 04-A"
         edges = ["qe-chat", "qe-chat-build", "qe-chat-input", "qe-owner", "qe-compiled", "qe-chat-invoke"]
         d = {"q-chat": (f"첫 질문: {chat} / 둘째 질문: {question}", "같은 Thread t-1에서 차례로 실행", "INFO", "아래 단계는 둘째 질문의 결과다.",
                         table("둘째 턴이 시작될 때 저장돼 있던 값", ["키", "첫 턴이 남긴 값"],
-                              [[k, text(before[k])] for k in sorted(before) if k not in given])),
+                              [[k, text(before[k])] for k in sorted(before) if k not in given and k not in INTERNAL], PARTIAL)),
              "q-owner": ("kim · t-1", "실행 설정", "PASS", "Thread의 주인이 맞다. 이름 비교이며 로그인이 아니다.")}
     else:
         command = f'ask --question "{question}"' + (f" --fault {fault}" if fault != "none" else "")
@@ -439,7 +446,9 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 04-A"
         mark = marks[node]
         kept = node == "open_turn" and not reset
         reason = ("초기화를 일부러 껐다. 이전 턴의 값이 그대로 남는다." if kept else "예외를 ERROR 상태로 기록했다." if mark == "ERROR" else
-                  "고른 근거에 없는 인용이 있어 거부했다." if mark == "REJECTED" else NODE_REASON[node])
+                  "고른 근거에 없는 인용이 있어 거부했다." if mark == "REJECTED" else
+                  "State의 시작 값을 채운다." if node == "open_turn" and not chat else
+                  "턴 요약과 인용한 출처를 이력에 남겼다." if node == "close_turn" and old["sources"] else NODE_REASON[node])
         d[QUERY_OCC[node]] = (text({k: old.get(k) for k in READS[node]}) if READS[node] else "저장돼 있던 State" if chat else "새 State", f"{node}:{mark}",
                               "HOLD" if node == "abstain" or kept else VERDICT[mark], reason, change_table(old, update, new))
 
@@ -492,7 +501,7 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 04-A"
                     "단계마다 Checkpoint로 저장된다." if chat else "이 명령은 저장하지 않는다.", trace_table(steps),
                     table("Thread 전체에 남길 값", ["키", "값"], [["turns", text([t["question"] + " → " + t["status"] for t in final["turns"]])],
                                                         ["source_history", text(final["source_history"])]]))
-    d["q-output"] = (f"최종 State 키 {len(final)}개", f"결과 키 {len(L.RESULT_KEYS)}개와 trace", "INFO", "질문 원문과 초안은 내보내지 않는다.")
+    d["q-output"] = (f"최종 State 키 {len(final)}개", f"결과 키 {len(L.RESULT_KEYS)}개와 trace", "INFO", "정해 둔 결과 키와 실행 기록만 고른다.")
     done = out["status"] == "COMPLETED"
     d["q-print"] = ("결과 dict", out["status"], "PASS" if done else "HOLD", "답과 출처를 출력했다." if done else "답하지 않고 사유를 남겼다.", result_table(out))
     result = (f"{out['status']} · 답 {out['answer']} · 인용 {ids(out['sources'])}" if done else
@@ -518,12 +527,12 @@ INDEX_READS = {"check_file": "파일 지문", "load": "쪽별 본문", "split": 
 INDEX_REASON = {"check_file": "처음 보는 파일이다.", "load": "쪽별 본문을 읽었다.", "split": "문장으로 나눴다.",
                 "prepare_review": "요청 번호, 지문, 만료 시각을 한 번만 만들었다.", "review": "결정이 True이고 만료 전이며 지문이 같다.",
                 "embed_store": "승인된 뒤에 처음으로 임베딩과 저장을 했다.", "verify": "다시 센 행 수가 맞아 활성화했다."}
-CODE_REASON = {"DUPLICATE": "같은 내용이 이미 활성 문서다. 사람에게 묻지 않고 끝낸다.", "PARSE_FAILED": "본문을 읽지 못했다. 사람에게 묻지 않고 끝낸다.",
+CODE_REASON = {"DUPLICATE": "같은 내용이 이미 활성 문서다. 사람에게 묻지 않고 끝낸다.", "PARSE_FAILED": "실패를 일부러 넣었다. 본문을 읽지 못했다. 사람에게 묻지 않고 끝낸다.",
                "REJECTED_BY_REVIEWER": "사람이 거절했다. 오류가 아니라 결정이다.", "APPROVAL_EXPIRED": "승인 버튼을 눌렀지만 만료 시각이 지났다.",
-               "APPROVAL_STALE": "승인 버튼을 눌렀지만 기다리는 동안 내용이 바뀌었다.", "VERIFY_FAILED": "다시 센 행 수가 달라 활성화하지 않았다."}
+               "APPROVAL_STALE": "승인 버튼을 눌렀지만 기다리는 동안 내용이 바뀌었다.", "VERIFY_FAILED": "일부러 다시 센 수에서 1을 뺐다. 수가 달라 활성화하지 않았다."}
 REFUSED = {"ValueError: DECISION_INVALID": 'True나 False가 아니다. "yes"는 승인이 아니며 작업은 계속 기다린다.',
            "PermissionError: THREAD_ACCESS_DENIED": "작업의 주인이 아니다. 작업은 계속 기다린다.",
-           "ValueError: NO_PENDING_APPROVAL": "첫 승인은 처리됐다. 같은 승인을 한 번 더 보내면 기다리는 작업이 없어 거부한다."}
+           "ValueError: NO_PENDING_APPROVAL": "첫 승인으로 저장까지 끝났다. 기다리는 작업이 없어 거부한다. 다시 저장하지 않는다."}
 
 
 def index_scenario(key, label, desc, name="none", decision=True, owner="kim", again=False, lesson=("STEP 15-A",)):
@@ -556,9 +565,10 @@ def index_scenario(key, label, desc, name="none", decision=True, owner="kim", ag
     word = {True: "approve", False: "reject"}.get(decision, decision)
     options = [("--scenario", name, "none"), ("--decision", word, "approve"), ("--owner", owner, "kim")]
     command = " ".join(["index", *(f"{a} {b}" for a, b, default in options if b != default), *(["--again"] if again else [])])
-    edges = ["ie-run", "ie-jobs", "ie-build", "ie-start", "ie-hash", "ie-state-check"]
+    edges = ["ie-run", "ie-build", "ie-jobs", "ie-start", "ie-hash", "ie-state-check"]
     d = {"i-cli": command_step(command, "run_index()"),
-         "i-run": (f"scenario={name}", "시작 → 대기 → 재개" if waiting else "시작 → 끝", "INFO", "메모리 저장이므로 한 프로세스 안에서 모두 실행한다."),
+         "i-run": (f"scenario={name}", "시작 → 대기 → 재개" if waiting else "준비(job-0 저장) → 시작 → 끝" if name == "duplicate" else "시작 → 끝", "INFO", "먼저 job-0을 승인해 같은 파일을 저장해 두었다. 그때의 호출은 빼고 센다." if name == "duplicate" else
+                   "메모리 저장이므로 한 프로세스 안에서 모두 실행한다."),
          "i-jobs": ("kim · job-1", (waiting or final)["status"], "INFO", "소유자를 기록하고 그래프를 시작했다."),
          "i-build": ("Node 7개", "compile된 그래프 (InMemorySaver)", "INFO", "saver가 없으면 멈췄다가 이어 갈 수 없다.")}
     for node, old, update, new in steps:
@@ -578,25 +588,33 @@ def index_scenario(key, label, desc, name="none", decision=True, owner="kim", ag
                                                            ["임베딩 호출", waiting["embedding_calls"]], ["저장 횟수", waiting["writes"]]]))
         d["i-human"] = ("승인 요청", f"{owner}: {text(decision)}" + (" (두 번 보냄)" if again else ""), "INFO",
                         "본문은 보여 주지 않고 요청 번호, 청크 수, 만료 시각만 보여 준다.")
-        d["i-resume"] = (f"{owner} · job-1 · {text(decision)}", out["resume"] + (" (둘째 요청)" if again else ""), "PASS" if out["resume"] == "accepted" else "HOLD",
-                         REFUSED.get(out["resume"], "주인이 맞고, 기다리는 작업이며, 결정이 True 또는 False다. 최종 판정은 review가 한다."))
+        answer = "accepted" if again else out["resume"]          # again이면 out["resume"]은 둘째 요청의 응답이다
+        d["i-resume"] = (f"{owner} · job-1 · {text(decision)}", answer, "PASS" if answer == "accepted" else "HOLD",
+                         REFUSED.get(answer, "주인이 맞고, 기다리는 작업이며, 결정이 True 또는 False다. 최종 판정은 review가 한다."))
     if resumed:
-        edges += ["ie-resume", "ie-recheck", "ie-state-review"]
         expires = state["request"]["expires_at"]
+        late = world.now > expires      # review()는 거절이면 아무것도, 만료면 지문을 확인하지 않는다
+        edges += ["ie-resume"] + ([] if not decision else ["ie-clock"] if late else ["ie-recheck"]) + ["ie-state-review"]
+        unread = "확인하지 않음 (거절)" if not decision else "확인하지 않음 (이미 만료)"
+        clock = [first[1], world.now, f"만료 시각 {expires} " + ("지남" if late else "전")] if decision else [first[1], "-", unread]
+        mark = [first[0], world.mark(), "같음" if first[0] == world.mark() else "다름"] if decision and not late else [first[0], "-", unread]
         d["i-review2"] += (table("다시 확인한 값", ["항목", "요청을 만들 때", "재개할 때", "판정"],
-                                 [["내용 지문", first[0], world.mark(), "같음" if first[0] == world.mark() else "다름"],
-                                  ["시각(초)", first[1], world.now, f"만료 시각 {expires} " + ("지남" if world.now > expires else "전")],
+                                 [["시각(초)", *clock], ["내용 지문", *mark],
                                   ["review 실행 수", 1, final["review_runs"], "첫 줄부터 다시 실행"]]),)
-        edges += (["ie-approved", "ie-write", "ie-state-embed", "ie-to-verify", "ie-recount", "ie-state-verify", "ie-end"]
+        edges += (["ie-approved", "ie-write", "ie-state-embed", "ie-to-verify", "ie-recount", "ie-state-verify"] + ([] if again else ["ie-end"])
                   if "embed_store" in names else ["ie-rejected"])
-    if out["resume"] in REFUSED:
+    if again:
+        edges += ["ie-again", "ie-refused-again"]
+        d["i-resume2"] = (f"{owner} · job-1 · {text(decision)}", out["resume"], "HOLD", REFUSED[out["resume"]])
+    elif out["resume"] in REFUSED:
         edges += ["ie-refused"]
     edges += ["ie-print"]
     changed = {"expired": "시각이 만료 뒤로 갔다", "file_changed": "파일 내용이 바뀌었다", "config_changed": "분할 설정이 바뀌었다"}.get(name, "바뀐 것 없음")
     d["i-world"] = (f"합성 파일 {len(L.PAGES)}쪽", f"기다리는 동안: {changed}" if waiting else "승인까지 가지 않음", "INFO",
                     "파일, 설정, 시계, 저장소는 그래프 밖에 있다. 실제 DB가 아니다.",
                     table("이 작업이 일으킨 호출", ["항목", "횟수"], [["임베딩 호출", final["embedding_calls"]], ["저장", final["writes"]]]))
-    d["i-state"] = ("Node가 돌려준 dict", f"status={final['status']} · trace {len(final['trace'])}개", "INFO", "멈춘 동안에도 Checkpoint에 남아 있다.", trace_table(steps))
+    d["i-state"] = ("Node가 돌려준 dict", f"status={final['status']} · trace {len(final['trace'])}개", "INFO",
+                    "멈춘 동안에도 Checkpoint에 남아 있다." if waiting else "단계가 끝날 때마다 Checkpoint로 저장된다.", trace_table(steps))
     ok = final["status"] == "ACTIVE"
     suffix = f" · {final['code']}" if final["code"] else ""
     d["i-print"] = ("최종 상태와 응답", final["status"] + suffix, "PASS" if ok else "HOLD",
@@ -668,7 +686,7 @@ def restart_scenario():
     out = L.restart_demo()
     d = {"c-cli": command_step("restart", "restart_demo()"),
          "c-restart": ("이전 저장소와 새 저장소", f"이전 {out['old_turns']}턴 · 새 State {text(out['new_state_after_open'])}", "INFO", "새 saver에는 이전 기록이 없다."),
-         "c-chat": ("새 ChatSessions", "빈 State", "INFO", "InMemorySaver는 프로세스 메모리에만 저장한다."),
+         "c-chat": ("새 ChatSessions", "바로 열면 거부 · open() 뒤에는 빈 State", "INFO", "InMemorySaver는 프로세스 메모리에만 저장한다. 주인을 다시 등록해도 이전 기록은 없다."),
          "c-owner": ("kim · t-1 (새 객체)", out["new_before_open"], "HOLD", "소유자 기록도 사라져 원래 주인도 열 수 없다."),
          "c-print": ("결과", "JSON 출력", "INFO", '"재시작해도 이어진다"고 말하면 틀린다.')}
     return scenario("checks", "restart", "저장소를 새로 만들면 — 메모리 저장의 한계",
@@ -685,7 +703,7 @@ def matrix_scenario():
     kind = {"query": "질의", "second": "여러 턴", "thread": "Thread", "index": "적재"}
     d = {"c-cli": command_step("matrix", "matrix_rows()"),
          "c-expected": (ROWS, f"{len(L.MATRIX)}행", "INFO", "과제에서 행을 추가한다."),
-         "c-matrix": (f"{total}행", f"{passed}/{total} PASS", "PASS" if passed == total else "HOLD", "기대에 적은 키만 비교했다.",
+         "c-matrix": (f"{total}행", f"{passed}/{total} PASS", "PASS" if passed == total else "HOLD", "행마다 기대값과 비교했다.",
                       table("실패 매트릭스", ["행", "종류", "상태", "판정"], [[r["id"], kind[r["kind"]], r["status"], r["result"]] for r in rows])),
          "c-print": ("행별 결과", f"passed {passed} · total {total}", "PASS", "종료 코드 0.")}
     return scenario("checks", "matrix", "실패 매트릭스 — 기대값과 비교", "실행 전에 적어 둔 기대값과 실제 결과를 비교한다. 한 행이라도 다르면 종료 코드 1로 끝난다.",

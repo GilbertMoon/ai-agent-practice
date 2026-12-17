@@ -357,26 +357,26 @@
    ]
   },
   {
-   "occurrence_id": "i-jobs",
-   "pipeline_id": "indexing",
-   "symbol_id": "sym.lab.jobs",
-   "lane": "BACKEND",
-   "depth": 1,
-   "order": 3,
-   "label": "IndexJobs.start() — 작업 시작",
-   "note": null,
-   "executed_in_modes": [
-    "FIXTURE"
-   ]
-  },
-  {
    "occurrence_id": "i-build",
    "pipeline_id": "indexing",
    "symbol_id": "sym.lab.build_index_graph",
    "lane": "BACKEND",
    "depth": 2,
-   "order": 4,
+   "order": 3,
    "label": "build_index_graph() → compile(saver)",
+   "note": "IndexJobs를 만들 때 실행된다.",
+   "executed_in_modes": [
+    "FIXTURE"
+   ]
+  },
+  {
+   "occurrence_id": "i-jobs",
+   "pipeline_id": "indexing",
+   "symbol_id": "sym.lab.jobs",
+   "lane": "BACKEND",
+   "depth": 1,
+   "order": 4,
+   "label": "IndexJobs.start() — 작업 시작",
    "note": null,
    "executed_in_modes": [
     "FIXTURE"
@@ -526,14 +526,27 @@
    ]
   },
   {
+   "occurrence_id": "i-resume2",
+   "pipeline_id": "indexing",
+   "symbol_id": "sym.lab.jobs",
+   "lane": "BACKEND",
+   "depth": 1,
+   "order": 16,
+   "label": "IndexJobs.resume() — 둘째 요청",
+   "note": "같은 승인을 한 번 더 보낸 경우다.",
+   "executed_in_modes": [
+    "FIXTURE"
+   ]
+  },
+  {
    "occurrence_id": "i-state",
    "pipeline_id": "indexing",
    "symbol_id": "sym.lab.index_state",
    "lane": "EXTERNAL",
    "depth": 1,
-   "order": 16,
+   "order": 17,
    "label": "IndexState — 합쳐진 State",
-   "note": "멈춘 동안 Checkpoint에 남아 있다.",
+   "note": "단계가 끝날 때마다 Checkpoint로 저장된다.",
    "executed_in_modes": [
     "FIXTURE"
    ]
@@ -544,7 +557,7 @@
    "symbol_id": "sym.lab.main",
    "lane": "BROWSER",
    "depth": 0,
-   "order": 17,
+   "order": 18,
    "label": "결과 출력",
    "note": null,
    "executed_in_modes": [
@@ -911,7 +924,7 @@
    "from": "q-retrieve",
    "to": "q-state",
    "direction": "CALL",
-   "label": "hits · evidence_status · selected · trace",
+   "label": "hits 등",
    "data": null,
    "condition": null
   },
@@ -981,7 +994,7 @@
    "from": "q-generate",
    "to": "q-state",
    "direction": "CALL",
-   "label": "draft · model_calls · trace",
+   "label": "draft 등",
    "data": null,
    "condition": null
   },
@@ -1001,7 +1014,7 @@
    "from": "q-failed",
    "to": "q-state",
    "direction": "CALL",
-   "label": "status=ERROR · code · trace",
+   "label": "status=ERROR",
    "data": null,
    "condition": "예외가 났을 때"
   },
@@ -1041,7 +1054,7 @@
    "from": "q-validate",
    "to": "q-state",
    "direction": "CALL",
-   "label": "answer · sources · status · trace",
+   "label": "answer 등",
    "data": null,
    "condition": null
   },
@@ -1061,7 +1074,7 @@
    "from": "q-abstain",
    "to": "q-state",
    "direction": "CALL",
-   "label": "status=ABSTAINED · code · trace",
+   "label": "status=ABSTAINED",
    "data": null,
    "condition": null
   },
@@ -1081,7 +1094,7 @@
    "from": "q-close",
    "to": "q-state",
    "direction": "CALL",
-   "label": "turns · source_history · trace",
+   "label": "turns 등",
    "data": null,
    "condition": null
   },
@@ -1138,10 +1151,10 @@
   {
    "edge_id": "ie-build",
    "kind": "DIRECT_CALL",
-   "from": "i-jobs",
+   "from": "i-run",
    "to": "i-build",
    "direction": "CALL",
-   "label": "build_index_graph(world, InMemorySaver())",
+   "label": "IndexJobs(world) → 그래프 만들기",
    "data": null,
    "condition": null
   },
@@ -1171,7 +1184,7 @@
    "from": "i-check",
    "to": "i-state",
    "direction": "CALL",
-   "label": "status · trace",
+   "label": "status",
    "data": null,
    "condition": null
   },
@@ -1211,7 +1224,7 @@
    "from": "i-load",
    "to": "i-state",
    "direction": "CALL",
-   "label": "pages · trace",
+   "label": "pages",
    "data": null,
    "condition": null
   },
@@ -1241,7 +1254,7 @@
    "from": "i-split",
    "to": "i-state",
    "direction": "CALL",
-   "label": "chunks · trace",
+   "label": "chunks",
    "data": null,
    "condition": null
   },
@@ -1271,7 +1284,7 @@
    "from": "i-prepare",
    "to": "i-state",
    "direction": "CALL",
-   "label": "request · WAITING_APPROVAL · trace",
+   "label": "request 등",
    "data": null,
    "condition": null
   },
@@ -1331,9 +1344,19 @@
    "from": "i-world",
    "to": "i-review2",
    "direction": "CALL",
-   "label": "다시 만든 지문과 지금 시각",
+   "label": "지금 시각과 다시 만든 지문",
    "data": null,
-   "condition": null
+   "condition": "승인이고 만료 전일 때"
+  },
+  {
+   "edge_id": "ie-clock",
+   "kind": "DATA_TRANSFER",
+   "from": "i-world",
+   "to": "i-review2",
+   "direction": "CALL",
+   "label": "지금 시각",
+   "data": null,
+   "condition": "승인이지만 만료됐을 때"
   },
   {
    "edge_id": "ie-state-review",
@@ -1341,7 +1364,7 @@
    "from": "i-review2",
    "to": "i-state",
    "direction": "CALL",
-   "label": "APPROVED 또는 REJECTED · trace",
+   "label": "승인 판정",
    "data": null,
    "condition": null
   },
@@ -1381,7 +1404,7 @@
    "from": "i-embed",
    "to": "i-state",
    "direction": "CALL",
-   "label": "stored · trace",
+   "label": "stored",
    "data": null,
    "condition": null
   },
@@ -1411,9 +1434,29 @@
    "from": "i-verify",
    "to": "i-state",
    "direction": "CALL",
-   "label": "ACTIVE 또는 FAILED · trace",
+   "label": "최종 status",
    "data": null,
    "condition": null
+  },
+  {
+   "edge_id": "ie-again",
+   "kind": "DIRECT_CALL",
+   "from": "i-human",
+   "to": "i-resume2",
+   "direction": "CALL",
+   "label": "저장이 끝난 뒤 같은 승인을 한 번 더 전달",
+   "data": null,
+   "condition": "두 번 보냈을 때"
+  },
+  {
+   "edge_id": "ie-refused-again",
+   "kind": "ERROR",
+   "from": "i-resume2",
+   "to": "i-print",
+   "direction": "CALL",
+   "label": "둘째 요청 거부",
+   "data": null,
+   "condition": "기다리는 작업이 없을 때"
   },
   {
    "edge_id": "ie-end",
@@ -1784,7 +1827,7 @@
      "input": "새 State",
      "output": "open_turn:OK",
      "verdict": "PASS",
-     "reason": "이전 턴의 값을 비우고 새 턴을 시작한다.",
+     "reason": "State의 시작 값을 채운다.",
      "next": "Router: route_question()",
      "lesson_ref": [
       "STEP 09-A",
@@ -1809,12 +1852,6 @@
         ],
         [
          "code",
-         "(아직 없음)",
-         "null",
-         "덮어쓰기"
-        ],
-        [
-         "draft",
          "(아직 없음)",
          "null",
          "덮어쓰기"
@@ -1863,8 +1900,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -2169,12 +2207,6 @@
        ],
        "rows": [
         [
-         "draft",
-         "{\"answer\": \"8개\", \"sources\": [\"FALL-01\"]}",
-         "null",
-         "덮어쓰기"
-        ],
-        [
          "source_history",
          "[]",
          "[\"FALL-01\"]",
@@ -2194,10 +2226,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -2278,7 +2311,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -2461,7 +2494,7 @@
      "input": "새 State",
      "output": "open_turn:OK",
      "verdict": "PASS",
-     "reason": "이전 턴의 값을 비우고 새 턴을 시작한다.",
+     "reason": "State의 시작 값을 채운다.",
      "next": "Router: route_question()",
      "lesson_ref": [
       "STEP 09-A",
@@ -2486,12 +2519,6 @@
         ],
         [
          "code",
-         "(아직 없음)",
-         "null",
-         "덮어쓰기"
-        ],
-        [
-         "draft",
          "(아직 없음)",
          "null",
          "덮어쓰기"
@@ -2540,8 +2567,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -2764,7 +2792,7 @@
      "input": "{\"question\": \"B동 소화기 수량\", \"status\": \"ABSTAINED\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -2781,12 +2809,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[]",
@@ -2807,10 +2829,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -2885,7 +2908,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -3068,7 +3091,7 @@
      "input": "새 State",
      "output": "open_turn:OK",
      "verdict": "PASS",
-     "reason": "이전 턴의 값을 비우고 새 턴을 시작한다.",
+     "reason": "State의 시작 값을 채운다.",
      "next": "Router: route_question()",
      "lesson_ref": [
       "STEP 09-A",
@@ -3093,12 +3116,6 @@
         ],
         [
          "code",
-         "(아직 없음)",
-         "null",
-         "덮어쓰기"
-        ],
-        [
-         "draft",
          "(아직 없음)",
          "null",
          "덮어쓰기"
@@ -3147,8 +3164,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -3356,7 +3374,7 @@
      "input": "{\"question\": \"C동 크레인 정격 하중\", \"status\": \"ABSTAINED\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -3373,12 +3391,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[]",
@@ -3399,10 +3411,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -3477,7 +3490,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -3660,7 +3673,7 @@
      "input": "새 State",
      "output": "open_turn:OK",
      "verdict": "PASS",
-     "reason": "이전 턴의 값을 비우고 새 턴을 시작한다.",
+     "reason": "State의 시작 값을 채운다.",
      "next": "Router: route_question()",
      "lesson_ref": [
       "STEP 09-A",
@@ -3685,12 +3698,6 @@
         ],
         [
          "code",
-         "(아직 없음)",
-         "null",
-         "덮어쓰기"
-        ],
-        [
-         "draft",
          "(아직 없음)",
          "null",
          "덮어쓰기"
@@ -3739,8 +3746,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -3963,7 +3971,7 @@
      "input": "{\"question\": \"A동 안전대 수량\", \"status\": \"ABSTAINED\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -3980,12 +3988,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[]",
@@ -4006,10 +4008,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -4084,7 +4087,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -4259,7 +4262,7 @@
      "input": "새 State",
      "output": "open_turn:OK",
      "verdict": "PASS",
-     "reason": "이전 턴의 값을 비우고 새 턴을 시작한다.",
+     "reason": "State의 시작 값을 채운다.",
      "next": "Router: route_question()",
      "lesson_ref": [
       "STEP 09-A",
@@ -4284,12 +4287,6 @@
         ],
         [
          "code",
-         "(아직 없음)",
-         "null",
-         "덮어쓰기"
-        ],
-        [
-         "draft",
          "(아직 없음)",
          "null",
          "덮어쓰기"
@@ -4338,8 +4335,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -4418,7 +4416,7 @@
      "input": "{\"question\": \"오늘 날씨 어때\", \"status\": \"ABSTAINED\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -4435,12 +4433,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[]",
@@ -4461,10 +4453,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -4533,7 +4526,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -4714,7 +4707,7 @@
      "input": "새 State",
      "output": "open_turn:OK",
      "verdict": "PASS",
-     "reason": "이전 턴의 값을 비우고 새 턴을 시작한다.",
+     "reason": "State의 시작 값을 채운다.",
      "next": "Router: route_question()",
      "lesson_ref": [
       "STEP 09-A",
@@ -4739,12 +4732,6 @@
         ],
         [
          "code",
-         "(아직 없음)",
-         "null",
-         "덮어쓰기"
-        ],
-        [
-         "draft",
          "(아직 없음)",
          "null",
          "덮어쓰기"
@@ -4793,8 +4780,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -4911,7 +4899,7 @@
      "input": "{\"question\": \"A동 안전대 보유 수량\", \"status\": \"ERROR\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -4928,12 +4916,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[]",
@@ -4954,10 +4936,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -5026,7 +5009,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -5215,7 +5198,7 @@
      "input": "새 State",
      "output": "open_turn:OK",
      "verdict": "PASS",
-     "reason": "이전 턴의 값을 비우고 새 턴을 시작한다.",
+     "reason": "State의 시작 값을 채운다.",
      "next": "Router: route_question()",
      "lesson_ref": [
       "STEP 09-A",
@@ -5240,12 +5223,6 @@
         ],
         [
          "code",
-         "(아직 없음)",
-         "null",
-         "덮어쓰기"
-        ],
-        [
-         "draft",
          "(아직 없음)",
          "null",
          "덮어쓰기"
@@ -5294,8 +5271,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -5560,7 +5538,7 @@
      "input": "{\"question\": \"A동 안전대 보유 수량\", \"status\": \"ERROR\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -5577,12 +5555,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[]",
@@ -5603,10 +5575,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -5681,7 +5654,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -5871,7 +5844,7 @@
      "input": "새 State",
      "output": "open_turn:OK",
      "verdict": "PASS",
-     "reason": "이전 턴의 값을 비우고 새 턴을 시작한다.",
+     "reason": "State의 시작 값을 채운다.",
      "next": "Router: route_question()",
      "lesson_ref": [
       "STEP 09-A",
@@ -5896,12 +5869,6 @@
         ],
         [
          "code",
-         "(아직 없음)",
-         "null",
-         "덮어쓰기"
-        ],
-        [
-         "draft",
          "(아직 없음)",
          "null",
          "덮어쓰기"
@@ -5950,8 +5917,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -6244,7 +6212,7 @@
      "input": "{\"question\": \"A동 안전대 보유 수량\", \"status\": \"ABSTAINED\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -6261,12 +6229,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "{\"answer\": \"8개\", \"sources\": [\"FALL-01\", \"FAKE-99\"]}",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[]",
@@ -6287,10 +6249,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -6371,7 +6334,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -6638,10 +6601,6 @@
          "null"
         ],
         [
-         "draft",
-         "null"
-        ],
-        [
          "evidence_status",
          "SUFFICIENT"
         ],
@@ -6677,7 +6636,8 @@
          "turns",
          "[{\"question\": \"A동 안전대 보유 수량\", \"status\": \"COMPLETED\", \"sources\": [\"FALL-01\"]}]"
         ]
-       ]
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -6753,12 +6713,6 @@
          "덮어쓰기"
         ],
         [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
-        [
          "evidence_status",
          "SUFFICIENT",
          "null",
@@ -6802,8 +6756,9 @@
         ]
        ],
        "highlight": [
-        9
-       ]
+        8
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -6882,7 +6837,7 @@
      "input": "{\"question\": \"오늘 날씨 어때\", \"status\": \"ABSTAINED\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -6899,12 +6854,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[\"FALL-01\"]",
@@ -6925,10 +6874,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -6997,7 +6947,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -7156,10 +7106,6 @@
          "8개"
         ],
         [
-         "draft",
-         "null"
-        ],
-        [
          "evidence_status",
          "SUFFICIENT"
         ],
@@ -7195,7 +7141,8 @@
          "turns",
          "[{\"question\": \"A동 안전대 보유 수량\", \"status\": \"COMPLETED\", \"sources\": [\"FALL-01\"]}]"
         ]
-       ]
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -7352,7 +7299,7 @@
      "input": "{\"question\": \"오늘 날씨 어때\", \"status\": \"ABSTAINED\", \"sources\": []}",
      "output": "close_turn:OK",
      "verdict": "PASS",
-     "reason": "턴 요약과 인용한 출처를 이력에 남겼다.",
+     "reason": "턴 요약을 이력에 남겼다.",
      "next": "END — 내보낼 값 고르기",
      "lesson_ref": [
       "STEP 10",
@@ -7369,12 +7316,6 @@
         "합치는 규칙"
        ],
        "rows": [
-        [
-         "draft",
-         "null",
-         "null",
-         "덮어쓰기"
-        ],
         [
          "source_history",
          "[\"FALL-01\"]",
@@ -7395,10 +7336,11 @@
         ]
        ],
        "highlight": [
+        0,
         1,
-        2,
-        3
-       ]
+        2
+       ],
+       "note": "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
       }
      ]
     },
@@ -7467,7 +7409,7 @@
      "input": "최종 State 키 14개",
      "output": "결과 키 7개와 trace",
      "verdict": "INFO",
-     "reason": "질문 원문과 초안은 내보내지 않는다.",
+     "reason": "정해 둔 결과 키와 실행 기록만 고른다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 04-A"
@@ -7543,8 +7485,8 @@
    "description": "review에서 멈출 때까지 임베딩과 저장은 0회다. 승인하면 review가 처음부터 다시 실행되고 저장으로 간다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -7574,8 +7516,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -7626,6 +7568,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -7638,22 +7592,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -7971,16 +7913,16 @@
        ],
        "rows": [
         [
-         "내용 지문",
-         "dedb7f31c17c",
-         "dedb7f31c17c",
-         "같음"
-        ],
-        [
          "시각(초)",
          "1000",
          "1000",
          "만료 시각 1600 전"
+        ],
+        [
+         "내용 지문",
+         "dedb7f31c17c",
+         "dedb7f31c17c",
+         "같음"
         ],
         [
          "review 실행 수",
@@ -8212,8 +8154,8 @@
    "description": "거절은 오류가 아니라 사람의 결정이다. 임베딩과 저장은 0회다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -8229,7 +8171,6 @@
     "ie-interrupt",
     "ie-decision",
     "ie-resume",
-    "ie-recheck",
     "ie-state-review",
     "ie-rejected",
     "ie-print"
@@ -8237,8 +8178,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -8286,6 +8227,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -8298,22 +8251,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -8637,16 +8578,16 @@
        ],
        "rows": [
         [
-         "내용 지문",
-         "dedb7f31c17c",
-         "dedb7f31c17c",
-         "같음"
-        ],
-        [
          "시각(초)",
          "1000",
-         "1000",
-         "만료 시각 1600 전"
+         "-",
+         "확인하지 않음 (거절)"
+        ],
+        [
+         "내용 지문",
+         "dedb7f31c17c",
+         "-",
+         "확인하지 않음 (거절)"
         ],
         [
          "review 실행 수",
@@ -8786,8 +8727,8 @@
    "description": "True나 False가 아니면 재개하지 않는다. 작업은 계속 기다린다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -8808,8 +8749,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -8856,6 +8797,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -8868,22 +8821,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -9273,8 +9214,8 @@
    "description": "작업의 주인이 아니면 재개할 수 없다. 작업은 계속 기다린다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -9295,8 +9236,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -9343,6 +9284,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -9355,22 +9308,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -9760,8 +9701,8 @@
    "description": "첫 승인으로 저장이 끝났다. 둘째 요청은 기다리는 작업이 없어 거부된다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -9785,15 +9726,15 @@
     "ie-to-verify",
     "ie-recount",
     "ie-state-verify",
-    "ie-end",
-    "ie-refused",
+    "ie-again",
+    "ie-refused-again",
     "ie-print"
    ],
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -9805,6 +9746,7 @@
     "i-review2",
     "i-embed",
     "i-verify",
+    "i-resume2",
     "i-state",
     "i-print"
    ],
@@ -9843,6 +9785,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -9855,22 +9809,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -10128,9 +10070,9 @@
     {
      "occurrence_id": "i-resume",
      "input": "kim · job-1 · true",
-     "output": "ValueError: NO_PENDING_APPROVAL (둘째 요청)",
-     "verdict": "HOLD",
-     "reason": "첫 승인은 처리됐다. 같은 승인을 한 번 더 보내면 기다리는 작업이 없어 거부한다.",
+     "output": "accepted",
+     "verdict": "PASS",
+     "reason": "주인이 맞고, 기다리는 작업이며, 결정이 True 또는 False다. 최종 판정은 review가 한다.",
      "next": "Node: review 2회째 — 판정",
      "lesson_ref": [
       "STEP 14",
@@ -10188,16 +10130,16 @@
        ],
        "rows": [
         [
-         "내용 지문",
-         "dedb7f31c17c",
-         "dedb7f31c17c",
-         "같음"
-        ],
-        [
          "시각(초)",
          "1000",
          "1000",
          "만료 시각 1600 전"
+        ],
+        [
+         "내용 지문",
+         "dedb7f31c17c",
+         "dedb7f31c17c",
+         "같음"
         ],
         [
          "review 실행 수",
@@ -10255,7 +10197,7 @@
      "output": "verify:OK",
      "verdict": "PASS",
      "reason": "다시 센 행 수가 맞아 활성화했다.",
-     "next": "결과 출력",
+     "next": "IndexJobs.resume() — 둘째 요청",
      "lesson_ref": [
       "STEP 15-A"
      ],
@@ -10288,6 +10230,19 @@
        ]
       }
      ]
+    },
+    {
+     "occurrence_id": "i-resume2",
+     "input": "kim · job-1 · true",
+     "output": "ValueError: NO_PENDING_APPROVAL",
+     "verdict": "HOLD",
+     "reason": "첫 승인으로 저장까지 끝났다. 기다리는 작업이 없어 거부한다. 다시 저장하지 않는다.",
+     "next": "결과 출력",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 15"
+     ],
+     "evidence": "LAB_OUTPUT"
     },
     {
      "occurrence_id": "i-state",
@@ -10429,8 +10384,8 @@
    "description": "기다리는 동안 만료 시각이 지났다. 승인해도 저장하지 않는다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -10446,7 +10401,7 @@
     "ie-interrupt",
     "ie-decision",
     "ie-resume",
-    "ie-recheck",
+    "ie-clock",
     "ie-state-review",
     "ie-rejected",
     "ie-print"
@@ -10454,8 +10409,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -10503,6 +10458,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -10515,22 +10482,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -10854,16 +10809,16 @@
        ],
        "rows": [
         [
-         "내용 지문",
-         "dedb7f31c17c",
-         "dedb7f31c17c",
-         "같음"
-        ],
-        [
          "시각(초)",
          "1000",
          "1601",
          "만료 시각 1600 지남"
+        ],
+        [
+         "내용 지문",
+         "dedb7f31c17c",
+         "-",
+         "확인하지 않음 (이미 만료)"
         ],
         [
          "review 실행 수",
@@ -11003,8 +10958,8 @@
    "description": "승인한 내용과 지금 내용의 지문이 다르다. 저장하지 않는다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -11028,8 +10983,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -11077,6 +11032,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -11089,22 +11056,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -11428,16 +11383,16 @@
        ],
        "rows": [
         [
-         "내용 지문",
-         "dedb7f31c17c",
-         "0e478742882b",
-         "다름"
-        ],
-        [
          "시각(초)",
          "1000",
          "1000",
          "만료 시각 1600 전"
+        ],
+        [
+         "내용 지문",
+         "dedb7f31c17c",
+         "0e478742882b",
+         "다름"
         ],
         [
          "review 실행 수",
@@ -11577,8 +11532,8 @@
    "description": "파일은 같지만 설정이 바뀌어 지문이 다르다. 저장하지 않는다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -11602,8 +11557,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -11651,6 +11606,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -11663,22 +11630,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -12002,16 +11957,16 @@
        ],
        "rows": [
         [
-         "내용 지문",
-         "dedb7f31c17c",
-         "528897ddc6ef",
-         "다름"
-        ],
-        [
          "시각(초)",
          "1000",
          "1000",
          "만료 시각 1600 전"
+        ],
+        [
+         "내용 지문",
+         "dedb7f31c17c",
+         "528897ddc6ef",
+         "다름"
         ],
         [
          "review 실행 수",
@@ -12151,8 +12106,8 @@
    "description": "같은 내용이 이미 활성이다. 사람에게 승인을 묻지 않는다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -12162,8 +12117,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-state",
@@ -12201,9 +12156,21 @@
     {
      "occurrence_id": "i-run",
      "input": "scenario=duplicate",
-     "output": "시작 → 끝",
+     "output": "준비(job-0 저장) → 시작 → 끝",
      "verdict": "INFO",
-     "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "reason": "먼저 job-0을 승인해 같은 파일을 저장해 두었다. 그때의 호출은 빼고 센다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -12216,22 +12183,10 @@
      "output": "SKIPPED",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -12317,7 +12272,7 @@
      "input": "Node가 돌려준 dict",
      "output": "status=SKIPPED · trace 1개",
      "verdict": "INFO",
-     "reason": "멈춘 동안에도 Checkpoint에 남아 있다.",
+     "reason": "단계가 끝날 때마다 Checkpoint로 저장된다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 13"
@@ -12416,8 +12371,8 @@
    "description": "읽지 못한 파일은 승인을 물을 필요가 없다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -12429,8 +12384,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -12472,6 +12427,18 @@
      "output": "시작 → 끝",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -12484,22 +12451,10 @@
      "output": "ERROR",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -12579,7 +12534,7 @@
      "input": "쪽별 본문 (읽기 전에 실패)",
      "output": "load:ERROR · PARSE_FAILED",
      "verdict": "HOLD",
-     "reason": "본문을 읽지 못했다. 사람에게 묻지 않고 끝낸다.",
+     "reason": "실패를 일부러 넣었다. 본문을 읽지 못했다. 사람에게 묻지 않고 끝낸다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 15-A"
@@ -12625,7 +12580,7 @@
      "input": "Node가 돌려준 dict",
      "output": "status=ERROR · trace 2개",
      "verdict": "INFO",
-     "reason": "멈춘 동안에도 Checkpoint에 남아 있다.",
+     "reason": "단계가 끝날 때마다 Checkpoint로 저장된다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 13"
@@ -12730,8 +12685,8 @@
    "description": "승인 뒤 저장했지만 다시 센 수가 다르다. 활성화하지 않는다.",
    "edge_ids": [
     "ie-run",
-    "ie-jobs",
     "ie-build",
+    "ie-jobs",
     "ie-start",
     "ie-hash",
     "ie-state-check",
@@ -12761,8 +12716,8 @@
    "occurrence_ids": [
     "i-cli",
     "i-run",
-    "i-jobs",
     "i-build",
+    "i-jobs",
     "i-world",
     "i-check",
     "i-load",
@@ -12812,6 +12767,18 @@
      "output": "시작 → 대기 → 재개",
      "verdict": "INFO",
      "reason": "메모리 저장이므로 한 프로세스 안에서 모두 실행한다.",
+     "next": "build_index_graph() → compile(saver)",
+     "lesson_ref": [
+      "STEP 13"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "i-build",
+     "input": "Node 7개",
+     "output": "compile된 그래프 (InMemorySaver)",
+     "verdict": "INFO",
+     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
      "next": "IndexJobs.start() — 작업 시작",
      "lesson_ref": [
       "STEP 13"
@@ -12824,22 +12791,10 @@
      "output": "WAITING_APPROVAL",
      "verdict": "INFO",
      "reason": "소유자를 기록하고 그래프를 시작했다.",
-     "next": "build_index_graph() → compile(saver)",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 14",
       "STEP 15"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "i-build",
-     "input": "Node 7개",
-     "output": "compile된 그래프 (InMemorySaver)",
-     "verdict": "INFO",
-     "reason": "saver가 없으면 멈췄다가 이어 갈 수 없다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 13"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -13157,16 +13112,16 @@
        ],
        "rows": [
         [
-         "내용 지문",
-         "dedb7f31c17c",
-         "dedb7f31c17c",
-         "같음"
-        ],
-        [
          "시각(초)",
          "1000",
          "1000",
          "만료 시각 1600 전"
+        ],
+        [
+         "내용 지문",
+         "dedb7f31c17c",
+         "dedb7f31c17c",
+         "같음"
         ],
         [
          "review 실행 수",
@@ -13223,7 +13178,7 @@
      "input": "stored · 저장소의 행 수",
      "output": "verify:REJECTED · VERIFY_FAILED",
      "verdict": "HOLD",
-     "reason": "다시 센 행 수가 달라 활성화하지 않았다.",
+     "reason": "일부러 다시 센 수에서 1을 뺐다. 수가 달라 활성화하지 않았다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 15-A"
@@ -14036,9 +13991,9 @@
     {
      "occurrence_id": "c-chat",
      "input": "새 ChatSessions",
-     "output": "빈 State",
+     "output": "바로 열면 거부 · open() 뒤에는 빈 State",
      "verdict": "INFO",
-     "reason": "InMemorySaver는 프로세스 메모리에만 저장한다.",
+     "reason": "InMemorySaver는 프로세스 메모리에만 저장한다. 주인을 다시 등록해도 이전 기록은 없다.",
      "next": "Threads.config() — 소유자 확인",
      "lesson_ref": [
       "STEP 06",
@@ -14139,7 +14094,7 @@
      "input": "20행",
      "output": "20/20 PASS",
      "verdict": "PASS",
-     "reason": "기대에 적은 키만 비교했다.",
+     "reason": "행마다 기대값과 비교했다.",
      "next": "결과 출력",
      "lesson_ref": [
       "STEP 15-B"

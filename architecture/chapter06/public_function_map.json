@@ -898,7 +898,7 @@
    "display_name": "review — 멈춤과 판정",
    "kind": "FUNCTION",
    "location": "OFFLINE_SCRIPT",
-   "description": "interrupt()로 멈춘다. 재개하면 첫 줄부터 다시 실행하고 만료와 내용 변경을 확인한 뒤 Command로 이동한다.",
+   "description": "interrupt()로 멈춘다. 재개하면 첫 줄부터 다시 실행한다. 승인이면 만료, 내용 변경 순서로 확인하고 Command로 이동한다.",
    "input": "request, 사람의 결정",
    "output": "APPROVED 또는 REJECTED와 다음 Node",
    "condition": "prepare_review 뒤",

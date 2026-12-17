@@ -251,6 +251,63 @@ def test_key_sentences_are_fixed():
         assert step(sc("indexing", key), "i-review2")["reason"] == reason
 
 
+def test_assignment_clues_are_not_shown():
+    """과제 4에서 학생이 직접 확인할 내용은 값으로도 문장으로도 보여 주지 않는다."""
+    note = "내부 필드 일부는 표에서 뺐다. 실습 파일을 실행해 직접 확인한다."
+    for s in FLOW["scenarios"]:
+        for d in s["step_details"]:
+            for t in d.get("tables", []):
+                assert not any(r[0] == "draft" for r in t["rows"]) or d["occurrence_id"] == "q-generate", (s["scenario_id"], d["occurrence_id"])
+                if d["occurrence_id"] in ("q-close", "q-chat") or (d["occurrence_id"] == "q-open" and s["scenario_key"] != "no-reset"):
+                    assert t["note"] == note
+            said = d["reason"] + d["output"]
+            assert not re.search(r"초안[은을이] ?(내보내지|지우|지운|남|비우)|적은 키만|State에 남", said), (s["scenario_id"], d["occurrence_id"])
+
+
+def test_review_checks_only_what_the_code_checks():
+    """거절이면 시각도 지문도 보지 않고, 만료면 지문을 보지 않는다."""
+    want = {"approve": ("ie-recheck", "전", "같음"), "again": ("ie-recheck", "전", "같음"), "verify-mismatch": ("ie-recheck", "전", "같음"),
+            "file-changed": ("ie-recheck", "전", "다름"), "config-changed": ("ie-recheck", "전", "다름"),
+            "expired": ("ie-clock", "지남", "확인하지 않음 (이미 만료)"), "reject": (None, "확인하지 않음 (거절)", "확인하지 않음 (거절)")}
+    for key, (edge, clock, mark) in want.items():
+        s = sc("indexing", key)
+        assert [e for e in s["edge_ids"] if e in ("ie-recheck", "ie-clock")] == ([edge] if edge else []), key
+        rows = {r[0]: r[1:] for r in table(step(s, "i-review2"), "다시 확인한 값")["rows"]}
+        assert rows["시각(초)"][2].endswith(clock) and rows["내용 지문"][2] == mark, key
+        assert rows["review 실행 수"] == ["1", "2", "첫 줄부터 다시 실행"], key
+
+
+def test_refused_requests_keep_the_job():
+    reasons = {"decision-yes": 'True나 False가 아니다. "yes"는 승인이 아니며 작업은 계속 기다린다.',
+               "other-owner": "작업의 주인이 아니다. 작업은 계속 기다린다."}
+    for key, reason in reasons.items():
+        s = sc("indexing", key)
+        assert "ie-refused" in s["edge_ids"] and "ie-resume" not in s["edge_ids"] and "i-review2" not in s["occurrence_ids"]
+        assert step(s, "i-resume")["reason"] == reason and step(s, "i-resume")["verdict"] == "HOLD"
+        assert step(s, "i-print")["reason"] == "계속 기다린다. 작업이 사라지지 않는다."
+    s = sc("indexing", "again")
+    assert (step(s, "i-resume")["output"], step(s, "i-resume")["verdict"]) == ("accepted", "PASS")
+    assert (step(s, "i-resume2")["output"], step(s, "i-resume2")["verdict"]) == ("ValueError: NO_PENDING_APPROVAL", "HOLD")
+    assert before(s, "ie-decision", "ie-resume", "ie-write", "ie-state-verify", "ie-again", "ie-refused-again")
+    assert all("i-resume2" not in x["occurrence_ids"] for x in FLOW["scenarios"] if x["scenario_key"] != "again")
+
+
+def test_edge_labels_and_limits_are_honest():
+    for e in FLOW["edges"]:
+        if e["kind"] == "CONDITIONAL":
+            assert e["label"].startswith(("조건 Edge → ", "Command(goto=")), e["edge_id"]
+        elif "고정 Edge" not in e["label"]:
+            assert "조건 Edge" not in e["label"], e["edge_id"]
+    said = json.dumps([FLOW, load(CH / "public_function_map.json")], ensure_ascii=False)
+    for m in re.finditer(r"로그인", said):
+        assert re.match(r"로그인이 아니", said[m.start():]), said[m.start() - 40:m.end() + 20]
+    assert step(sc("checks", "restart"), "c-print")["reason"] == '"재시작해도 이어진다"고 말하면 틀린다.'
+    assert len(re.findall("재시작", said)) == 1
+    made_up = {("indexing", "verify-mismatch", "i-verify"), ("indexing", "parse-error", "i-load"), ("query", "retrieve-error", "q-search"),
+               ("query", "generate-error", "q-model")}
+    assert all("일부러" in step(sc(p, k), o)["reason"] for p, k, o in made_up)
+
+
 def test_published_chapters_are_deployed():
     flow = (ROOT / ".github/workflows/architecture-pages.yml").read_text(encoding="utf-8")
     listed = re.search(r"for ch in ([\w ]+); do", flow).group(1).split()

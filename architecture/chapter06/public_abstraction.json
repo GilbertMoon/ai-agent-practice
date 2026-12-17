@@ -633,8 +633,8 @@
        "representative_occurrence_id": "i-jobs",
        "member_occurrence_ids": [
         "i-run",
-        "i-jobs",
-        "i-build"
+        "i-build",
+        "i-jobs"
        ],
        "description": "소유자를 기록하고 InMemorySaver를 붙인 그래프를 시작한다.",
        "input": "owner, thread",
@@ -718,9 +718,10 @@
        "representative_occurrence_id": "i-review2",
        "member_occurrence_ids": [
         "i-resume",
-        "i-review2"
+        "i-review2",
+        "i-resume2"
        ],
-       "description": "주인과 결정 값을 확인하고, 만료와 내용 변경을 다시 본다.",
+       "description": "주인과 결정 값을 확인하고, 승인이면 만료와 내용 변경을 다시 본다.",
        "input": "결정",
        "output": "승인 또는 거절",
        "condition": "결정을 받았을 때"
@@ -812,22 +813,6 @@
        "condition": "항상"
       },
       {
-       "group_id": "i2.jobs",
-       "label": "IndexJobs.start()",
-       "sublabel": null,
-       "lane": "BACKEND",
-       "stage_id": "i.s1",
-       "kind": "FUNCTION_GROUP",
-       "representative_occurrence_id": "i-jobs",
-       "member_occurrence_ids": [
-        "i-jobs"
-       ],
-       "description": "작업 시작.",
-       "input": "owner, thread",
-       "output": "상태",
-       "condition": "항상"
-      },
-      {
        "group_id": "i2.build",
        "label": "build_index_graph()",
        "sublabel": null,
@@ -841,6 +826,22 @@
        "description": "그래프 만들기.",
        "input": "saver",
        "output": "그래프",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i2.jobs",
+       "label": "IndexJobs.start()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-jobs",
+       "member_occurrence_ids": [
+        "i-jobs"
+       ],
+       "description": "작업 시작.",
+       "input": "owner, thread",
+       "output": "상태",
        "condition": "항상"
       },
       {
@@ -1018,6 +1019,22 @@
        "input": "stored",
        "output": "상태",
        "condition": "저장한 뒤"
+      },
+      {
+       "group_id": "i2.resume2",
+       "label": "IndexJobs.resume() 둘째",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-resume2",
+       "member_occurrence_ids": [
+        "i-resume2"
+       ],
+       "description": "같은 승인을 한 번 더 보냈을 때.",
+       "input": "결정",
+       "output": "거부",
+       "condition": "두 번 보냈을 때만"
       },
       {
        "group_id": "i2.state",
