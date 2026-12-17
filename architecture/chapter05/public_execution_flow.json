@@ -1277,14 +1277,14 @@
     "qe-print"
    ],
    "occurrence_ids": [
+    "q-build",
+    "q-guarded",
     "q-cli",
     "q-run",
     "q-input",
-    "q-build",
-    "q-guarded",
     "q-retrieve",
-    "q-search",
     "q-docs",
+    "q-search",
     "q-generate",
     "q-evidence",
     "q-draft",
@@ -1313,6 +1313,59 @@
    ],
    "reproduce": "python book/lessons/advanced-rag/chapter05/ch05_graph_lab.py ask --question \"A동 안전대 보유 수량\" --k 3",
    "step_details": [
+    {
+     "occurrence_id": "q-build",
+     "input": "Node 3개 · 고정 Edge 4개",
+     "output": "compile된 그래프",
+     "verdict": "INFO",
+     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
+     "next": "guarded(node, fn) — Node 감싸기",
+     "lesson_ref": [
+      "STEP 06",
+      "STEP 07"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "고정 Edge",
+       "columns": [
+        "출발",
+        "도착"
+       ],
+       "rows": [
+        [
+         "START",
+         "retrieve"
+        ],
+        [
+         "retrieve",
+         "generate"
+        ],
+        [
+         "generate",
+         "validate"
+        ],
+        [
+         "validate",
+         "END"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-guarded",
+     "input": "retrieve · generate · validate",
+     "output": "감싼 Node 3개",
+     "verdict": "INFO",
+     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
+     "next": "명령 실행 — ask",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 14-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
     {
      "occurrence_id": "q-cli",
      "input": "ask --question \"A동 안전대 보유 수량\" --k 3",
@@ -1385,59 +1438,6 @@
      "evidence": "LAB_OUTPUT"
     },
     {
-     "occurrence_id": "q-build",
-     "input": "Node 3개 · 고정 Edge 4개",
-     "output": "compile된 그래프",
-     "verdict": "INFO",
-     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-     "next": "guarded(node, fn) — Node 감싸기",
-     "lesson_ref": [
-      "STEP 06",
-      "STEP 07"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "고정 Edge",
-       "columns": [
-        "출발",
-        "도착"
-       ],
-       "rows": [
-        [
-         "START",
-         "retrieve"
-        ],
-        [
-         "retrieve",
-         "generate"
-        ],
-        [
-         "generate",
-         "validate"
-        ],
-        [
-         "validate",
-         "END"
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-guarded",
-     "input": "retrieve · generate · validate",
-     "output": "감싼 Node 3개",
-     "verdict": "INFO",
-     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "명령 실행 — ask",
-     "lesson_ref": [
-      "STEP 14",
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
      "occurrence_id": "q-retrieve",
      "input": "{\"question\": \"A동 안전대 보유 수량\", \"k\": 3}",
      "output": "retrieve:OK",
@@ -1480,55 +1480,6 @@
        ],
        "highlight": [
         2
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-search",
-     "input": "k=3",
-     "output": "FALL-01, FALL-02, EDU-01",
-     "verdict": "PASS",
-     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "Node: generate",
-     "lesson_ref": [
-      "STEP 09"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "활성 문서 점수",
-       "columns": [
-        "id",
-        "겹친 낱말 수",
-        "후보"
-       ],
-       "rows": [
-        [
-         "FALL-01",
-         "4",
-         "예"
-        ],
-        [
-         "FALL-02",
-         "3",
-         "예"
-        ],
-        [
-         "LADDER-01",
-         "1",
-         "아니요"
-        ],
-        [
-         "FIRE-01",
-         "1",
-         "아니요"
-        ],
-        [
-         "EDU-01",
-         "1",
-         "예"
-        ]
        ]
       }
      ]
@@ -1589,6 +1540,55 @@
          "1",
          "예",
          "A동 작업 전 안전 교육은 매일 실시한다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-search",
+     "input": "k=3",
+     "output": "FALL-01, FALL-02, EDU-01",
+     "verdict": "PASS",
+     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
+     "next": "Node: generate",
+     "lesson_ref": [
+      "STEP 09"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "활성 문서 점수",
+       "columns": [
+        "id",
+        "겹친 낱말 수",
+        "후보"
+       ],
+       "rows": [
+        [
+         "FALL-01",
+         "4",
+         "예"
+        ],
+        [
+         "FALL-02",
+         "3",
+         "예"
+        ],
+        [
+         "LADDER-01",
+         "1",
+         "아니요"
+        ],
+        [
+         "FIRE-01",
+         "1",
+         "아니요"
+        ],
+        [
+         "EDU-01",
+         "1",
+         "예"
         ]
        ]
       }
@@ -1969,14 +1969,14 @@
     "qe-print"
    ],
    "occurrence_ids": [
+    "q-build",
+    "q-guarded",
     "q-cli",
     "q-run",
     "q-input",
-    "q-build",
-    "q-guarded",
     "q-retrieve",
-    "q-search",
     "q-docs",
+    "q-search",
     "q-generate",
     "q-evidence",
     "q-draft",
@@ -2005,6 +2005,59 @@
    ],
    "reproduce": "python book/lessons/advanced-rag/chapter05/ch05_graph_lab.py ask --question \"A동 사다리 점검 주기\" --k 3",
    "step_details": [
+    {
+     "occurrence_id": "q-build",
+     "input": "Node 3개 · 고정 Edge 4개",
+     "output": "compile된 그래프",
+     "verdict": "INFO",
+     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
+     "next": "guarded(node, fn) — Node 감싸기",
+     "lesson_ref": [
+      "STEP 06",
+      "STEP 07"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "고정 Edge",
+       "columns": [
+        "출발",
+        "도착"
+       ],
+       "rows": [
+        [
+         "START",
+         "retrieve"
+        ],
+        [
+         "retrieve",
+         "generate"
+        ],
+        [
+         "generate",
+         "validate"
+        ],
+        [
+         "validate",
+         "END"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-guarded",
+     "input": "retrieve · generate · validate",
+     "output": "감싼 Node 3개",
+     "verdict": "INFO",
+     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
+     "next": "명령 실행 — ask",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 14-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
     {
      "occurrence_id": "q-cli",
      "input": "ask --question \"A동 사다리 점검 주기\" --k 3",
@@ -2077,59 +2130,6 @@
      "evidence": "LAB_OUTPUT"
     },
     {
-     "occurrence_id": "q-build",
-     "input": "Node 3개 · 고정 Edge 4개",
-     "output": "compile된 그래프",
-     "verdict": "INFO",
-     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-     "next": "guarded(node, fn) — Node 감싸기",
-     "lesson_ref": [
-      "STEP 06",
-      "STEP 07"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "고정 Edge",
-       "columns": [
-        "출발",
-        "도착"
-       ],
-       "rows": [
-        [
-         "START",
-         "retrieve"
-        ],
-        [
-         "retrieve",
-         "generate"
-        ],
-        [
-         "generate",
-         "validate"
-        ],
-        [
-         "validate",
-         "END"
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-guarded",
-     "input": "retrieve · generate · validate",
-     "output": "감싼 Node 3개",
-     "verdict": "INFO",
-     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "명령 실행 — ask",
-     "lesson_ref": [
-      "STEP 14",
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
      "occurrence_id": "q-retrieve",
      "input": "{\"question\": \"A동 사다리 점검 주기\", \"k\": 3}",
      "output": "retrieve:OK",
@@ -2172,55 +2172,6 @@
        ],
        "highlight": [
         2
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-search",
-     "input": "k=3",
-     "output": "LADDER-01, EDU-01, FALL-01",
-     "verdict": "PASS",
-     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "Node: generate",
-     "lesson_ref": [
-      "STEP 09"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "활성 문서 점수",
-       "columns": [
-        "id",
-        "겹친 낱말 수",
-        "후보"
-       ],
-       "rows": [
-        [
-         "FALL-01",
-         "1",
-         "예"
-        ],
-        [
-         "FALL-02",
-         "1",
-         "아니요"
-        ],
-        [
-         "LADDER-01",
-         "4",
-         "예"
-        ],
-        [
-         "FIRE-01",
-         "0",
-         "아니요"
-        ],
-        [
-         "EDU-01",
-         "1",
-         "예"
-        ]
        ]
       }
      ]
@@ -2281,6 +2232,55 @@
          "1",
          "예",
          "A동 작업 전 안전 교육은 매일 실시한다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-search",
+     "input": "k=3",
+     "output": "LADDER-01, EDU-01, FALL-01",
+     "verdict": "PASS",
+     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
+     "next": "Node: generate",
+     "lesson_ref": [
+      "STEP 09"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "활성 문서 점수",
+       "columns": [
+        "id",
+        "겹친 낱말 수",
+        "후보"
+       ],
+       "rows": [
+        [
+         "FALL-01",
+         "1",
+         "예"
+        ],
+        [
+         "FALL-02",
+         "1",
+         "아니요"
+        ],
+        [
+         "LADDER-01",
+         "4",
+         "예"
+        ],
+        [
+         "FIRE-01",
+         "0",
+         "아니요"
+        ],
+        [
+         "EDU-01",
+         "1",
+         "예"
         ]
        ]
       }
@@ -2660,14 +2660,14 @@
     "qe-print"
    ],
    "occurrence_ids": [
+    "q-build",
+    "q-guarded",
     "q-cli",
     "q-run",
     "q-input",
-    "q-build",
-    "q-guarded",
     "q-retrieve",
-    "q-search",
     "q-docs",
+    "q-search",
     "q-generate",
     "q-evidence",
     "q-draft",
@@ -2694,6 +2694,59 @@
    ],
    "reproduce": "python book/lessons/advanced-rag/chapter05/ch05_graph_lab.py ask --question \"B동 소화기 수량\" --k 3",
    "step_details": [
+    {
+     "occurrence_id": "q-build",
+     "input": "Node 3개 · 고정 Edge 4개",
+     "output": "compile된 그래프",
+     "verdict": "INFO",
+     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
+     "next": "guarded(node, fn) — Node 감싸기",
+     "lesson_ref": [
+      "STEP 06",
+      "STEP 07"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "고정 Edge",
+       "columns": [
+        "출발",
+        "도착"
+       ],
+       "rows": [
+        [
+         "START",
+         "retrieve"
+        ],
+        [
+         "retrieve",
+         "generate"
+        ],
+        [
+         "generate",
+         "validate"
+        ],
+        [
+         "validate",
+         "END"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-guarded",
+     "input": "retrieve · generate · validate",
+     "output": "감싼 Node 3개",
+     "verdict": "INFO",
+     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
+     "next": "명령 실행 — ask",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 14-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
     {
      "occurrence_id": "q-cli",
      "input": "ask --question \"B동 소화기 수량\" --k 3",
@@ -2766,59 +2819,6 @@
      "evidence": "LAB_OUTPUT"
     },
     {
-     "occurrence_id": "q-build",
-     "input": "Node 3개 · 고정 Edge 4개",
-     "output": "compile된 그래프",
-     "verdict": "INFO",
-     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-     "next": "guarded(node, fn) — Node 감싸기",
-     "lesson_ref": [
-      "STEP 06",
-      "STEP 07"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "고정 Edge",
-       "columns": [
-        "출발",
-        "도착"
-       ],
-       "rows": [
-        [
-         "START",
-         "retrieve"
-        ],
-        [
-         "retrieve",
-         "generate"
-        ],
-        [
-         "generate",
-         "validate"
-        ],
-        [
-         "validate",
-         "END"
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-guarded",
-     "input": "retrieve · generate · validate",
-     "output": "감싼 Node 3개",
-     "verdict": "INFO",
-     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "명령 실행 — ask",
-     "lesson_ref": [
-      "STEP 14",
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
      "occurrence_id": "q-retrieve",
      "input": "{\"question\": \"B동 소화기 수량\", \"k\": 3}",
      "output": "retrieve:OK",
@@ -2861,55 +2861,6 @@
        ],
        "highlight": [
         2
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-search",
-     "input": "k=3",
-     "output": "FIRE-01, FALL-01, FALL-02",
-     "verdict": "PASS",
-     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "Node: generate",
-     "lesson_ref": [
-      "STEP 09"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "활성 문서 점수",
-       "columns": [
-        "id",
-        "겹친 낱말 수",
-        "후보"
-       ],
-       "rows": [
-        [
-         "FALL-01",
-         "1",
-         "예"
-        ],
-        [
-         "FALL-02",
-         "1",
-         "예"
-        ],
-        [
-         "LADDER-01",
-         "0",
-         "아니요"
-        ],
-        [
-         "FIRE-01",
-         "3",
-         "예"
-        ],
-        [
-         "EDU-01",
-         "0",
-         "아니요"
-        ]
        ]
       }
      ]
@@ -2970,6 +2921,55 @@
          "1",
          "예",
          "A동 작업 전 안전 교육은 매일 실시한다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-search",
+     "input": "k=3",
+     "output": "FIRE-01, FALL-01, FALL-02",
+     "verdict": "PASS",
+     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
+     "next": "Node: generate",
+     "lesson_ref": [
+      "STEP 09"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "활성 문서 점수",
+       "columns": [
+        "id",
+        "겹친 낱말 수",
+        "후보"
+       ],
+       "rows": [
+        [
+         "FALL-01",
+         "1",
+         "예"
+        ],
+        [
+         "FALL-02",
+         "1",
+         "예"
+        ],
+        [
+         "LADDER-01",
+         "0",
+         "아니요"
+        ],
+        [
+         "FIRE-01",
+         "3",
+         "예"
+        ],
+        [
+         "EDU-01",
+         "0",
+         "아니요"
         ]
        ]
       }
@@ -3337,14 +3337,14 @@
     "qe-print"
    ],
    "occurrence_ids": [
+    "q-build",
+    "q-guarded",
     "q-cli",
     "q-run",
     "q-input",
-    "q-build",
-    "q-guarded",
     "q-retrieve",
-    "q-search",
     "q-docs",
+    "q-search",
     "q-generate",
     "q-evidence",
     "q-draft",
@@ -3371,6 +3371,59 @@
    ],
    "reproduce": "python book/lessons/advanced-rag/chapter05/ch05_graph_lab.py ask --question \"C동 크레인 정격 하중\" --k 3",
    "step_details": [
+    {
+     "occurrence_id": "q-build",
+     "input": "Node 3개 · 고정 Edge 4개",
+     "output": "compile된 그래프",
+     "verdict": "INFO",
+     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
+     "next": "guarded(node, fn) — Node 감싸기",
+     "lesson_ref": [
+      "STEP 06",
+      "STEP 07"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "고정 Edge",
+       "columns": [
+        "출발",
+        "도착"
+       ],
+       "rows": [
+        [
+         "START",
+         "retrieve"
+        ],
+        [
+         "retrieve",
+         "generate"
+        ],
+        [
+         "generate",
+         "validate"
+        ],
+        [
+         "validate",
+         "END"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-guarded",
+     "input": "retrieve · generate · validate",
+     "output": "감싼 Node 3개",
+     "verdict": "INFO",
+     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
+     "next": "명령 실행 — ask",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 14-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
     {
      "occurrence_id": "q-cli",
      "input": "ask --question \"C동 크레인 정격 하중\" --k 3",
@@ -3443,59 +3496,6 @@
      "evidence": "LAB_OUTPUT"
     },
     {
-     "occurrence_id": "q-build",
-     "input": "Node 3개 · 고정 Edge 4개",
-     "output": "compile된 그래프",
-     "verdict": "INFO",
-     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-     "next": "guarded(node, fn) — Node 감싸기",
-     "lesson_ref": [
-      "STEP 06",
-      "STEP 07"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "고정 Edge",
-       "columns": [
-        "출발",
-        "도착"
-       ],
-       "rows": [
-        [
-         "START",
-         "retrieve"
-        ],
-        [
-         "retrieve",
-         "generate"
-        ],
-        [
-         "generate",
-         "validate"
-        ],
-        [
-         "validate",
-         "END"
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-guarded",
-     "input": "retrieve · generate · validate",
-     "output": "감싼 Node 3개",
-     "verdict": "INFO",
-     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "명령 실행 — ask",
-     "lesson_ref": [
-      "STEP 14",
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
      "occurrence_id": "q-retrieve",
      "input": "{\"question\": \"C동 크레인 정격 하중\", \"k\": 3}",
      "output": "retrieve:OK",
@@ -3538,55 +3538,6 @@
        ],
        "highlight": [
         2
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-search",
-     "input": "k=3",
-     "output": "(없음)",
-     "verdict": "INFO",
-     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "Node: generate",
-     "lesson_ref": [
-      "STEP 09"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "활성 문서 점수",
-       "columns": [
-        "id",
-        "겹친 낱말 수",
-        "후보"
-       ],
-       "rows": [
-        [
-         "FALL-01",
-         "0",
-         "아니요"
-        ],
-        [
-         "FALL-02",
-         "0",
-         "아니요"
-        ],
-        [
-         "LADDER-01",
-         "0",
-         "아니요"
-        ],
-        [
-         "FIRE-01",
-         "0",
-         "아니요"
-        ],
-        [
-         "EDU-01",
-         "0",
-         "아니요"
-        ]
        ]
       }
      ]
@@ -3647,6 +3598,55 @@
          "1",
          "예",
          "A동 작업 전 안전 교육은 매일 실시한다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-search",
+     "input": "k=3",
+     "output": "(없음)",
+     "verdict": "INFO",
+     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
+     "next": "Node: generate",
+     "lesson_ref": [
+      "STEP 09"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "활성 문서 점수",
+       "columns": [
+        "id",
+        "겹친 낱말 수",
+        "후보"
+       ],
+       "rows": [
+        [
+         "FALL-01",
+         "0",
+         "아니요"
+        ],
+        [
+         "FALL-02",
+         "0",
+         "아니요"
+        ],
+        [
+         "LADDER-01",
+         "0",
+         "아니요"
+        ],
+        [
+         "FIRE-01",
+         "0",
+         "아니요"
+        ],
+        [
+         "EDU-01",
+         "0",
+         "아니요"
         ]
        ]
       }
@@ -3999,14 +3999,14 @@
     "qe-print"
    ],
    "occurrence_ids": [
+    "q-build",
+    "q-guarded",
     "q-cli",
     "q-run",
     "q-input",
-    "q-build",
-    "q-guarded",
     "q-retrieve",
-    "q-search",
     "q-docs",
+    "q-search",
     "q-generate",
     "q-evidence",
     "q-draft",
@@ -4033,6 +4033,59 @@
    ],
    "reproduce": "python book/lessons/advanced-rag/chapter05/ch05_graph_lab.py ask --question \"A동 안전대 수량\" --k 3",
    "step_details": [
+    {
+     "occurrence_id": "q-build",
+     "input": "Node 3개 · 고정 Edge 4개",
+     "output": "compile된 그래프",
+     "verdict": "INFO",
+     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
+     "next": "guarded(node, fn) — Node 감싸기",
+     "lesson_ref": [
+      "STEP 06",
+      "STEP 07"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "고정 Edge",
+       "columns": [
+        "출발",
+        "도착"
+       ],
+       "rows": [
+        [
+         "START",
+         "retrieve"
+        ],
+        [
+         "retrieve",
+         "generate"
+        ],
+        [
+         "generate",
+         "validate"
+        ],
+        [
+         "validate",
+         "END"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-guarded",
+     "input": "retrieve · generate · validate",
+     "output": "감싼 Node 3개",
+     "verdict": "INFO",
+     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
+     "next": "명령 실행 — ask",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 14-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
     {
      "occurrence_id": "q-cli",
      "input": "ask --question \"A동 안전대 수량\" --k 3",
@@ -4105,59 +4158,6 @@
      "evidence": "LAB_OUTPUT"
     },
     {
-     "occurrence_id": "q-build",
-     "input": "Node 3개 · 고정 Edge 4개",
-     "output": "compile된 그래프",
-     "verdict": "INFO",
-     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-     "next": "guarded(node, fn) — Node 감싸기",
-     "lesson_ref": [
-      "STEP 06",
-      "STEP 07"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "고정 Edge",
-       "columns": [
-        "출발",
-        "도착"
-       ],
-       "rows": [
-        [
-         "START",
-         "retrieve"
-        ],
-        [
-         "retrieve",
-         "generate"
-        ],
-        [
-         "generate",
-         "validate"
-        ],
-        [
-         "validate",
-         "END"
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-guarded",
-     "input": "retrieve · generate · validate",
-     "output": "감싼 Node 3개",
-     "verdict": "INFO",
-     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "명령 실행 — ask",
-     "lesson_ref": [
-      "STEP 14",
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
      "occurrence_id": "q-retrieve",
      "input": "{\"question\": \"A동 안전대 수량\", \"k\": 3}",
      "output": "retrieve:OK",
@@ -4200,55 +4200,6 @@
        ],
        "highlight": [
         2
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-search",
-     "input": "k=3",
-     "output": "FALL-01, FALL-02, EDU-01",
-     "verdict": "PASS",
-     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "Node: generate",
-     "lesson_ref": [
-      "STEP 09"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "활성 문서 점수",
-       "columns": [
-        "id",
-        "겹친 낱말 수",
-        "후보"
-       ],
-       "rows": [
-        [
-         "FALL-01",
-         "3",
-         "예"
-        ],
-        [
-         "FALL-02",
-         "3",
-         "예"
-        ],
-        [
-         "LADDER-01",
-         "1",
-         "아니요"
-        ],
-        [
-         "FIRE-01",
-         "1",
-         "아니요"
-        ],
-        [
-         "EDU-01",
-         "1",
-         "예"
-        ]
        ]
       }
      ]
@@ -4309,6 +4260,55 @@
          "1",
          "예",
          "A동 작업 전 안전 교육은 매일 실시한다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-search",
+     "input": "k=3",
+     "output": "FALL-01, FALL-02, EDU-01",
+     "verdict": "PASS",
+     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
+     "next": "Node: generate",
+     "lesson_ref": [
+      "STEP 09"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "활성 문서 점수",
+       "columns": [
+        "id",
+        "겹친 낱말 수",
+        "후보"
+       ],
+       "rows": [
+        [
+         "FALL-01",
+         "3",
+         "예"
+        ],
+        [
+         "FALL-02",
+         "3",
+         "예"
+        ],
+        [
+         "LADDER-01",
+         "1",
+         "아니요"
+        ],
+        [
+         "FIRE-01",
+         "1",
+         "아니요"
+        ],
+        [
+         "EDU-01",
+         "1",
+         "예"
         ]
        ]
       }
@@ -4673,16 +4673,16 @@
     "qe-print"
    ],
    "occurrence_ids": [
+    "q-build",
+    "q-guarded",
     "q-cli",
     "q-run",
     "q-input",
-    "q-build",
-    "q-guarded",
     "q-retrieve",
     "q-search",
+    "q-failed",
     "q-generate",
     "q-validate",
-    "q-failed",
     "q-state",
     "q-output",
     "q-print"
@@ -4705,6 +4705,59 @@
    ],
    "reproduce": "python book/lessons/advanced-rag/chapter05/ch05_graph_lab.py ask --question \"A동 안전대 보유 수량\" --k 3 --fault retrieve",
    "step_details": [
+    {
+     "occurrence_id": "q-build",
+     "input": "Node 3개 · 고정 Edge 4개",
+     "output": "compile된 그래프",
+     "verdict": "INFO",
+     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
+     "next": "guarded(node, fn) — Node 감싸기",
+     "lesson_ref": [
+      "STEP 06",
+      "STEP 07"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "고정 Edge",
+       "columns": [
+        "출발",
+        "도착"
+       ],
+       "rows": [
+        [
+         "START",
+         "retrieve"
+        ],
+        [
+         "retrieve",
+         "generate"
+        ],
+        [
+         "generate",
+         "validate"
+        ],
+        [
+         "validate",
+         "END"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-guarded",
+     "input": "retrieve · generate · validate",
+     "output": "감싼 Node 3개",
+     "verdict": "INFO",
+     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
+     "next": "명령 실행 — ask",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 14-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
     {
      "occurrence_id": "q-cli",
      "input": "ask --question \"A동 안전대 보유 수량\" --k 3 --fault retrieve",
@@ -4773,59 +4826,6 @@
      "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "q-build",
-     "input": "Node 3개 · 고정 Edge 4개",
-     "output": "compile된 그래프",
-     "verdict": "INFO",
-     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-     "next": "guarded(node, fn) — Node 감싸기",
-     "lesson_ref": [
-      "STEP 06",
-      "STEP 07"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "고정 Edge",
-       "columns": [
-        "출발",
-        "도착"
-       ],
-       "rows": [
-        [
-         "START",
-         "retrieve"
-        ],
-        [
-         "retrieve",
-         "generate"
-        ],
-        [
-         "generate",
-         "validate"
-        ],
-        [
-         "validate",
-         "END"
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-guarded",
-     "input": "retrieve · generate · validate",
-     "output": "감싼 Node 3개",
-     "verdict": "INFO",
-     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "명령 실행 — ask",
-     "lesson_ref": [
-      "STEP 14",
-      "STEP 14-A"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -4907,6 +4907,18 @@
      "evidence": "LAB_OUTPUT"
     },
     {
+     "occurrence_id": "q-failed",
+     "input": "RETRIEVE_FAILED",
+     "output": "실행 오류로 답변 보류",
+     "verdict": "HOLD",
+     "reason": "예외를 밖으로 던지지 않고 ERROR 상태로 바꿨다.",
+     "next": "Node: generate",
+     "lesson_ref": [
+      "STEP 14"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
      "occurrence_id": "q-generate",
      "input": "status=ERROR",
      "output": "generate:SKIPPED",
@@ -4975,18 +4987,6 @@
        ]
       }
      ]
-    },
-    {
-     "occurrence_id": "q-failed",
-     "input": "RETRIEVE_FAILED",
-     "output": "실행 오류로 답변 보류",
-     "verdict": "HOLD",
-     "reason": "예외를 밖으로 던지지 않고 ERROR 상태로 바꿨다.",
-     "next": "Node: generate",
-     "lesson_ref": [
-      "STEP 14"
-     ],
-     "evidence": "LAB_OUTPUT"
     },
     {
      "occurrence_id": "q-state",
@@ -5156,20 +5156,20 @@
     "qe-print"
    ],
    "occurrence_ids": [
+    "q-build",
+    "q-guarded",
     "q-cli",
     "q-run",
     "q-input",
-    "q-build",
-    "q-guarded",
     "q-retrieve",
-    "q-search",
     "q-docs",
+    "q-search",
     "q-generate",
     "q-evidence",
     "q-draft",
     "q-model",
-    "q-validate",
     "q-failed",
+    "q-validate",
     "q-state",
     "q-output",
     "q-print"
@@ -5192,6 +5192,59 @@
    ],
    "reproduce": "python book/lessons/advanced-rag/chapter05/ch05_graph_lab.py ask --question \"A동 안전대 보유 수량\" --k 3 --fault generate",
    "step_details": [
+    {
+     "occurrence_id": "q-build",
+     "input": "Node 3개 · 고정 Edge 4개",
+     "output": "compile된 그래프",
+     "verdict": "INFO",
+     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
+     "next": "guarded(node, fn) — Node 감싸기",
+     "lesson_ref": [
+      "STEP 06",
+      "STEP 07"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "고정 Edge",
+       "columns": [
+        "출발",
+        "도착"
+       ],
+       "rows": [
+        [
+         "START",
+         "retrieve"
+        ],
+        [
+         "retrieve",
+         "generate"
+        ],
+        [
+         "generate",
+         "validate"
+        ],
+        [
+         "validate",
+         "END"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-guarded",
+     "input": "retrieve · generate · validate",
+     "output": "감싼 Node 3개",
+     "verdict": "INFO",
+     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
+     "next": "명령 실행 — ask",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 14-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
     {
      "occurrence_id": "q-cli",
      "input": "ask --question \"A동 안전대 보유 수량\" --k 3 --fault generate",
@@ -5264,59 +5317,6 @@
      "evidence": "LAB_OUTPUT"
     },
     {
-     "occurrence_id": "q-build",
-     "input": "Node 3개 · 고정 Edge 4개",
-     "output": "compile된 그래프",
-     "verdict": "INFO",
-     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-     "next": "guarded(node, fn) — Node 감싸기",
-     "lesson_ref": [
-      "STEP 06",
-      "STEP 07"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "고정 Edge",
-       "columns": [
-        "출발",
-        "도착"
-       ],
-       "rows": [
-        [
-         "START",
-         "retrieve"
-        ],
-        [
-         "retrieve",
-         "generate"
-        ],
-        [
-         "generate",
-         "validate"
-        ],
-        [
-         "validate",
-         "END"
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-guarded",
-     "input": "retrieve · generate · validate",
-     "output": "감싼 Node 3개",
-     "verdict": "INFO",
-     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "명령 실행 — ask",
-     "lesson_ref": [
-      "STEP 14",
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
      "occurrence_id": "q-retrieve",
      "input": "{\"question\": \"A동 안전대 보유 수량\", \"k\": 3}",
      "output": "retrieve:OK",
@@ -5359,55 +5359,6 @@
        ],
        "highlight": [
         2
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-search",
-     "input": "k=3",
-     "output": "FALL-01, FALL-02, EDU-01",
-     "verdict": "PASS",
-     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "Node: generate",
-     "lesson_ref": [
-      "STEP 09"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "활성 문서 점수",
-       "columns": [
-        "id",
-        "겹친 낱말 수",
-        "후보"
-       ],
-       "rows": [
-        [
-         "FALL-01",
-         "4",
-         "예"
-        ],
-        [
-         "FALL-02",
-         "3",
-         "예"
-        ],
-        [
-         "LADDER-01",
-         "1",
-         "아니요"
-        ],
-        [
-         "FIRE-01",
-         "1",
-         "아니요"
-        ],
-        [
-         "EDU-01",
-         "1",
-         "예"
-        ]
        ]
       }
      ]
@@ -5468,6 +5419,55 @@
          "1",
          "예",
          "A동 작업 전 안전 교육은 매일 실시한다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-search",
+     "input": "k=3",
+     "output": "FALL-01, FALL-02, EDU-01",
+     "verdict": "PASS",
+     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
+     "next": "Node: generate",
+     "lesson_ref": [
+      "STEP 09"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "활성 문서 점수",
+       "columns": [
+        "id",
+        "겹친 낱말 수",
+        "후보"
+       ],
+       "rows": [
+        [
+         "FALL-01",
+         "4",
+         "예"
+        ],
+        [
+         "FALL-02",
+         "3",
+         "예"
+        ],
+        [
+         "LADDER-01",
+         "1",
+         "아니요"
+        ],
+        [
+         "FIRE-01",
+         "1",
+         "아니요"
+        ],
+        [
+         "EDU-01",
+         "1",
+         "예"
         ]
        ]
       }
@@ -5614,6 +5614,18 @@
      "evidence": "LAB_OUTPUT"
     },
     {
+     "occurrence_id": "q-failed",
+     "input": "GENERATE_FAILED",
+     "output": "실행 오류로 답변 보류",
+     "verdict": "HOLD",
+     "reason": "예외를 밖으로 던지지 않고 ERROR 상태로 바꿨다.",
+     "next": "Node: validate",
+     "lesson_ref": [
+      "STEP 14"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
      "occurrence_id": "q-validate",
      "input": "status=ERROR",
      "output": "validate:SKIPPED",
@@ -5647,18 +5659,6 @@
        ]
       }
      ]
-    },
-    {
-     "occurrence_id": "q-failed",
-     "input": "GENERATE_FAILED",
-     "output": "실행 오류로 답변 보류",
-     "verdict": "HOLD",
-     "reason": "예외를 밖으로 던지지 않고 ERROR 상태로 바꿨다.",
-     "next": "Node: validate",
-     "lesson_ref": [
-      "STEP 14"
-     ],
-     "evidence": "LAB_OUTPUT"
     },
     {
      "occurrence_id": "q-state",
@@ -5828,14 +5828,14 @@
     "qe-print"
    ],
    "occurrence_ids": [
+    "q-build",
+    "q-guarded",
     "q-cli",
     "q-run",
     "q-input",
-    "q-build",
-    "q-guarded",
     "q-retrieve",
-    "q-search",
     "q-docs",
+    "q-search",
     "q-generate",
     "q-evidence",
     "q-draft",
@@ -5864,6 +5864,59 @@
    ],
    "reproduce": "python book/lessons/advanced-rag/chapter05/ch05_graph_lab.py ask --question \"A동 안전대 보유 수량\" --k 3 --fault citation",
    "step_details": [
+    {
+     "occurrence_id": "q-build",
+     "input": "Node 3개 · 고정 Edge 4개",
+     "output": "compile된 그래프",
+     "verdict": "INFO",
+     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
+     "next": "guarded(node, fn) — Node 감싸기",
+     "lesson_ref": [
+      "STEP 06",
+      "STEP 07"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "고정 Edge",
+       "columns": [
+        "출발",
+        "도착"
+       ],
+       "rows": [
+        [
+         "START",
+         "retrieve"
+        ],
+        [
+         "retrieve",
+         "generate"
+        ],
+        [
+         "generate",
+         "validate"
+        ],
+        [
+         "validate",
+         "END"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-guarded",
+     "input": "retrieve · generate · validate",
+     "output": "감싼 Node 3개",
+     "verdict": "INFO",
+     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
+     "next": "명령 실행 — ask",
+     "lesson_ref": [
+      "STEP 14",
+      "STEP 14-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
     {
      "occurrence_id": "q-cli",
      "input": "ask --question \"A동 안전대 보유 수량\" --k 3 --fault citation",
@@ -5936,59 +5989,6 @@
      "evidence": "LAB_OUTPUT"
     },
     {
-     "occurrence_id": "q-build",
-     "input": "Node 3개 · 고정 Edge 4개",
-     "output": "compile된 그래프",
-     "verdict": "INFO",
-     "reason": "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-     "next": "guarded(node, fn) — Node 감싸기",
-     "lesson_ref": [
-      "STEP 06",
-      "STEP 07"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "고정 Edge",
-       "columns": [
-        "출발",
-        "도착"
-       ],
-       "rows": [
-        [
-         "START",
-         "retrieve"
-        ],
-        [
-         "retrieve",
-         "generate"
-        ],
-        [
-         "generate",
-         "validate"
-        ],
-        [
-         "validate",
-         "END"
-        ]
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-guarded",
-     "input": "retrieve · generate · validate",
-     "output": "감싼 Node 3개",
-     "verdict": "INFO",
-     "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "명령 실행 — ask",
-     "lesson_ref": [
-      "STEP 14",
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
      "occurrence_id": "q-retrieve",
      "input": "{\"question\": \"A동 안전대 보유 수량\", \"k\": 3}",
      "output": "retrieve:OK",
@@ -6031,55 +6031,6 @@
        ],
        "highlight": [
         2
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "q-search",
-     "input": "k=3",
-     "output": "FALL-01, FALL-02, EDU-01",
-     "verdict": "PASS",
-     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "Node: generate",
-     "lesson_ref": [
-      "STEP 09"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "활성 문서 점수",
-       "columns": [
-        "id",
-        "겹친 낱말 수",
-        "후보"
-       ],
-       "rows": [
-        [
-         "FALL-01",
-         "4",
-         "예"
-        ],
-        [
-         "FALL-02",
-         "3",
-         "예"
-        ],
-        [
-         "LADDER-01",
-         "1",
-         "아니요"
-        ],
-        [
-         "FIRE-01",
-         "1",
-         "아니요"
-        ],
-        [
-         "EDU-01",
-         "1",
-         "예"
-        ]
        ]
       }
      ]
@@ -6140,6 +6091,55 @@
          "1",
          "예",
          "A동 작업 전 안전 교육은 매일 실시한다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "occurrence_id": "q-search",
+     "input": "k=3",
+     "output": "FALL-01, FALL-02, EDU-01",
+     "verdict": "PASS",
+     "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
+     "next": "Node: generate",
+     "lesson_ref": [
+      "STEP 09"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "활성 문서 점수",
+       "columns": [
+        "id",
+        "겹친 낱말 수",
+        "후보"
+       ],
+       "rows": [
+        [
+         "FALL-01",
+         "4",
+         "예"
+        ],
+        [
+         "FALL-02",
+         "3",
+         "예"
+        ],
+        [
+         "LADDER-01",
+         "1",
+         "아니요"
+        ],
+        [
+         "FIRE-01",
+         "1",
+         "아니요"
+        ],
+        [
+         "EDU-01",
+         "1",
+         "예"
         ]
        ]
       }
@@ -6612,8 +6612,8 @@
     "i-run",
     "i-build",
     "i-guard",
-    "i-check",
     "i-file",
+    "i-check",
     "i-load",
     "i-split",
     "i-embed",
@@ -6688,6 +6688,37 @@
      "evidence": "LAB_OUTPUT"
     },
     {
+     "occurrence_id": "i-file",
+     "input": "safety_guide_v1.pdf",
+     "output": "2쪽",
+     "verdict": "INFO",
+     "reason": "합성 파일이다. 실제 PDF가 아니다.",
+     "next": "Node: check_file",
+     "lesson_ref": [
+      "STEP 08-A"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "합성 파일",
+       "columns": [
+        "쪽",
+        "본문"
+       ],
+       "rows": [
+        [
+         "1",
+         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
+        ],
+        [
+         "2",
+         "A동 사다리 점검 주기는 30일이다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
      "occurrence_id": "i-check",
      "input": "파일 해시",
      "output": "check_file:OK",
@@ -6728,39 +6759,8 @@
      ]
     },
     {
-     "occurrence_id": "i-file",
-     "input": "safety_guide_v1.pdf",
-     "output": "2쪽",
-     "verdict": "INFO",
-     "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 08-A"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "합성 파일",
-       "columns": [
-        "쪽",
-        "본문"
-       ],
-       "rows": [
-        [
-         "1",
-         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
-        ],
-        [
-         "2",
-         "A동 사다리 점검 주기는 30일이다."
-        ]
-       ]
-      }
-     ]
-    },
-    {
      "occurrence_id": "i-load",
-     "input": "fault · FILE 본문",
+     "input": "FILE 본문",
      "output": "load:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -7092,8 +7092,8 @@
     "i-run",
     "i-build",
     "i-guard",
-    "i-check",
     "i-file",
+    "i-check",
     "i-load",
     "i-split",
     "i-embed",
@@ -7168,6 +7168,37 @@
      "evidence": "LAB_OUTPUT"
     },
     {
+     "occurrence_id": "i-file",
+     "input": "safety_guide_v1.pdf",
+     "output": "2쪽",
+     "verdict": "INFO",
+     "reason": "합성 파일이다. 실제 PDF가 아니다.",
+     "next": "Node: check_file",
+     "lesson_ref": [
+      "STEP 08-A"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "합성 파일",
+       "columns": [
+        "쪽",
+        "본문"
+       ],
+       "rows": [
+        [
+         "1",
+         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
+        ],
+        [
+         "2",
+         "A동 사다리 점검 주기는 30일이다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
      "occurrence_id": "i-check",
      "input": "파일 해시",
      "output": "check_file:REJECTED · DUPLICATE",
@@ -7209,37 +7240,6 @@
        ],
        "highlight": [
         2
-       ]
-      }
-     ]
-    },
-    {
-     "occurrence_id": "i-file",
-     "input": "safety_guide_v1.pdf",
-     "output": "2쪽",
-     "verdict": "INFO",
-     "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 08-A"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "합성 파일",
-       "columns": [
-        "쪽",
-        "본문"
-       ],
-       "rows": [
-        [
-         "1",
-         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
-        ],
-        [
-         "2",
-         "A동 사다리 점검 주기는 30일이다."
-        ]
        ]
       }
      ]
@@ -7548,8 +7548,8 @@
     "i-run",
     "i-build",
     "i-guard",
-    "i-check",
     "i-file",
+    "i-check",
     "i-load",
     "i-split",
     "i-embed",
@@ -7624,6 +7624,37 @@
      "evidence": "LAB_OUTPUT"
     },
     {
+     "occurrence_id": "i-file",
+     "input": "safety_guide_v1.pdf",
+     "output": "2쪽",
+     "verdict": "INFO",
+     "reason": "합성 파일이다. 실제 PDF가 아니다.",
+     "next": "Node: check_file",
+     "lesson_ref": [
+      "STEP 08-A"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "합성 파일",
+       "columns": [
+        "쪽",
+        "본문"
+       ],
+       "rows": [
+        [
+         "1",
+         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
+        ],
+        [
+         "2",
+         "A동 사다리 점검 주기는 30일이다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
      "occurrence_id": "i-check",
      "input": "파일 해시",
      "output": "check_file:OK",
@@ -7664,39 +7695,8 @@
      ]
     },
     {
-     "occurrence_id": "i-file",
-     "input": "safety_guide_v1.pdf",
-     "output": "2쪽",
-     "verdict": "INFO",
-     "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 08-A"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "합성 파일",
-       "columns": [
-        "쪽",
-        "본문"
-       ],
-       "rows": [
-        [
-         "1",
-         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
-        ],
-        [
-         "2",
-         "A동 사다리 점검 주기는 30일이다."
-        ]
-       ]
-      }
-     ]
-    },
-    {
      "occurrence_id": "i-load",
-     "input": "fault · FILE 본문",
+     "input": "FILE 본문 (읽기 전에 실패)",
      "output": "load:ERROR · ValueError",
      "verdict": "HOLD",
      "reason": "예외를 ERROR 상태로 기록했다. 그래프는 다음 Node로 간다.",
@@ -8011,8 +8011,8 @@
     "i-run",
     "i-build",
     "i-guard",
-    "i-check",
     "i-file",
+    "i-check",
     "i-load",
     "i-split",
     "i-embed",
@@ -8087,6 +8087,37 @@
      "evidence": "LAB_OUTPUT"
     },
     {
+     "occurrence_id": "i-file",
+     "input": "safety_guide_v1.pdf",
+     "output": "2쪽",
+     "verdict": "INFO",
+     "reason": "합성 파일이다. 실제 PDF가 아니다.",
+     "next": "Node: check_file",
+     "lesson_ref": [
+      "STEP 08-A"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "합성 파일",
+       "columns": [
+        "쪽",
+        "본문"
+       ],
+       "rows": [
+        [
+         "1",
+         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
+        ],
+        [
+         "2",
+         "A동 사다리 점검 주기는 30일이다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
      "occurrence_id": "i-check",
      "input": "파일 해시",
      "output": "check_file:OK",
@@ -8127,39 +8158,8 @@
      ]
     },
     {
-     "occurrence_id": "i-file",
-     "input": "safety_guide_v1.pdf",
-     "output": "2쪽",
-     "verdict": "INFO",
-     "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 08-A"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "합성 파일",
-       "columns": [
-        "쪽",
-        "본문"
-       ],
-       "rows": [
-        [
-         "1",
-         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
-        ],
-        [
-         "2",
-         "A동 사다리 점검 주기는 30일이다."
-        ]
-       ]
-      }
-     ]
-    },
-    {
      "occurrence_id": "i-load",
-     "input": "fault · FILE 본문",
+     "input": "FILE 본문",
      "output": "load:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -8486,8 +8486,8 @@
     "i-run",
     "i-build",
     "i-guard",
-    "i-check",
     "i-file",
+    "i-check",
     "i-load",
     "i-split",
     "i-embed",
@@ -8562,6 +8562,37 @@
      "evidence": "LAB_OUTPUT"
     },
     {
+     "occurrence_id": "i-file",
+     "input": "safety_guide_v1.pdf",
+     "output": "2쪽",
+     "verdict": "INFO",
+     "reason": "합성 파일이다. 실제 PDF가 아니다.",
+     "next": "Node: check_file",
+     "lesson_ref": [
+      "STEP 08-A"
+     ],
+     "evidence": "LAB_OUTPUT",
+     "tables": [
+      {
+       "title": "합성 파일",
+       "columns": [
+        "쪽",
+        "본문"
+       ],
+       "rows": [
+        [
+         "1",
+         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
+        ],
+        [
+         "2",
+         "A동 사다리 점검 주기는 30일이다."
+        ]
+       ]
+      }
+     ]
+    },
+    {
      "occurrence_id": "i-check",
      "input": "파일 해시",
      "output": "check_file:OK",
@@ -8602,39 +8633,8 @@
      ]
     },
     {
-     "occurrence_id": "i-file",
-     "input": "safety_guide_v1.pdf",
-     "output": "2쪽",
-     "verdict": "INFO",
-     "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: check_file",
-     "lesson_ref": [
-      "STEP 08-A"
-     ],
-     "evidence": "LAB_OUTPUT",
-     "tables": [
-      {
-       "title": "합성 파일",
-       "columns": [
-        "쪽",
-        "본문"
-       ],
-       "rows": [
-        [
-         "1",
-         "A동 안전대 실제 보유 수량은 8개이다. A동 안전대 필요 수량은 10개이다."
-        ],
-        [
-         "2",
-         "A동 사다리 점검 주기는 30일이다."
-        ]
-       ]
-      }
-     ]
-    },
-    {
      "occurrence_id": "i-load",
-     "input": "fault · FILE 본문",
+     "input": "FILE 본문",
      "output": "load:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -9199,8 +9199,8 @@
    ],
    "occurrence_ids": [
     "c-cli",
-    "c-direct",
     "c-graph",
+    "c-direct",
     "c-print"
    ],
    "outcome": {
@@ -9229,18 +9229,6 @@
      "next": "run_graph() — 그래프로 실행",
      "lesson_ref": [
       "STEP 01-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "c-direct",
-     "input": "fault=retrieve",
-     "output": "예외 InjectedFault: RETRIEVE_FAILED",
-     "verdict": "HOLD",
-     "reason": "부른 쪽이 예외를 처리해야 한다.",
-     "next": "결과 출력",
-     "lesson_ref": [
-      "STEP 15-A"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -9278,6 +9266,18 @@
        ]
       }
      ]
+    },
+    {
+     "occurrence_id": "c-direct",
+     "input": "fault=retrieve",
+     "output": "예외 InjectedFault: RETRIEVE_FAILED",
+     "verdict": "HOLD",
+     "reason": "부른 쪽이 예외를 처리해야 한다.",
+     "next": "결과 출력",
+     "lesson_ref": [
+      "STEP 15-A"
+     ],
+     "evidence": "LAB_OUTPUT"
     },
     {
      "occurrence_id": "c-print",
@@ -9329,8 +9329,8 @@
    ],
    "occurrence_ids": [
     "c-cli",
-    "c-matrix",
     "c-expected",
+    "c-matrix",
     "c-print"
    ],
    "outcome": {
@@ -9359,6 +9359,18 @@
      "next": "matrix_rows() — 기대값과 비교",
      "lesson_ref": [
       "STEP 01-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "c-expected",
+     "input": "질의 9행 · 적재 5행",
+     "output": "14행",
+     "verdict": "INFO",
+     "reason": "과제에서 행을 추가한다.",
+     "next": "matrix_rows() — 기대값과 비교",
+     "lesson_ref": [
+      "STEP 14-A"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -9472,18 +9484,6 @@
      ]
     },
     {
-     "occurrence_id": "c-expected",
-     "input": "질의 9행 · 적재 5행",
-     "output": "14행",
-     "verdict": "INFO",
-     "reason": "과제에서 행을 추가한다.",
-     "next": "matrix_rows() — 기대값과 비교",
-     "lesson_ref": [
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
      "occurrence_id": "c-print",
      "input": "행별 결과",
      "output": "passed 14 · total 14",
@@ -9516,10 +9516,10 @@
    ],
    "occurrence_ids": [
     "c-cli",
-    "c-mutate",
     "c-mutants",
-    "c-matrix",
+    "c-mutate",
     "c-expected",
+    "c-matrix",
     "c-print"
    ],
    "outcome": {
@@ -9549,6 +9549,18 @@
      "next": "mutate() — 변이 시험",
      "lesson_ref": [
       "STEP 01-A"
+     ],
+     "evidence": "LAB_OUTPUT"
+    },
+    {
+     "occurrence_id": "c-mutants",
+     "input": "이름과 설명",
+     "output": "7종",
+     "verdict": "INFO",
+     "reason": "평소에는 모두 꺼져 있다.",
+     "next": "mutate() — 변이 시험",
+     "lesson_ref": [
+      "STEP 15-B"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -9623,14 +9635,14 @@
      ]
     },
     {
-     "occurrence_id": "c-mutants",
-     "input": "이름과 설명",
-     "output": "7종",
+     "occurrence_id": "c-expected",
+     "input": "질의 9행 · 적재 5행",
+     "output": "14행",
      "verdict": "INFO",
-     "reason": "평소에는 모두 꺼져 있다.",
-     "next": "mutate() — 변이 시험",
+     "reason": "변이마다 같은 매트릭스를 쓴다.",
+     "next": "matrix_rows() — 기대값과 비교",
      "lesson_ref": [
-      "STEP 15-B"
+      "STEP 14-A"
      ],
      "evidence": "LAB_OUTPUT"
     },
@@ -9641,18 +9653,6 @@
      "verdict": "INFO",
      "reason": "FAIL이 하나라도 있으면 변이를 잡은 것이다.",
      "next": "결과 출력",
-     "lesson_ref": [
-      "STEP 14-A"
-     ],
-     "evidence": "LAB_OUTPUT"
-    },
-    {
-     "occurrence_id": "c-expected",
-     "input": "질의 9행 · 적재 5행",
-     "output": "14행",
-     "verdict": "INFO",
-     "reason": "변이마다 같은 매트릭스를 쓴다.",
-     "next": "matrix_rows() — 기대값과 비교",
      "lesson_ref": [
       "STEP 14-A"
      ],
