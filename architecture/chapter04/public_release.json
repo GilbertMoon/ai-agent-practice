@@ -3,12 +3,12 @@
  "chapter_id": "ch04",
  "release_id": "ch04-r1",
  "title": "Chapter 04 — Advanced RAG: 검색 전략 · 근거 충분성 · 평가 (+ Deep Agents 확장)",
- "release_status": "DRAFT",
+ "release_status": "APPROVED",
  "public_source": {
   "repo": "GilbertMoon/ai-agent-practice",
   "commit": "75ed46c4550cd3a03ae69e0a691d2285b78ca861",
   "base_path": "book/lessons/advanced-rag/chapter04",
-  "approved": false
+  "approved": true
  },
  "public_lecture_ref": "Chapter 04 강의안 — 세 가지 파이프라인 (Indexing · Advanced RAG Query · Deep Agents)",
  "verification": [
@@ -32,9 +32,9 @@
   },
   {
    "axis": "EXPLORER_BASELINE",
-   "item": "교수자 승인",
-   "status": "HOLD",
-   "note": "Chapter 04 Explorer 공개 범위는 교수자 검토 전이다."
+   "item": "교수자 공개 승인",
+   "status": "PASS",
+   "note": "교수자가 Chapter 04 Explorer의 공개를 승인했다(2026-12-17). 이 승인은 Explorer 공개에 대한 것이며 N/A·NOT_VERIFIED 항목을 검증 완료로 바꾸지 않는다."
   },
   {
    "axis": "RAG_OPERATION",
