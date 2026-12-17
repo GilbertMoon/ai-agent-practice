@@ -5,7 +5,7 @@
 
 | 경로 | 내용 |
 |---|---|
-| `index.html` | Chapter 목록 (CH02·CH03·CH04·CH05 공개, 나머지 준비 중) |
+| `index.html` | Chapter 목록 (CH02·CH03·CH04·CH05·CH06 공개, 나머지 준비 중) |
 | `chapter02/index.html` | Chapter 02 Explorer (웹 버전, 데이터 JSON을 같은 사이트에서 읽음) |
 | `chapter02/standalone.html` | 단일 파일 버전 — 인터넷 없이 더블클릭(file://)으로 열림 |
 | `chapter02/public_*.json` | 공개 데이터 (스키마: `schemas/`) |
@@ -13,6 +13,7 @@
 | `chapter03/` | Chapter 03 Explorer (Release `ch03-r1`, 교수자 공개 승인 2026-12-11). 파일 구성은 chapter02와 같다 |
 | `chapter04/` | Chapter 04 Explorer (Release `ch04-r1`, 교수자 공개 승인 2026-12-17). 세 파이프라인 · 단계별 사전 계산 결과(`step_details`) |
 | `chapter05/` | Chapter 05 Explorer (Release `ch05-r1`, 교수자 공개 지시 2026-12-17). 두 그래프와 검증 명령 · Node마다 State 변경 표 |
+| `chapter06/` | Chapter 06 Explorer (Release `ch06-r1`, 교수자 공개 지시 2026-12-17). 조건 분기 · Checkpoint · 사람 승인 · 검증 명령 |
 | `shared/abstraction.js` | 공용 추상화 엔진 — 원본 실행 흐름 → Level 1 / 2 / 3 표시 모델 |
 | `shared/explorer.js`, `shared/explorer.css` | 공용 화면 코드 (외부 라이브러리·CDN 없음) |
 
@@ -78,6 +79,19 @@
   python architecture/scripts/build_standalone.py
   ```
 - Deep Link 예: `chapter05/#pipeline=query&mode=fixture&scenario=retrieve-error&level=3&node=q-generate`(STEP 14-A), `#pipeline=indexing&mode=fixture&scenario=verify-mismatch&level=3&node=i-verify`(STEP 08-A).
+
+## Chapter 06 — 조건 분기 · Checkpoint · 사람 승인 (합성 데이터 · 사전 계산)
+- **A. Query Graph**(`query`): `open_turn` 뒤 Router가 경로를 고른다. 정상, 근거 부족 3종, 범위 밖, 검색·생성 실패, 인용 조작, 잘못된 입력, 둘째 턴(초기화 켬·끔). 11개 시나리오.
+- **B. Indexing Graph**(`indexing`): `review`에서 멈추고 사람의 결정을 기다린다. 승인, 거절, 잘못된 결정 값, 다른 사람, 두 번 승인, 만료, 파일·설정 변경, 중복, 읽기 실패, 건수 불일치. 11개 시나리오.
+- **C. 비교와 검증**(`checks`): 고정·조건 비교 9건, Command와 고정 Edge, 남의 Thread, Checkpoint 기록, 새 저장소, 실패 매트릭스 20행, 변이 8종. 7개 시나리오.
+- **데이터 생성**: `scripts/build_control_lab_data.py`가 공개 실습 파일 `ch06_control_lab.py`를 실제로 실행해 단계 값을 쓴다. Node 단계의 "State 변경" 표는 `stream(stream_mode="updates")` 결과이고, 실습 명령의 결과와 같은지 생성할 때 확인한다. 손으로 값을 고치지 않는다.
+- 실습 파일이 바뀌면 스크립트의 `SOURCE_COMMIT`을 새 공개 Commit으로 바꾸고 다시 만든다(langgraph가 있는 Starter Kit `.venv` 필요).
+  ```bash
+  python architecture/scripts/build_control_lab_data.py      # --check: 저장된 데이터와 같은지만 확인
+  python architecture/scripts/build_abstraction.py --chapter chapter06
+  python architecture/scripts/build_standalone.py
+  ```
+- Deep Link 예: `chapter06/#pipeline=query&mode=fixture&scenario=no-reset&level=3&node=q-open`(STEP 09-A), `#pipeline=indexing&mode=fixture&scenario=file-changed&level=3&node=i-review2`(STEP 15-A).
 
 ## 검증 명령 (저장소 루트에서)
 ```bash

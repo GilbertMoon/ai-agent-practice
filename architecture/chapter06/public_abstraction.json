@@ -1,0 +1,1466 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch06",
+ "release_id": "ch06-r1",
+ "detail_level": 3,
+ "default_level": 1,
+ "level_labels": [
+  {
+   "level": 1,
+   "label": "Level 1 요약",
+   "short": "L1",
+   "description": "핵심 기능 묶음과 주요 데이터 흐름만 본다. 전체 구조를 한눈에 파악하기 위한 화면이다.",
+   "default_visibility": "active"
+  },
+  {
+   "level": 2,
+   "label": "Level 2 기본",
+   "short": "L2",
+   "description": "실제 주요 함수와 호출 관계를 본다. 세부 Helper 함수는 묶여 있다.",
+   "default_visibility": "active"
+  },
+  {
+   "level": 3,
+   "label": "Level 3 상세",
+   "short": "L3",
+   "description": "원본 실행 흐름 전체를 본다. 모든 함수·연결선·조건부 경로·미실행 함수를 포함한다.",
+   "default_visibility": "all"
+  }
+ ],
+ "pipelines": [
+  {
+   "pipeline_id": "query",
+   "stages": [
+    {
+     "stage_id": "q.s1",
+     "label": "1. 명령 · 입력 검사 · 소유자 확인",
+     "description": "그래프를 실행하기 전에 입력과 Thread의 주인을 확인한다."
+    },
+    {
+     "stage_id": "q.s2",
+     "label": "2. 턴 시작 (open_turn)",
+     "description": "이전 턴의 값을 비우고, 범위 밖 질문인지 본다."
+    },
+    {
+     "stage_id": "q.s3",
+     "label": "3. retrieve — 검색과 분기",
+     "description": "근거 상태에 따라 생성, 보류, 종료 중 하나로 간다."
+    },
+    {
+     "stage_id": "q.s4",
+     "label": "4. generate · validate",
+     "description": "근거가 충분할 때만 방문한다."
+    },
+    {
+     "stage_id": "q.s5",
+     "label": "5. abstain · 실패",
+     "description": "보류와 오류를 구분해 기록한다."
+    },
+    {
+     "stage_id": "q.s6",
+     "label": "6. 턴 마무리 (close_turn) · State · 출력",
+     "description": "이력을 남기고 내보낼 키만 출력한다."
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "groups": [
+      {
+       "group_id": "q1.cli",
+       "label": "실행 명령",
+       "sublabel": "학생 터미널",
+       "lane": "BROWSER",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-cli",
+       "member_occurrence_ids": [
+        "q-cli"
+       ],
+       "description": "ask 또는 chat 명령을 실행한다.",
+       "input": "명령줄 인자",
+       "output": "함수 호출",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q1.prepare",
+       "label": "그래프 만들기와 실행 전 검사",
+       "sublabel": "입력 · 소유자",
+       "lane": "BACKEND",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-build",
+       "member_occurrence_ids": [
+        "q-run",
+        "q-chat",
+        "q-build",
+        "q-input",
+        "q-owner"
+       ],
+       "description": "그래프를 만들고 질문과 Thread 주인을 확인한다.",
+       "input": "질문, 이름, Thread",
+       "output": "실행 또는 거부",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q1.open",
+       "label": "턴 시작",
+       "sublabel": "open_turn → Router",
+       "lane": "BACKEND",
+       "stage_id": "q.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-open",
+       "member_occurrence_ids": [
+        "q-open",
+        "q-route-question"
+       ],
+       "description": "이전 턴의 값을 비우고 범위 밖 질문인지 본다.",
+       "input": "State",
+       "output": "다음 Node 이름",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q1.retrieve",
+       "label": "검색과 분기",
+       "sublabel": "retrieve → Router",
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-retrieve",
+       "member_occurrence_ids": [
+        "q-retrieve",
+        "q-search",
+        "q-route-evidence"
+       ],
+       "description": "검색하고 근거 상태로 다음 Node를 고른다.",
+       "input": "question",
+       "output": "생성 · 보류 · 종료",
+       "condition": "범위 밖 질문이 아닐 때"
+      },
+      {
+       "group_id": "q1.docs",
+       "label": "합성 문서 4건",
+       "sublabel": "메모리 상수",
+       "lane": "EXTERNAL",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-docs",
+       "member_occurrence_ids": [
+        "q-docs"
+       ],
+       "description": "가상 현장의 교육용 문서.",
+       "input": "-",
+       "output": "문서",
+       "condition": "검색할 때"
+      },
+      {
+       "group_id": "q1.generate",
+       "label": "생성과 분기",
+       "sublabel": "generate → Router",
+       "lane": "BACKEND",
+       "stage_id": "q.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-generate",
+       "member_occurrence_ids": [
+        "q-generate",
+        "q-model",
+        "q-route-draft"
+       ],
+       "description": "규칙 답변 함수로 초안을 만든다.",
+       "input": "selected",
+       "output": "draft",
+       "condition": "근거가 충분할 때만"
+      },
+      {
+       "group_id": "q1.validate",
+       "label": "인용 검증",
+       "sublabel": "validate",
+       "lane": "BACKEND",
+       "stage_id": "q.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-validate",
+       "member_occurrence_ids": [
+        "q-validate"
+       ],
+       "description": "인용이 고른 근거 안에 있는지 본다.",
+       "input": "draft, selected",
+       "output": "answer 또는 보류",
+       "condition": "생성이 성공했을 때만"
+      },
+      {
+       "group_id": "q1.abstain",
+       "label": "보류",
+       "sublabel": "abstain · 모델 호출 없음",
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-abstain",
+       "member_occurrence_ids": [
+        "q-abstain"
+       ],
+       "description": "답하지 않고 사유를 남긴다.",
+       "input": "evidence_status",
+       "output": "ABSTAINED",
+       "condition": "Router가 고를 때만"
+      },
+      {
+       "group_id": "q1.failed",
+       "label": "실패 기록",
+       "sublabel": "예외 → ERROR",
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-failed",
+       "member_occurrence_ids": [
+        "q-failed"
+       ],
+       "description": "예외를 상태와 사유로 바꾼다. 보류로 바꾸지 않는다.",
+       "input": "예외",
+       "output": "ERROR",
+       "condition": "예외가 났을 때"
+      },
+      {
+       "group_id": "q1.close",
+       "label": "턴 마무리",
+       "sublabel": "close_turn → END",
+       "lane": "BACKEND",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-close",
+       "member_occurrence_ids": [
+        "q-close",
+        "q-output"
+       ],
+       "description": "턴 요약과 출처를 이력에 남기고 결과를 고른다.",
+       "input": "status, sources",
+       "output": "turns, 결과 dict",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q1.state",
+       "label": "State",
+       "sublabel": "턴 값 · Thread 이력",
+       "lane": "EXTERNAL",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-state",
+       "member_occurrence_ids": [
+        "q-state"
+       ],
+       "description": "Node가 돌려준 키를 합친다. chat에서는 Checkpoint로 저장된다.",
+       "input": "바꿀 키",
+       "output": "합쳐진 State",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q1.print",
+       "label": "결과 출력",
+       "sublabel": "답변 · 보류 · 오류",
+       "lane": "BROWSER",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-print",
+       "member_occurrence_ids": [
+        "q-print"
+       ],
+       "description": "터미널에 결과를 출력한다.",
+       "input": "결과 dict",
+       "output": "JSON",
+       "condition": "항상"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "groups": [
+      {
+       "group_id": "q2.cli",
+       "label": "실행 명령",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-cli",
+       "member_occurrence_ids": [
+        "q-cli"
+       ],
+       "description": "명령 실행.",
+       "input": "인자",
+       "output": "호출",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q2.run",
+       "label": "run_query() · chat_demo()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-run",
+       "member_occurrence_ids": [
+        "q-run",
+        "q-chat"
+       ],
+       "description": "질문 하나 또는 여러 턴을 실행한다.",
+       "input": "질문",
+       "output": "결과",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q2.build",
+       "label": "build_query_graph()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-build",
+       "member_occurrence_ids": [
+        "q-build"
+       ],
+       "description": "조건 그래프를 만든다.",
+       "input": "saver",
+       "output": "그래프",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q2.input",
+       "label": "turn_input() · Threads.config()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-input",
+       "member_occurrence_ids": [
+        "q-input",
+        "q-owner"
+       ],
+       "description": "입력과 소유자 확인.",
+       "input": "질문, 이름",
+       "output": "통과 또는 거부",
+       "condition": "소유자 확인은 chat에서만"
+      },
+      {
+       "group_id": "q2.open",
+       "label": "open_turn",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-open",
+       "member_occurrence_ids": [
+        "q-open"
+       ],
+       "description": "이전 턴 비우기.",
+       "input": "State",
+       "output": "비운 값",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q2.route-question",
+       "label": "route_question()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-route-question",
+       "member_occurrence_ids": [
+        "q-route-question"
+       ],
+       "description": "범위 밖인가.",
+       "input": "question",
+       "output": "다음 Node",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q2.retrieve",
+       "label": "retrieve",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-retrieve",
+       "member_occurrence_ids": [
+        "q-retrieve",
+        "q-search"
+       ],
+       "description": "검색 Node.",
+       "input": "question",
+       "output": "근거 상태",
+       "condition": "범위 밖 질문이 아닐 때"
+      },
+      {
+       "group_id": "q2.docs",
+       "label": "DOCS",
+       "sublabel": null,
+       "lane": "EXTERNAL",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-docs",
+       "member_occurrence_ids": [
+        "q-docs"
+       ],
+       "description": "합성 문서.",
+       "input": "-",
+       "output": "문서",
+       "condition": "검색할 때"
+      },
+      {
+       "group_id": "q2.route-evidence",
+       "label": "route_evidence()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-route-evidence",
+       "member_occurrence_ids": [
+        "q-route-evidence"
+       ],
+       "description": "근거로 경로 고르기.",
+       "input": "status, evidence_status",
+       "output": "다음 Node",
+       "condition": "retrieve 뒤"
+      },
+      {
+       "group_id": "q2.generate",
+       "label": "generate",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-generate",
+       "member_occurrence_ids": [
+        "q-generate",
+        "q-model"
+       ],
+       "description": "생성 Node.",
+       "input": "selected",
+       "output": "draft",
+       "condition": "근거가 충분할 때만"
+      },
+      {
+       "group_id": "q2.route-draft",
+       "label": "route_draft()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-route-draft",
+       "member_occurrence_ids": [
+        "q-route-draft"
+       ],
+       "description": "생성이 실패했나.",
+       "input": "status",
+       "output": "다음 Node",
+       "condition": "generate 뒤"
+      },
+      {
+       "group_id": "q2.validate",
+       "label": "validate",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-validate",
+       "member_occurrence_ids": [
+        "q-validate"
+       ],
+       "description": "검증 Node.",
+       "input": "draft",
+       "output": "최종 답",
+       "condition": "생성 성공"
+      },
+      {
+       "group_id": "q2.abstain",
+       "label": "abstain",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-abstain",
+       "member_occurrence_ids": [
+        "q-abstain"
+       ],
+       "description": "보류 Node.",
+       "input": "evidence_status",
+       "output": "ABSTAINED",
+       "condition": "Router가 고를 때만"
+      },
+      {
+       "group_id": "q2.failed",
+       "label": "failed()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-failed",
+       "member_occurrence_ids": [
+        "q-failed"
+       ],
+       "description": "예외를 ERROR로.",
+       "input": "예외",
+       "output": "상태",
+       "condition": "예외가 났을 때"
+      },
+      {
+       "group_id": "q2.close",
+       "label": "close_turn",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-close",
+       "member_occurrence_ids": [
+        "q-close"
+       ],
+       "description": "턴 마무리.",
+       "input": "status, sources",
+       "output": "turns, source_history",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q2.state",
+       "label": "QueryState",
+       "sublabel": null,
+       "lane": "EXTERNAL",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-state",
+       "member_occurrence_ids": [
+        "q-state"
+       ],
+       "description": "합쳐진 State.",
+       "input": "바꿀 키",
+       "output": "State",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q2.end",
+       "label": "result_of() → END",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-output",
+       "member_occurrence_ids": [
+        "q-output"
+       ],
+       "description": "내보낼 값.",
+       "input": "State",
+       "output": "결과",
+       "condition": "항상"
+      },
+      {
+       "group_id": "q2.print",
+       "label": "결과 출력",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "q.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "q-print",
+       "member_occurrence_ids": [
+        "q-print"
+       ],
+       "description": "출력.",
+       "input": "dict",
+       "output": "JSON",
+       "condition": "항상"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pipeline_id": "indexing",
+   "stages": [
+    {
+     "stage_id": "i.s1",
+     "label": "1. 명령과 작업 시작",
+     "description": "소유자를 기록하고 그래프를 시작한다."
+    },
+    {
+     "stage_id": "i.s2",
+     "label": "2. 파일 확인 · 읽기 · 나누기",
+     "description": "중복이거나 읽지 못하면 사람에게 묻지 않고 끝낸다."
+    },
+    {
+     "stage_id": "i.s3",
+     "label": "3. 승인 요청과 멈춤 (interrupt)",
+     "description": "요청을 한 번 만들고 review에서 멈춘다."
+    },
+    {
+     "stage_id": "i.s4",
+     "label": "4. 사람의 결정과 재개",
+     "description": "결정을 확인하고 만료와 내용 변경을 다시 본다."
+    },
+    {
+     "stage_id": "i.s5",
+     "label": "5. 저장 · 다시 세기",
+     "description": "승인한 뒤에만 임베딩하고 저장한다."
+    },
+    {
+     "stage_id": "i.s6",
+     "label": "6. State와 출력",
+     "description": "Node별 기록과 최종 상태를 출력한다."
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "groups": [
+      {
+       "group_id": "i1.cli",
+       "label": "실행 명령",
+       "sublabel": "학생 터미널",
+       "lane": "BROWSER",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-cli",
+       "member_occurrence_ids": [
+        "i-cli"
+       ],
+       "description": "index 명령을 실행한다.",
+       "input": "명령줄 인자",
+       "output": "함수 호출",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i1.start",
+       "label": "작업 시작",
+       "sublabel": "그래프와 saver",
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-jobs",
+       "member_occurrence_ids": [
+        "i-run",
+        "i-build",
+        "i-jobs"
+       ],
+       "description": "소유자를 기록하고 InMemorySaver를 붙인 그래프를 시작한다.",
+       "input": "owner, thread",
+       "output": "작업",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i1.prepare",
+       "label": "확인 → 읽기 → 나누기",
+       "sublabel": "check_file · load · split",
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-check",
+       "member_occurrence_ids": [
+        "i-check",
+        "i-load",
+        "i-split"
+       ],
+       "description": "중복과 읽기 실패는 여기서 끝낸다.",
+       "input": "파일",
+       "output": "chunks 또는 종료",
+       "condition": "앞 단계가 성공했을 때만 다음으로"
+      },
+      {
+       "group_id": "i1.world",
+       "label": "그래프 밖의 세계",
+       "sublabel": "파일 · 설정 · 시계 · 저장소",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-world",
+       "member_occurrence_ids": [
+        "i-world"
+       ],
+       "description": "기다리는 동안 바뀔 수 있다. 실제 DB가 아니다.",
+       "input": "저장된 행",
+       "output": "본문, 지문, 시각",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i1.request",
+       "label": "승인 요청과 멈춤",
+       "sublabel": "prepare_review → review 1회째",
+       "lane": "BACKEND",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-review",
+       "member_occurrence_ids": [
+        "i-prepare",
+        "i-review"
+       ],
+       "description": "요청을 한 번만 만들고 interrupt()로 멈춘다.",
+       "input": "chunks",
+       "output": "승인 요청",
+       "condition": "나누기가 끝났을 때"
+      },
+      {
+       "group_id": "i1.human",
+       "label": "사람의 결정",
+       "sublabel": "승인 · 거절",
+       "lane": "BROWSER",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-human",
+       "member_occurrence_ids": [
+        "i-human"
+       ],
+       "description": "실습에서는 명령 옵션으로 대신한다.",
+       "input": "승인 요청",
+       "output": "True 또는 False",
+       "condition": "멈췄을 때"
+      },
+      {
+       "group_id": "i1.resume",
+       "label": "재개와 판정",
+       "sublabel": "resume → review 2회째",
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-review2",
+       "member_occurrence_ids": [
+        "i-resume",
+        "i-review2",
+        "i-resume2"
+       ],
+       "description": "주인과 결정 값을 확인하고, 승인이면 만료와 내용 변경을 다시 본다.",
+       "input": "결정",
+       "output": "승인 또는 거절",
+       "condition": "결정을 받았을 때"
+      },
+      {
+       "group_id": "i1.store",
+       "label": "저장과 다시 세기",
+       "sublabel": "embed_store → verify",
+       "lane": "BACKEND",
+       "stage_id": "i.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-embed",
+       "member_occurrence_ids": [
+        "i-embed",
+        "i-verify"
+       ],
+       "description": "승인한 뒤 처음으로 저장하고, 수가 맞을 때만 활성화한다.",
+       "input": "chunks",
+       "output": "ACTIVE 또는 FAILED",
+       "condition": "승인했을 때만"
+      },
+      {
+       "group_id": "i1.state",
+       "label": "State",
+       "sublabel": "멈춘 동안 Checkpoint에 보관",
+       "lane": "EXTERNAL",
+       "stage_id": "i.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-state",
+       "member_occurrence_ids": [
+        "i-state"
+       ],
+       "description": "Node가 돌려준 키를 합친다.",
+       "input": "바꿀 키",
+       "output": "합쳐진 State",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i1.print",
+       "label": "결과 출력",
+       "sublabel": "상태 · 호출 횟수",
+       "lane": "BROWSER",
+       "stage_id": "i.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-print",
+       "member_occurrence_ids": [
+        "i-print"
+       ],
+       "description": "터미널에 결과를 출력한다.",
+       "input": "최종 State",
+       "output": "JSON",
+       "condition": "항상"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "groups": [
+      {
+       "group_id": "i2.cli",
+       "label": "실행 명령",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-cli",
+       "member_occurrence_ids": [
+        "i-cli"
+       ],
+       "description": "명령 실행.",
+       "input": "인자",
+       "output": "호출",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i2.run",
+       "label": "run_index()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-run",
+       "member_occurrence_ids": [
+        "i-run"
+       ],
+       "description": "시작, 대기, 재개.",
+       "input": "scenario",
+       "output": "결과",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i2.build",
+       "label": "build_index_graph()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-build",
+       "member_occurrence_ids": [
+        "i-build"
+       ],
+       "description": "그래프 만들기.",
+       "input": "saver",
+       "output": "그래프",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i2.jobs",
+       "label": "IndexJobs.start()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-jobs",
+       "member_occurrence_ids": [
+        "i-jobs"
+       ],
+       "description": "작업 시작.",
+       "input": "owner, thread",
+       "output": "상태",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i2.check",
+       "label": "check_file",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-check",
+       "member_occurrence_ids": [
+        "i-check"
+       ],
+       "description": "중복 확인.",
+       "input": "지문",
+       "output": "상태",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i2.world",
+       "label": "World",
+       "sublabel": null,
+       "lane": "EXTERNAL",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-world",
+       "member_occurrence_ids": [
+        "i-world"
+       ],
+       "description": "그래프 밖의 값.",
+       "input": "-",
+       "output": "본문, 지문, 시각",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i2.load",
+       "label": "load",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-load",
+       "member_occurrence_ids": [
+        "i-load"
+       ],
+       "description": "본문 읽기.",
+       "input": "파일",
+       "output": "pages",
+       "condition": "중복이 아닐 때"
+      },
+      {
+       "group_id": "i2.split",
+       "label": "split",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-split",
+       "member_occurrence_ids": [
+        "i-split"
+       ],
+       "description": "문장 나누기.",
+       "input": "pages",
+       "output": "chunks",
+       "condition": "load 성공"
+      },
+      {
+       "group_id": "i2.prepare",
+       "label": "prepare_review",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-prepare",
+       "member_occurrence_ids": [
+        "i-prepare"
+       ],
+       "description": "승인 요청 만들기.",
+       "input": "지문, 시각",
+       "output": "request",
+       "condition": "split 성공"
+      },
+      {
+       "group_id": "i2.review",
+       "label": "review (1회째)",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-review",
+       "member_occurrence_ids": [
+        "i-review"
+       ],
+       "description": "interrupt()로 멈춤.",
+       "input": "request",
+       "output": "승인 요청",
+       "condition": "prepare_review 뒤"
+      },
+      {
+       "group_id": "i2.human",
+       "label": "사람의 결정",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-human",
+       "member_occurrence_ids": [
+        "i-human"
+       ],
+       "description": "승인 또는 거절.",
+       "input": "요청",
+       "output": "결정",
+       "condition": "멈췄을 때"
+      },
+      {
+       "group_id": "i2.resume",
+       "label": "IndexJobs.resume()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-resume",
+       "member_occurrence_ids": [
+        "i-resume"
+       ],
+       "description": "소유자, 결정 값, 대기 확인.",
+       "input": "결정",
+       "output": "Command(resume)",
+       "condition": "결정을 받았을 때"
+      },
+      {
+       "group_id": "i2.review2",
+       "label": "review (2회째)",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-review2",
+       "member_occurrence_ids": [
+        "i-review2"
+       ],
+       "description": "만료와 지문 확인.",
+       "input": "결정, request",
+       "output": "Command(goto)",
+       "condition": "재개했을 때"
+      },
+      {
+       "group_id": "i2.embed",
+       "label": "embed_store",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-embed",
+       "member_occurrence_ids": [
+        "i-embed"
+       ],
+       "description": "임베딩과 저장.",
+       "input": "chunks",
+       "output": "stored",
+       "condition": "승인했을 때만"
+      },
+      {
+       "group_id": "i2.verify",
+       "label": "verify",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-verify",
+       "member_occurrence_ids": [
+        "i-verify"
+       ],
+       "description": "다시 세기.",
+       "input": "stored",
+       "output": "상태",
+       "condition": "저장한 뒤"
+      },
+      {
+       "group_id": "i2.resume2",
+       "label": "IndexJobs.resume() 둘째",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "i.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-resume2",
+       "member_occurrence_ids": [
+        "i-resume2"
+       ],
+       "description": "같은 승인을 한 번 더 보냈을 때.",
+       "input": "결정",
+       "output": "거부",
+       "condition": "두 번 보냈을 때만"
+      },
+      {
+       "group_id": "i2.state",
+       "label": "IndexState",
+       "sublabel": null,
+       "lane": "EXTERNAL",
+       "stage_id": "i.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-state",
+       "member_occurrence_ids": [
+        "i-state"
+       ],
+       "description": "합쳐진 State.",
+       "input": "바꿀 키",
+       "output": "State",
+       "condition": "항상"
+      },
+      {
+       "group_id": "i2.print",
+       "label": "결과 출력",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "i.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "i-print",
+       "member_occurrence_ids": [
+        "i-print"
+       ],
+       "description": "출력.",
+       "input": "결과",
+       "output": "JSON",
+       "condition": "항상"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pipeline_id": "checks",
+   "stages": [
+    {
+     "stage_id": "c.s1",
+     "label": "1. 실행 명령",
+     "description": "확인할 명령 하나를 실행한다."
+    },
+    {
+     "stage_id": "c.s2",
+     "label": "2. 고정 Edge와 조건 Edge 비교",
+     "description": "같은 함수를 두 방식으로 연결해 비교한다."
+    },
+    {
+     "stage_id": "c.s3",
+     "label": "3. Command와 고정 Edge",
+     "description": "둘을 함께 쓰면 둘 다 실행된다."
+    },
+    {
+     "stage_id": "c.s4",
+     "label": "4. Thread와 Checkpoint",
+     "description": "주인만 열 수 있고, 메모리 저장은 프로세스와 함께 사라진다."
+    },
+    {
+     "stage_id": "c.s5",
+     "label": "5. 실패 매트릭스와 변이 시험",
+     "description": "기대값과 비교하고, 망가뜨린 규칙을 잡아내는지 본다."
+    },
+    {
+     "stage_id": "c.s6",
+     "label": "6. 결과 출력",
+     "description": "비교 결과를 출력한다."
+    }
+   ],
+   "levels": [
+    {
+     "level": 1,
+     "groups": [
+      {
+       "group_id": "c1.cli",
+       "label": "실행 명령",
+       "sublabel": "학생 터미널",
+       "lane": "BROWSER",
+       "stage_id": "c.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-cli",
+       "member_occurrence_ids": [
+        "c-cli"
+       ],
+       "description": "확인할 명령 하나를 고른다.",
+       "input": "명령줄 인자",
+       "output": "함수 호출",
+       "condition": "항상"
+      },
+      {
+       "group_id": "c1.equal",
+       "label": "고정 · 조건 비교",
+       "sublabel": "같은 처리 함수 9건",
+       "lane": "BACKEND",
+       "stage_id": "c.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-compare",
+       "member_occurrence_ids": [
+        "c-compare",
+        "c-fixed",
+        "c-cond"
+       ],
+       "description": "결과 키 7개와 방문한 Node 수를 비교한다.",
+       "input": "질문 6개 + 실패 3종",
+       "output": "같음 또는 정해 둔 차이",
+       "condition": "compare 명령"
+      },
+      {
+       "group_id": "c1.command",
+       "label": "Command와 고정 Edge",
+       "sublabel": "작은 그래프 2개",
+       "lane": "BACKEND",
+       "stage_id": "c.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-command",
+       "member_occurrence_ids": [
+        "c-command"
+       ],
+       "description": "둘을 함께 쓰면 둘 다 실행된다.",
+       "input": "없음",
+       "output": "방문 기록",
+       "condition": "command 명령"
+      },
+      {
+       "group_id": "c1.thread",
+       "label": "Thread · Checkpoint",
+       "sublabel": "소유자 · 기록 · 새 저장소",
+       "lane": "BACKEND",
+       "stage_id": "c.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-chat",
+       "member_occurrence_ids": [
+        "c-threads",
+        "c-restart",
+        "c-chat",
+        "c-owner"
+       ],
+       "description": "주인만 자기 Thread를 열 수 있다.",
+       "input": "owner, thread",
+       "output": "State 또는 거부",
+       "condition": "threads · history · restart 명령"
+      },
+      {
+       "group_id": "c1.tests",
+       "label": "매트릭스와 변이 시험",
+       "sublabel": "matrix_rows · mutate",
+       "lane": "BACKEND",
+       "stage_id": "c.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-matrix",
+       "member_occurrence_ids": [
+        "c-mutate",
+        "c-matrix"
+       ],
+       "description": "기대값과 비교하고, 망가뜨린 규칙을 잡아내는지 본다.",
+       "input": "매트릭스, 변이",
+       "output": "PASS · KILLED",
+       "condition": "matrix · mutate 명령"
+      },
+      {
+       "group_id": "c1.tables",
+       "label": "기대값과 변이 목록",
+       "sublabel": "MATRIX · MUTANTS",
+       "lane": "EXTERNAL",
+       "stage_id": "c.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-expected",
+       "member_occurrence_ids": [
+        "c-mutants",
+        "c-expected"
+       ],
+       "description": "미리 적어 둔 표.",
+       "input": "-",
+       "output": "20행, 8종",
+       "condition": "matrix · mutate 명령"
+      },
+      {
+       "group_id": "c1.print",
+       "label": "결과 출력",
+       "sublabel": "터미널",
+       "lane": "BROWSER",
+       "stage_id": "c.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-print",
+       "member_occurrence_ids": [
+        "c-print"
+       ],
+       "description": "비교 결과를 출력한다.",
+       "input": "결과",
+       "output": "JSON",
+       "condition": "항상"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "groups": [
+      {
+       "group_id": "c2.cli",
+       "label": "실행 명령",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "c.s1",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-cli",
+       "member_occurrence_ids": [
+        "c-cli"
+       ],
+       "description": "명령 실행.",
+       "input": "인자",
+       "output": "호출",
+       "condition": "항상"
+      },
+      {
+       "group_id": "c2.compare",
+       "label": "compare_rows()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-compare",
+       "member_occurrence_ids": [
+        "c-compare"
+       ],
+       "description": "9건 비교.",
+       "input": "질문",
+       "output": "행 9개",
+       "condition": "compare"
+      },
+      {
+       "group_id": "c2.fixed",
+       "label": "build_fixed_graph()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-fixed",
+       "member_occurrence_ids": [
+        "c-fixed"
+       ],
+       "description": "고정 그래프.",
+       "input": "질문",
+       "output": "결과",
+       "condition": "compare"
+      },
+      {
+       "group_id": "c2.cond",
+       "label": "build_query_graph()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s2",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-cond",
+       "member_occurrence_ids": [
+        "c-cond"
+       ],
+       "description": "조건 그래프.",
+       "input": "질문",
+       "output": "결과",
+       "condition": "compare"
+      },
+      {
+       "group_id": "c2.command",
+       "label": "command_demo()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s3",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-command",
+       "member_occurrence_ids": [
+        "c-command"
+       ],
+       "description": "Command와 고정 Edge.",
+       "input": "-",
+       "output": "방문 기록",
+       "condition": "command"
+      },
+      {
+       "group_id": "c2.threads",
+       "label": "thread_demo()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-threads",
+       "member_occurrence_ids": [
+        "c-threads"
+       ],
+       "description": "남의 Thread 열기.",
+       "input": "-",
+       "output": "거부 응답",
+       "condition": "threads"
+      },
+      {
+       "group_id": "c2.restart",
+       "label": "restart_demo()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-restart",
+       "member_occurrence_ids": [
+        "c-restart"
+       ],
+       "description": "새 저장소.",
+       "input": "-",
+       "output": "새 상태",
+       "condition": "restart"
+      },
+      {
+       "group_id": "c2.chat",
+       "label": "ChatSessions",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-chat",
+       "member_occurrence_ids": [
+        "c-chat"
+       ],
+       "description": "저장된 상태.",
+       "input": "thread",
+       "output": "State",
+       "condition": "threads · history · restart"
+      },
+      {
+       "group_id": "c2.owner",
+       "label": "Threads.config()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s4",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-owner",
+       "member_occurrence_ids": [
+        "c-owner"
+       ],
+       "description": "소유자 확인.",
+       "input": "owner, thread",
+       "output": "통과 또는 거부",
+       "condition": "threads · history · restart"
+      },
+      {
+       "group_id": "c2.mutate",
+       "label": "mutate()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-mutate",
+       "member_occurrence_ids": [
+        "c-mutate"
+       ],
+       "description": "변이 시험.",
+       "input": "변이",
+       "output": "검출 여부",
+       "condition": "mutate"
+      },
+      {
+       "group_id": "c2.mutants",
+       "label": "MUTANTS",
+       "sublabel": null,
+       "lane": "EXTERNAL",
+       "stage_id": "c.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-mutants",
+       "member_occurrence_ids": [
+        "c-mutants"
+       ],
+       "description": "변이 목록.",
+       "input": "-",
+       "output": "8종",
+       "condition": "mutate"
+      },
+      {
+       "group_id": "c2.matrix",
+       "label": "matrix_rows()",
+       "sublabel": null,
+       "lane": "BACKEND",
+       "stage_id": "c.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-matrix",
+       "member_occurrence_ids": [
+        "c-matrix"
+       ],
+       "description": "기대값과 비교.",
+       "input": "매트릭스",
+       "output": "PASS · FAIL",
+       "condition": "matrix · mutate"
+      },
+      {
+       "group_id": "c2.expected",
+       "label": "MATRIX",
+       "sublabel": null,
+       "lane": "EXTERNAL",
+       "stage_id": "c.s5",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-expected",
+       "member_occurrence_ids": [
+        "c-expected"
+       ],
+       "description": "기대값.",
+       "input": "-",
+       "output": "20행",
+       "condition": "matrix · mutate"
+      },
+      {
+       "group_id": "c2.print",
+       "label": "결과 출력",
+       "sublabel": null,
+       "lane": "BROWSER",
+       "stage_id": "c.s6",
+       "kind": "FUNCTION_GROUP",
+       "representative_occurrence_id": "c-print",
+       "member_occurrence_ids": [
+        "c-print"
+       ],
+       "description": "출력.",
+       "input": "결과",
+       "output": "JSON",
+       "condition": "항상"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

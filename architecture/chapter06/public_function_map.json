@@ -1,0 +1,1324 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch06",
+ "release_id": "ch06-r1",
+ "symbols": [
+  {
+   "symbol_id": "sym.lab.main",
+   "name": "main",
+   "display_name": "main() — 실습 명령 해석",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "명령과 옵션을 읽어 해당 함수를 부르고 결과를 출력한다. 잘못된 입력이면 종료 코드 2로 끝난다.",
+   "input": "명령줄 인자",
+   "output": "터미널 출력",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.engine.langgraph"
+   ],
+   "lesson_ref": [
+    "STEP 01-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 565,
+    "end_line": 616,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L565-L616"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.run_query",
+   "name": "run_query",
+   "display_name": "run_query() — 질문 하나 실행",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "그래프를 만들어 질문 하나를 실행하고 결과 키 7개와 실행 기록을 돌려준다. 저장하지 않는다.",
+   "input": "question, fault",
+   "output": "결과 dict",
+   "condition": "ask · matrix · compare",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.graph"
+   ],
+   "lesson_ref": [
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 202,
+    "end_line": 203,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L202-L203"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.turn_input",
+   "name": "turn_input",
+   "display_name": "turn_input() — 실행 전 입력 검사",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "질문 길이와 fault 이름을 그래프 실행 전에 검사한다.",
+   "input": "question, fault",
+   "output": "시작 값 또는 ValueError",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.graph"
+   ],
+   "lesson_ref": [
+    "STEP 01-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 190,
+    "end_line": 195,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L190-L195"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.build_query_graph",
+   "name": "build_query_graph",
+   "display_name": "build_query_graph() — 조건 그래프 만들기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Node 6개를 등록하고 조건 Edge 3곳과 고정 Edge로 잇는다.",
+   "input": "saver(선택)",
+   "output": "실행 가능한 그래프",
+   "condition": "실행할 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.control.conditional-edge",
+    "bb.previous.graph"
+   ],
+   "lesson_ref": [
+    "STEP 02",
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 152,
+    "end_line": 163,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L152-L163"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.open_turn",
+   "name": "open_turn",
+   "display_name": "open_turn — 이전 턴 비우기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "이전 턴의 후보·근거·답·기록을 비운다. trace는 Reducer가 있어 Overwrite로 바꾼다.",
+   "input": "State",
+   "output": "비운 값과 RUNNING",
+   "condition": "항상 첫 Node",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.turn-reset"
+   ],
+   "lesson_ref": [
+    "STEP 09-A",
+    "STEP 12"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 94,
+    "end_line": 99,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L94-L99"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.route_question",
+   "name": "route_question",
+   "display_name": "route_question() — 범위 밖인가",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "질문 전체가 등록된 문장과 같을 때만 abstain을 고른다. State를 바꾸지 않는다.",
+   "input": "State",
+   "output": "다음 Node 이름",
+   "condition": "open_turn 뒤",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.control.router",
+    "bb.control.conditional-edge"
+   ],
+   "lesson_ref": [
+    "STEP 02"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 138,
+    "end_line": 139,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L138-L139"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.retrieve",
+   "name": "retrieve",
+   "display_name": "retrieve — 검색 Node",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "검색과 근거 충분성 판정을 부르고 결과를 State에 넣는다.",
+   "input": "question, fault",
+   "output": "hits, evidence_status, selected",
+   "condition": "Router가 고른 경우에만 방문",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.graph"
+   ],
+   "lesson_ref": [
+    "STEP 02",
+    "STEP 03"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 102,
+    "end_line": 107,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L102-L107"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.search",
+   "name": "search",
+   "display_name": "search() — 검색과 근거 판정",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "낱말이 겹치는 문서를 찾고, 질문 낱말을 모두 덮는 문서에 값이 하나만 있는지 본다.",
+   "input": "question, fault",
+   "output": "후보, 근거 상태, 고른 근거",
+   "condition": "retrieve Node 안",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.evidence"
+   ],
+   "lesson_ref": [
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 45,
+    "end_line": 60,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L45-L60"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.docs",
+   "name": "DOCS",
+   "display_name": "DOCS — 합성 문서 4건",
+   "kind": "DATA_OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "가상 현장의 교육용 문서.",
+   "input": null,
+   "output": "문서 4건",
+   "condition": "검색할 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.indexing"
+   ],
+   "lesson_ref": [
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 20,
+    "end_line": 25,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L20-L25"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.route_evidence",
+   "name": "route_evidence",
+   "display_name": "route_evidence() — 근거로 경로 고르기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "오류를 먼저 확인한다. 근거가 충분하면 generate, 아니면 abstain을 고른다.",
+   "input": "State",
+   "output": "다음 Node 이름",
+   "condition": "retrieve 뒤",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.control.router",
+    "bb.control.conditional-edge"
+   ],
+   "lesson_ref": [
+    "STEP 03",
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 142,
+    "end_line": 145,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L142-L145"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.generate",
+   "name": "generate",
+   "display_name": "generate — 생성 Node",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "답변 함수를 부르고 초안을 State에 넣는다. 실패한 시도도 1회로 센다.",
+   "input": "selected, fault",
+   "output": "draft, model_calls",
+   "condition": "Router가 고른 경우에만 방문",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.graph"
+   ],
+   "lesson_ref": [
+    "STEP 02"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 115,
+    "end_line": 120,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L115-L120"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.answer_model",
+   "name": "answer_model",
+   "display_name": "answer_model() — 규칙 답변 함수",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "고른 근거에서 값을 꺼내는 규칙 함수다. 실제 LLM이 아니다.",
+   "input": "고른 근거",
+   "output": "답, 인용",
+   "condition": "generate Node 안",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.answer"
+   ],
+   "lesson_ref": [
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 63,
+    "end_line": 68,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L63-L68"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.route_draft",
+   "name": "route_draft",
+   "display_name": "route_draft() — 생성이 실패했나",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "오류면 close_turn, 아니면 validate를 고른다.",
+   "input": "State",
+   "output": "다음 Node 이름",
+   "condition": "generate 뒤",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.control.router",
+    "bb.control.conditional-edge"
+   ],
+   "lesson_ref": [
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 148,
+    "end_line": 149,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L148-L149"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.validate",
+   "name": "validate",
+   "display_name": "validate — 검증 Node",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "초안의 인용이 고른 근거 안에 있는지 확인한다.",
+   "input": "selected, draft",
+   "output": "answer, sources, status",
+   "condition": "Router가 고른 경우에만 방문",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.graph"
+   ],
+   "lesson_ref": [
+    "STEP 02"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 123,
+    "end_line": 127,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L123-L127"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.abstain",
+   "name": "abstain",
+   "display_name": "abstain — 보류 Node",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "모델을 부르지 않고 보류 문장과 사유를 남긴다.",
+   "input": "evidence_status",
+   "output": "ABSTAINED와 사유",
+   "condition": "Router가 고른 경우에만 방문",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.control.conditional-edge"
+   ],
+   "lesson_ref": [
+    "STEP 02"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 110,
+    "end_line": 112,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L110-L112"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.failed",
+   "name": "failed",
+   "display_name": "failed() — 예외를 ERROR 상태로",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "예외를 State의 status·code로 바꾼다. 보류로 바꾸지 않는다.",
+   "input": "Node 이름, 예외",
+   "output": "ERROR 상태 dict",
+   "condition": "Node에서 예외가 났을 때",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.graph"
+   ],
+   "lesson_ref": [
+    "STEP 03"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 89,
+    "end_line": 91,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L89-L91"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.close_turn",
+   "name": "close_turn",
+   "display_name": "close_turn — 턴 마무리",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "턴 요약과 인용한 출처를 이력에 남긴다. 오류로 끝난 턴도 거친다.",
+   "input": "question, status, sources",
+   "output": "turns, source_history",
+   "condition": "항상 마지막 Node",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.turn-reset"
+   ],
+   "lesson_ref": [
+    "STEP 10",
+    "STEP 12"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 130,
+    "end_line": 134,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L130-L134"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.query_state",
+   "name": "QueryState",
+   "display_name": "QueryState — 질의 State",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "턴 안에서만 쓰는 값과 Thread 전체에 남길 값(turns, source_history)이 함께 있다.",
+   "input": "Node가 돌려준 dict",
+   "output": "합쳐진 State",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.turn-reset",
+    "bb.state.checkpoint"
+   ],
+   "lesson_ref": [
+    "STEP 12"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 72,
+    "end_line": 86,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L72-L86"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.result_of",
+   "name": "result_of",
+   "display_name": "result_of() — 내보낼 값 고르기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "최종 State에서 결과 키 7개와 실행 기록만 고른다.",
+   "input": "최종 State",
+   "output": "결과 dict",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.graph"
+   ],
+   "lesson_ref": [
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 198,
+    "end_line": 199,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L198-L199"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.threads",
+   "name": "Threads",
+   "display_name": "Threads — 소유자 확인",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "thread_id의 주인이 맞는지 실행 전에 확인한다. 합성 이름 비교이며 로그인이 아니다.",
+   "input": "owner, thread",
+   "output": "실행 설정 또는 THREAD_ACCESS_DENIED",
+   "condition": "저장을 켠 실행",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.owner",
+    "bb.state.thread"
+   ],
+   "lesson_ref": [
+    "STEP 07"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 223,
+    "end_line": 237,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L223-L237"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.chat",
+   "name": "ChatSessions",
+   "display_name": "ChatSessions — 여러 턴 대화",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "InMemorySaver를 붙인 그래프를 Thread별로 실행하고 저장된 상태를 읽는다.",
+   "input": "owner, thread, question",
+   "output": "턴 결과, 저장된 상태",
+   "condition": "chat · threads · history · restart",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.checkpoint",
+    "bb.state.thread"
+   ],
+   "lesson_ref": [
+    "STEP 06",
+    "STEP 10"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 240,
+    "end_line": 254,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L240-L254"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.chat_demo",
+   "name": "chat_demo",
+   "display_name": "chat_demo() — 한 Thread에서 여러 질문",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "같은 Thread에서 질문을 차례로 실행하고 남은 기록을 보여 준다.",
+   "input": "질문 여러 개",
+   "output": "턴별 결과와 이력",
+   "condition": "chat",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.turn-reset",
+    "bb.state.thread"
+   ],
+   "lesson_ref": [
+    "STEP 09-A",
+    "STEP 10"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 264,
+    "end_line": 270,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L264-L270"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.run_index",
+   "name": "run_index",
+   "display_name": "run_index() — 시작 · 대기 · 재개",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "한 프로세스 안에서 작업을 시작하고, 기다리는 동안의 변화를 흉내 낸 뒤 재개한다.",
+   "input": "scenario, decision, owner",
+   "output": "대기 상태, 응답, 최종 상태",
+   "condition": "index · matrix",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.indexing"
+   ],
+   "lesson_ref": [
+    "STEP 13"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 426,
+    "end_line": 447,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L426-L447"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.jobs",
+   "name": "IndexJobs",
+   "display_name": "IndexJobs — 작업 시작과 재개",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "소유자, 기다리는 작업인지, 결정이 True/False인지를 확인한 뒤 재개한다.",
+   "input": "owner, thread, decision",
+   "output": "작업 상태 또는 거부 사유",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.approval.decision",
+    "bb.state.owner"
+   ],
+   "lesson_ref": [
+    "STEP 14",
+    "STEP 15"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 399,
+    "end_line": 423,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L399-L423"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.build_index_graph",
+   "name": "build_index_graph",
+   "display_name": "build_index_graph() — 승인 그래프 만들기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Node 7개를 잇고 InMemorySaver로 compile한다. saver가 없으면 멈췄다가 이어 갈 수 없다.",
+   "input": "World, saver",
+   "output": "실행 가능한 그래프",
+   "condition": "작업 묶음마다 1회",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.control.conditional-edge",
+    "bb.state.checkpoint"
+   ],
+   "lesson_ref": [
+    "STEP 13"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 329,
+    "end_line": 396,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L329-L396"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.check_file",
+   "name": "check_file",
+   "display_name": "check_file — 같은 파일인가",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "이미 활성화한 내용이면 중복으로 끝낸다.",
+   "input": "파일 지문",
+   "output": "RUNNING 또는 DUPLICATE",
+   "condition": "항상 첫 Node",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.indexing"
+   ],
+   "lesson_ref": [
+    "STEP 15-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 330,
+    "end_line": 333,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L330-L333"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.load",
+   "name": "load",
+   "display_name": "load — 본문 읽기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "합성 파일의 쪽별 본문을 State에 넣는다.",
+   "input": "합성 파일",
+   "output": "pages",
+   "condition": "중복이 아닐 때만 방문",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.indexing"
+   ],
+   "lesson_ref": [
+    "STEP 15-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 335,
+    "end_line": 338,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L335-L338"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.split",
+   "name": "split",
+   "display_name": "split — 문장으로 나누기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "마침표를 기준으로 본문을 나눈다.",
+   "input": "pages",
+   "output": "chunks",
+   "condition": "본문을 읽었을 때만 방문",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.indexing"
+   ],
+   "lesson_ref": [
+    "STEP 14"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 340,
+    "end_line": 342,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L340-L342"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.prepare_review",
+   "name": "prepare_review",
+   "display_name": "prepare_review — 승인 요청 만들기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "요청 번호, 내용 지문, 만료 시각을 한 번만 만든다. review는 다시 실행되므로 거기서 만들지 않는다.",
+   "input": "World의 지문과 시각",
+   "output": "request",
+   "condition": "split 뒤",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.approval.decision"
+   ],
+   "lesson_ref": [
+    "STEP 13",
+    "STEP 15-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 344,
+    "end_line": 350,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L344-L350"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.review",
+   "name": "review",
+   "display_name": "review — 멈춤과 판정",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "interrupt()로 멈춘다. 재개하면 첫 줄부터 다시 실행한다. 승인이면 만료, 내용 변경 순서로 확인하고 Command로 이동한다.",
+   "input": "request, 사람의 결정",
+   "output": "APPROVED 또는 REJECTED와 다음 Node",
+   "condition": "prepare_review 뒤",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.approval.interrupt",
+    "bb.control.command",
+    "bb.approval.decision"
+   ],
+   "lesson_ref": [
+    "STEP 13",
+    "STEP 14",
+    "STEP 15-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 352,
+    "end_line": 365,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L352-L365"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.embed_store",
+   "name": "embed_store",
+   "display_name": "embed_store — 임베딩과 저장",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "승인된 뒤에만 실행된다. 임베딩은 교육용 숫자 두 개이고 저장소는 메모리다.",
+   "input": "chunks",
+   "output": "stored",
+   "condition": "승인했을 때만 방문",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.indexing",
+    "bb.approval.decision"
+   ],
+   "lesson_ref": [
+    "STEP 14"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 367,
+    "end_line": 372,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L367-L372"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.verify",
+   "name": "verify",
+   "display_name": "verify — 다시 세고 활성화",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "저장소의 행 수를 다시 세어 맞을 때만 활성화한다.",
+   "input": "stored, 저장소",
+   "output": "ACTIVE 또는 VERIFY_FAILED",
+   "condition": "저장한 뒤",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.indexing"
+   ],
+   "lesson_ref": [
+    "STEP 15-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 374,
+    "end_line": 380,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L374-L380"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.world",
+   "name": "World",
+   "display_name": "World — 파일 · 설정 · 시계 · 저장소",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "그래프 밖의 것이다. 승인을 기다리는 동안 바뀔 수 있다. 실제 파일이나 DB가 아니다.",
+   "input": null,
+   "output": "파일, 설정, 시각, 저장된 행",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.approval.decision",
+    "bb.previous.indexing"
+   ],
+   "lesson_ref": [
+    "STEP 15-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 306,
+    "end_line": 315,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L306-L315"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.index_state",
+   "name": "IndexState",
+   "display_name": "IndexState — 적재 State",
+   "kind": "CLASS",
+   "location": "OFFLINE_SCRIPT",
+   "description": "trace만 이어 붙이고 나머지는 덮어쓴다. 멈춘 동안 Checkpoint에 저장돼 있다.",
+   "input": "Node가 돌려준 dict",
+   "output": "합쳐진 State",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.checkpoint"
+   ],
+   "lesson_ref": [
+    "STEP 13"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 318,
+    "end_line": 326,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L318-L326"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.compare_rows",
+   "name": "compare_rows",
+   "display_name": "compare_rows() — 고정과 조건 비교",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "질문 6개와 실패 3종을 두 그래프에 넣고 결과 키 7개와 방문한 Node 수를 비교한다.",
+   "input": "질문과 실패 9건",
+   "output": "행 9개",
+   "condition": "compare",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.check.equivalence"
+   ],
+   "lesson_ref": [
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 210,
+    "end_line": 219,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L210-L219"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.fixed",
+   "name": "build_fixed_graph",
+   "display_name": "build_fixed_graph() — 비교용 고정 그래프",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "같은 처리 함수를 한 줄로 잇는다. 필요 없는 Node도 방문해 SKIPPED를 남긴다.",
+   "input": "없음",
+   "output": "실행 가능한 그래프",
+   "condition": "compare",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.previous.graph",
+    "bb.check.equivalence"
+   ],
+   "lesson_ref": [
+    "STEP 04-A"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 166,
+    "end_line": 184,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L166-L184"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.command_demo",
+   "name": "command_demo",
+   "display_name": "command_demo() — Command와 고정 Edge",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "Command가 있는 Node에 고정 Edge를 더하면 둘 다 실행되는 것을 보여 준다.",
+   "input": "없음",
+   "output": "두 그래프의 방문 기록",
+   "condition": "command",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.control.command"
+   ],
+   "lesson_ref": [
+    "STEP 04"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 451,
+    "end_line": 465,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L451-L465"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.thread_demo",
+   "name": "thread_demo",
+   "display_name": "thread_demo() — 남의 Thread 열기",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "두 사람의 Thread를 만들고 남의 것과 없는 것을 열어 본다.",
+   "input": "없음",
+   "output": "기록과 거부 응답",
+   "condition": "threads",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.owner",
+    "bb.state.thread"
+   ],
+   "lesson_ref": [
+    "STEP 07"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 273,
+    "end_line": 282,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L273-L282"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.restart_demo",
+   "name": "restart_demo",
+   "display_name": "restart_demo() — 저장소를 새로 만들면",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "새 saver와 새 소유자 기록으로 프로그램을 다시 켠 상황을 흉내 낸다.",
+   "input": "없음",
+   "output": "이전 기록 수와 새 상태",
+   "condition": "restart",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.state.checkpoint"
+   ],
+   "lesson_ref": [
+    "STEP 08"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 285,
+    "end_line": 293,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L285-L293"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.matrix_rows",
+   "name": "matrix_rows",
+   "display_name": "matrix_rows() — 기대값과 비교",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "표의 입력을 실행하고 적어 둔 기대값과 비교한다.",
+   "input": "매트릭스",
+   "output": "행별 PASS 또는 FAIL",
+   "condition": "matrix · mutate",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.check.failure-matrix"
+   ],
+   "lesson_ref": [
+    "STEP 15-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 517,
+    "end_line": 523,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L517-L523"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.matrix",
+   "name": "MATRIX",
+   "display_name": "MATRIX — 실패 매트릭스 20행",
+   "kind": "DATA_OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "질의 6행, 여러 턴 1행, Thread 2행, 적재 11행의 입력과 기대값. 과제에서 행을 추가한다.",
+   "input": null,
+   "output": "20행",
+   "condition": "항상",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.check.failure-matrix"
+   ],
+   "lesson_ref": [
+    "STEP 15-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 470,
+    "end_line": 499,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L470-L499"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.mutate",
+   "name": "mutate",
+   "display_name": "mutate() — 변이 시험",
+   "kind": "FUNCTION",
+   "location": "OFFLINE_SCRIPT",
+   "description": "규칙을 하나씩 일부러 망가뜨리고 매트릭스가 잡아내는지 본다.",
+   "input": "변이 목록",
+   "output": "KILLED 또는 SURVIVED",
+   "condition": "mutate",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.check.mutation"
+   ],
+   "lesson_ref": [
+    "STEP 15-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 538,
+    "end_line": 550,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L538-L550"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  },
+  {
+   "symbol_id": "sym.lab.mutants",
+   "name": "MUTANTS",
+   "display_name": "MUTANTS — 변이 8종",
+   "kind": "DATA_OBJECT",
+   "location": "OFFLINE_SCRIPT",
+   "description": "일부러 망가뜨릴 규칙 8개의 이름과 설명.",
+   "input": null,
+   "output": "8종",
+   "condition": "mutate",
+   "modes": "FIXTURE",
+   "block_ids": [
+    "bb.check.mutation"
+   ],
+   "lesson_ref": [
+    "STEP 15-B"
+   ],
+   "chapter_role": "CURRENT",
+   "source": {
+    "status": "PUBLIC_VERIFIED",
+    "path": "book/lessons/advanced-rag/chapter06/ch06_control_lab.py",
+    "start_line": 526,
+    "end_line": 535,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/76b181a194508faf73d895e640db4b36a9afc996/book/lessons/advanced-rag/chapter06/ch06_control_lab.py#L526-L535"
+   },
+   "verification": {
+    "status": "LOCAL_VERIFIED",
+    "note": "공개 실습 파일을 로컬에서 실행해 출력과 위치를 확인했다(외부 호출 0)."
+   }
+  }
+ ]
+}

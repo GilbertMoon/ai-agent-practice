@@ -1,0 +1,495 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch06",
+ "release_id": "ch06-r1",
+ "svg_source": {
+  "path": "images/advanced-rag/chapter06/advanced_rag_ch06_00_progress.svg",
+  "sha256": "010bd60bdf551b50e199843f4f1a57745777f5112e16550bef76ff16b8168095"
+ },
+ "generated_svg": {
+  "path": "architecture/chapter06/figures/building_blocks.svg",
+  "sha256": "7e35cae7ef9e4c33c6b1199db6e4b767b2f8d251b8d19cbbcddc9f3e29dad1d7"
+ },
+ "blocks": [
+  {
+   "block_id": "bb.service.react-vercel",
+   "label": "React / Vercel",
+   "sublabel": "개인 UI",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "이전 Chapter 화면을 그대로 쓴다. 공개 실습은 화면 없이 터미널에서 실행한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.fastapi",
+   "label": "FastAPI",
+   "sublabel": "API 계약",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "API 계약은 이전 Chapter와 같다. 공개 실습은 API를 거치지 않고 그래프를 바로 실행한다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.llm-api",
+   "label": "LLM API",
+   "sublabel": "모델 호출",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "공개 실습은 모델을 부르지 않는다. 규칙 함수가 답을 만들고 호출 횟수만 센다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.agentops",
+   "label": "AgentOps",
+   "sublabel": "통합 운영",
+   "tier": "SERVICE",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.langchain",
+   "label": "LangChain",
+   "sublabel": "Model · LCEL",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 실습은 Chapter 02의 체인 대신 규칙 함수를 쓴다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.retriever",
+   "label": "Retriever",
+   "sublabel": "문서 검색 체인",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 실습은 낱말 겹침으로 검색하는 작은 함수를 쓴다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.advanced-rag",
+   "label": "Advanced RAG",
+   "sublabel": "Hybrid · Rerank",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "근거 충분성 확인을 줄여서 다시 쓴다. 그 결과가 조건 Edge의 기준이 된다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.langgraph",
+   "label": "LangGraph",
+   "sublabel": "Node · Edge",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "Chapter 05의 고정 그래프를 이어받아 조건 Edge와 Command로 경로를 나눈다.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.checkpoint",
+   "label": "Checkpoint",
+   "sublabel": "State · HITL",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "오늘의 핵심: 단계마다 State를 저장하고, 사람의 결정을 기다렸다가 이어서 실행한다. 저장은 메모리에만 한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.agent",
+   "label": "Agent",
+   "sublabel": "Tool Calling",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위. 오늘은 코드로 정한 규칙이 다음 단계를 고른다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.harness",
+   "label": "Harness",
+   "sublabel": "Retry · Gate",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위. 재시도 정책은 아직 없다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.multi-agent-mcp",
+   "label": "Multi-Agent / MCP",
+   "sublabel": "협업 · 외부 도구",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.pdf-embedding",
+   "label": "PDF · Embedding",
+   "sublabel": "문서 적재",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "합성 파일로 적재 순서를 보여 준다. 실제 PDF와 Embedding은 쓰지 않는다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.supabase-pgvector",
+   "label": "Supabase · pgvector",
+   "sublabel": "저장 · 검색",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "공개 실습은 DB에 연결하지 않는다. 저장소와 Checkpoint는 메모리다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.langsmith",
+   "label": "LangSmith",
+   "sublabel": "추적 · 평가",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "추적을 끄고 실행한다. Node별 기록은 State의 trace로 본다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.github-ci",
+   "label": "GitHub · CI",
+   "sublabel": "개발 · 검증",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "실습 파일과 점검 실행기의 회귀 테스트가 있다. 실행 흐름 단계가 아니다.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.conditional-edge",
+   "label": "Conditional Edge",
+   "sublabel": "State로 경로 선택",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "add_conditional_edges로 State에 따라 다음 Node를 고른다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.control.router",
+   "label": "Router",
+   "sublabel": "다음 이름만 반환",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "State를 읽고 다음 Node의 이름만 돌려준다. State를 바꾸지 않는다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.control.command",
+   "label": "Command",
+   "sublabel": "갱신과 이동을 함께",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "Node가 State 갱신과 다음 Node를 함께 돌려준다. 고정 Edge를 취소하지는 않는다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.approval.interrupt",
+   "label": "interrupt()",
+   "sublabel": "멈추고 기다리기",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "그래프를 멈추고 사람의 결정을 기다린다. 재개하면 Node를 첫 줄부터 다시 실행한다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.approval.decision",
+   "label": "승인 판정",
+   "sublabel": "결정 · 만료 · 지문",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "결정이 True이고, 만료 전이며, 승인을 요청한 내용과 지금 내용의 지문이 같을 때만 저장한다.",
+   "svg_anchor": {
+    "x": 1048,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.state.checkpoint",
+   "label": "Checkpoint",
+   "sublabel": "단계마다 State 저장",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "InMemorySaver를 쓴다. 프로세스가 끝나면 사라진다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.state.thread",
+   "label": "Thread",
+   "sublabel": "대화 · 작업별 State",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "thread_id마다 State를 따로 저장한다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.state.owner",
+   "label": "소유자 확인",
+   "sublabel": "실행 전 검사",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "thread_id를 알아도 주인이 아니면 열 수 없다. 합성 이름 비교이며 로그인이 아니다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.state.turn-reset",
+   "label": "턴 초기화",
+   "sublabel": "이전 값 비우기",
+   "tier": "CONTROL",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "새 질문을 시작할 때 이전 턴의 근거와 답을 비운다. 이력은 남긴다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.check.equivalence",
+   "label": "고정 · 조건 비교",
+   "sublabel": "9건",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "같은 처리 함수를 고정 Edge와 조건 Edge로 연결해 결과와 방문 Node 수를 비교한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.check.failure-matrix",
+   "label": "Failure Matrix",
+   "sublabel": "기대값 20행",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "질의, 여러 턴, Thread, 적재의 기대값을 실행 결과와 비교한다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.check.mutation",
+   "label": "Mutation Testing",
+   "sublabel": "변이 8종",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "규칙을 일부러 망가뜨려 매트릭스가 잡아내는지 확인한다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.graph",
+   "label": "State · Node · Edge",
+   "sublabel": "Ch05 고정 그래프",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "Node가 바꿀 키만 돌려주는 규칙과 trace Reducer를 그대로 쓴다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.evidence",
+   "label": "근거 충분성",
+   "sublabel": "Ch04 검증",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 실습은 네 가지 상태로 줄여서 쓴다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.answer",
+   "label": "답변 생성",
+   "sublabel": "Ch02 LCEL 자리",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 실습에서는 규칙 함수가 대신한다. 실제 LLM이 아니다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.indexing",
+   "label": "문서 · 청크 · 적재",
+   "sublabel": "Ch03 · Ch05",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "합성 문서 4건과 합성 파일 1개를 쓴다. 저장소는 메모리다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  }
+ ]
+}

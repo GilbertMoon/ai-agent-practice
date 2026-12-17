@@ -9,6 +9,8 @@ on:
       - 'book/lessons/advanced-rag/requirements-labs.txt'
       - 'practice/advanced-rag/instructor-starter-kit/requirements*.txt'
       - 'completed-examples/advanced-rag/chapter06/**'
+      - 'architecture/chapter06/**'
+      - 'architecture/scripts/**'
       - '.github/workflows/chapter06-regression.yml'
 permissions:
   contents: read
@@ -32,6 +34,8 @@ jobs:
       - name: lesson21 and control lab tests
         working-directory: book/lessons/advanced-rag/chapter06
         run: python -m unittest -v test_lesson21_lab test_ch06_control_lab
+      - name: explorer data is reproduced by running the lab
+        run: python architecture/scripts/build_control_lab_data.py --check
       - name: practice checker
         working-directory: completed-examples/advanced-rag/chapter06
         run: |

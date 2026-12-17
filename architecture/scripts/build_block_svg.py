@@ -8,10 +8,10 @@ fails validation until this script is re-run.
 Chapter 02 wraps the 16 progress-map blocks; Chapter 03 wraps the 18 blocks of the Indexing/Query
 architecture figure (block rect + its texts + its "Ch02 유지"/"Ch03 신규" badge, if any).
 
-Chapter 04 and 05 wrap the 16 blocks of their progress map and append an Explorer supplement band
+Chapter 04, 05 and 06 wrap the 16 blocks of their progress map and append an Explorer supplement band
 (drawn from the lecture's PART 00 building-block table) below the unchanged original drawing.
 
-usage: python architecture/scripts/build_block_svg.py [--check] [--chapter chapter02|chapter03|chapter04|chapter05]
+usage: python architecture/scripts/build_block_svg.py [--check] [--chapter chapter02|chapter03|chapter04|chapter05|chapter06]
 """
 import hashlib
 import json
@@ -414,11 +414,66 @@ def build_ch05():
     return build_progress_chapter("05", CH5_SOURCE, CH5_PROGRESS, CH5_ROWS, CH5_FOOT, "강의안")
 
 
+# ---------------------------------------------------------------- Chapter 06 (progress map + supplement band)
+CH6_SOURCE = "images/advanced-rag/chapter06/advanced_rag_ch06_00_progress.svg"
+CH6_PROGRESS = {
+    "React / Vercel": ("bb.service.react-vercel", "SERVICE", "PARTIAL", "이전 Chapter 화면을 그대로 쓴다. 공개 실습은 화면 없이 터미널에서 실행한다."),
+    "FastAPI": ("bb.service.fastapi", "SERVICE", "PARTIAL", "API 계약은 이전 Chapter와 같다. 공개 실습은 API를 거치지 않고 그래프를 바로 실행한다."),
+    "LLM API": ("bb.service.llm-api", "SERVICE", "NOT_IMPLEMENTED", "공개 실습은 모델을 부르지 않는다. 규칙 함수가 답을 만들고 호출 횟수만 센다."),
+    "AgentOps": ("bb.service.agentops", "SERVICE", "NOT_IMPLEMENTED", "후속 Chapter 범위."),
+    "LangChain": ("bb.engine.langchain", "ENGINE", "PARTIAL", "공개 실습은 Chapter 02의 체인 대신 규칙 함수를 쓴다."),
+    "Retriever": ("bb.engine.retriever", "ENGINE", "PARTIAL", "공개 실습은 낱말 겹침으로 검색하는 작은 함수를 쓴다."),
+    "Advanced RAG": ("bb.engine.advanced-rag", "ENGINE", "PARTIAL", "근거 충분성 확인을 줄여서 다시 쓴다. 그 결과가 조건 Edge의 기준이 된다."),
+    "LangGraph": ("bb.engine.langgraph", "ENGINE", "IMPLEMENTED", "Chapter 05의 고정 그래프를 이어받아 조건 Edge와 Command로 경로를 나눈다."),
+    "Checkpoint": ("bb.control.checkpoint", "CONTROL", "IMPLEMENTED", "오늘의 핵심: 단계마다 State를 저장하고, 사람의 결정을 기다렸다가 이어서 실행한다. 저장은 메모리에만 한다."),
+    "Agent": ("bb.control.agent", "CONTROL", "NOT_IMPLEMENTED", "후속 Chapter 범위. 오늘은 코드로 정한 규칙이 다음 단계를 고른다."),
+    "Harness": ("bb.control.harness", "CONTROL", "NOT_IMPLEMENTED", "후속 Chapter 범위. 재시도 정책은 아직 없다."),
+    "Multi-Agent / MCP": ("bb.control.multi-agent-mcp", "CONTROL", "NOT_IMPLEMENTED", "후속 Chapter 범위."),
+    "PDF · Embedding": ("bb.data.pdf-embedding", "DATA_OPS", "PARTIAL", "합성 파일로 적재 순서를 보여 준다. 실제 PDF와 Embedding은 쓰지 않는다."),
+    "Supabase · pgvector": ("bb.data.supabase-pgvector", "DATA_OPS", "NOT_IMPLEMENTED", "공개 실습은 DB에 연결하지 않는다. 저장소와 Checkpoint는 메모리다."),
+    "LangSmith": ("bb.data.langsmith", "DATA_OPS", "NOT_IMPLEMENTED", "추적을 끄고 실행한다. Node별 기록은 State의 trace로 본다."),
+    "GitHub · CI": ("bb.data.github-ci", "DATA_OPS", "PARTIAL", "실습 파일과 점검 실행기의 회귀 테스트가 있다. 실행 흐름 단계가 아니다."),
+}
+CH6_ROWS = [
+    ("분기와 승인", "Ch06 · PART 01·04", False, [
+        ("bb.control.conditional-edge", "CONTROL", "CURRENT", "Conditional Edge", "State로 경로 선택", "IMPLEMENTED", "add_conditional_edges로 State에 따라 다음 Node를 고른다."),
+        ("bb.control.router", "CONTROL", "CURRENT", "Router", "다음 이름만 반환", "IMPLEMENTED", "State를 읽고 다음 Node의 이름만 돌려준다. State를 바꾸지 않는다."),
+        ("bb.control.command", "CONTROL", "CURRENT", "Command", "갱신과 이동을 함께", "IMPLEMENTED", "Node가 State 갱신과 다음 Node를 함께 돌려준다. 고정 Edge를 취소하지는 않는다."),
+        ("bb.approval.interrupt", "CONTROL", "CURRENT", "interrupt()", "멈추고 기다리기", "IMPLEMENTED", "그래프를 멈추고 사람의 결정을 기다린다. 재개하면 Node를 첫 줄부터 다시 실행한다."),
+        ("bb.approval.decision", "CONTROL", "CURRENT", "승인 판정", "결정 · 만료 · 지문", "IMPLEMENTED", "결정이 True이고, 만료 전이며, 승인을 요청한 내용과 지금 내용의 지문이 같을 때만 저장한다."),
+    ]),
+    ("State와 Thread", "Ch06 · PART 02·03", False, [
+        ("bb.state.checkpoint", "CONTROL", "CURRENT", "Checkpoint", "단계마다 State 저장", "IMPLEMENTED", "InMemorySaver를 쓴다. 프로세스가 끝나면 사라진다."),
+        ("bb.state.thread", "CONTROL", "CURRENT", "Thread", "대화 · 작업별 State", "IMPLEMENTED", "thread_id마다 State를 따로 저장한다."),
+        ("bb.state.owner", "CONTROL", "CURRENT", "소유자 확인", "실행 전 검사", "IMPLEMENTED", "thread_id를 알아도 주인이 아니면 열 수 없다. 합성 이름 비교이며 로그인이 아니다."),
+        ("bb.state.turn-reset", "CONTROL", "CURRENT", "턴 초기화", "이전 값 비우기", "IMPLEMENTED", "새 질문을 시작할 때 이전 턴의 근거와 답을 비운다. 이력은 남긴다."),
+    ]),
+    ("비교와 검증", "Ch06 · PART 01·05", False, [
+        ("bb.check.equivalence", "DATA_OPS", "CURRENT", "고정 · 조건 비교", "9건", "IMPLEMENTED", "같은 처리 함수를 고정 Edge와 조건 Edge로 연결해 결과와 방문 Node 수를 비교한다."),
+        ("bb.check.failure-matrix", "DATA_OPS", "CURRENT", "Failure Matrix", "기대값 20행", "IMPLEMENTED", "질의, 여러 턴, Thread, 적재의 기대값을 실행 결과와 비교한다."),
+        ("bb.check.mutation", "DATA_OPS", "CURRENT", "Mutation Testing", "변이 8종", "IMPLEMENTED", "규칙을 일부러 망가뜨려 매트릭스가 잡아내는지 확인한다."),
+    ]),
+    ("이전 Chapter", "Ch02~Ch05", False, [
+        ("bb.previous.graph", "ENGINE", "PREVIOUS", "State · Node · Edge", "Ch05 고정 그래프", "IMPLEMENTED", "Node가 바꿀 키만 돌려주는 규칙과 trace Reducer를 그대로 쓴다."),
+        ("bb.previous.evidence", "ENGINE", "PREVIOUS", "근거 충분성", "Ch04 검증", "PARTIAL", "공개 실습은 네 가지 상태로 줄여서 쓴다."),
+        ("bb.previous.answer", "ENGINE", "PREVIOUS", "답변 생성", "Ch02 LCEL 자리", "PARTIAL", "공개 실습에서는 규칙 함수가 대신한다. 실제 LLM이 아니다."),
+        ("bb.previous.indexing", "DATA_OPS", "PREVIOUS", "문서 · 청크 · 적재", "Ch03 · Ch05", "PARTIAL", "합성 문서 4건과 합성 파일 1개를 쓴다. 저장소는 메모리다."),
+    ]),
+]
+CH6_FOOT = "보조 띠는 Explorer가 강의안 내용으로 그린 것이며 강의 그림 원본이 아니다. 주황 = Chapter 06 학습 · 파랑 = 이전 Chapter."
+
+
+def build_ch06():
+    return build_progress_chapter("06", CH6_SOURCE, CH6_PROGRESS, CH6_ROWS, CH6_FOOT, "강의안")
+
+
 CH5 = ROOT / "architecture" / "chapter05"
+CH6 = ROOT / "architecture" / "chapter06"
 CHAPTERS = {"chapter02": (build_ch02, OUT_SVG, OUT_JSON),
             "chapter03": (build_ch03, CH3 / "figures" / "building_blocks.svg", CH3 / "public_building_blocks.json"),
             "chapter04": (build_ch04, CH4 / "figures" / "building_blocks.svg", CH4 / "public_building_blocks.json"),
-            "chapter05": (build_ch05, CH5 / "figures" / "building_blocks.svg", CH5 / "public_building_blocks.json")}
+            "chapter05": (build_ch05, CH5 / "figures" / "building_blocks.svg", CH5 / "public_building_blocks.json"),
+            "chapter06": (build_ch06, CH6 / "figures" / "building_blocks.svg", CH6 / "public_building_blocks.json")}
 build = build_ch02  # backwards-compatible name
 
 
