@@ -56,7 +56,7 @@
 - **C. Deep Agents**(`deep-agents`): planner(`write_todos`) → `task` → retrieval-specialist(`search_evidence`) → evidence-verifier(`verify_evidence`) → `submit_evidence`(return_direct) → 실행기 재검증 → LCEL 답변, Guard·실행 한도 포함. 13개 시나리오(FIXTURE 대본).
 - 모드는 `FIXTURE` 하나다. 값은 공개 합성 실습 코드(`book/lessons/advanced-rag/chapter04/ch04_strategy_lab.py`, `completed-examples/advanced-rag/chapter04/ch04_deep_agents`)를 로컬에서 미리 실행한 **실제 출력**이며, 페이지는 아무것도 실행하지 않는다. Deep Agents의 호출 수는 FIXTURE 대본 기준이라 강의 T3·D1의 실제 LLM 값과 다르다.
 - **단계 결과**(선택 필드 `scenario.step_details`): 실행된 단계마다 입력 · 출력 · 판정(`PASS`/`HOLD`(보류)/`INFO`/`SKIP`)과 사유 · 다음 단계 · 강의 STEP · 값의 근거(`LAB_OUTPUT`/`SYNTHETIC_DISPLAY`)와 표(후보 순위, RRF, 재정렬 전·후, facet별 근거, 최종 결과)를 담는다. `scenario.lesson_ref`·`reproduce`(재현 명령)도 선택 필드다. 이 필드가 없는 Chapter(02·03)는 이전과 같이 그려진다.
-- **소스 위치 `PUBLIC_PENDING`**: 공개 저장소의 고정 Commit이 아직 없어 링크 대신 `path`·`start_line`–`end_line`만 표시한다. `check_source_links.py`가 작업 트리에서 정의 위치를 검사한다. Commit이 정해지면:
+- **소스 위치**: 공개 코드는 공개 저장소 Commit에 고정한 GitHub 링크(`PUBLIC_VERIFIED`)로 연결한다. 고정 전 항목은 `PUBLIC_PENDING`으로 두고 `path`·`start_line`–`end_line`만 표시한다. `check_source_links.py`가 정의 위치를 검사한다. 코드 줄이 바뀌면:
   ```bash
   python architecture/scripts/pin_source_links.py --chapter-dir architecture/chapter04 --relocate      # 행 번호 다시 찾기
   python architecture/scripts/pin_source_links.py --chapter-dir architecture/chapter04 --commit <40자 SHA>  # PUBLIC_VERIFIED 고정 링크로 전환

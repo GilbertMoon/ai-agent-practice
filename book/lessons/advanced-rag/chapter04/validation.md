@@ -43,7 +43,7 @@ Chapter 04 강의안 v0.7의 "실습 결과 기록" 표와 같은 양식이다. 
 | E5~E6 | 확장 과제(Deep Agents 공개 실습) | | | 0 · 0 | NOT_RUN |
 | Q | 이해도 평가 1~10 | | | — | NOT_RUN |
 
-판정은 PASS·FAIL·HOLD·NOT_RUN만 쓴다. 예상 출력을 복사한 것은 실행 증거가 아니다. T1~T4는 교수자 시연이므로 기록 표에 넣지 않는다.
+판정은 PASS·FAIL·HOLD·NOT_RUN·NOT_MEASURED·N/A 여섯 가지만 쓴다(뜻은 강의안의 판정 표). 예상 출력을 복사한 것은 실행 증거가 아니다. T1~T4는 교수자 시연이므로 기록 표에 넣지 않는다.
 
 - 합성 결과(비교 실습 파일, Deep Agents FIXTURE 실습)를 실제 RAG 정확도나 실제 LLM의 계획 능력으로 해석하지 않는다.
 - D3의 FIXTURE 대본 모델은 실제 LLM이 아니다. 토큰 수는 문자 수로 만든 합성 값이다.

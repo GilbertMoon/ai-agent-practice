@@ -245,7 +245,7 @@ CH4_ROWS = [
         ("bb.retrieval.rerank", "ENGINE", "CURRENT", "Reranking", "개념 · 코드 일치 재정렬", "IMPLEMENTED",
          "이미 확보한 후보의 순서만 바꾼다(안정 정렬). Cross-Encoder가 아니다."),
         ("bb.evidence.sufficiency", "ENGINE", "CURRENT", "Evidence Sufficiency", "근거 충분성 7상태", "IMPLEMENTED",
-         "verify(): facet 분해 → 주입 문서 제외 → 값·상충 확인 → SUFFICIENT 등 7가지 상태. 실패하면 모델 호출 전에 보류한다."),
+         "verify(): 부정·모호 질문 확인 → 주입 문서 제외 → facet별 근거·값·상충 확인 → SUFFICIENT 등 7가지 상태. 실패하면 모델 호출 전에 보류한다."),
         ("bb.evidence.answer-validation", "ENGINE", "CURRENT", "Answer Validation", "출처 · 값 검토", "PARTIAL",
          "Deep Agents 경로는 실행기 재검증과 review_answer(인용·값 검토)를 거친다. 비교 실습 파일은 근거 문장을 그대로 답한다."),
         ("bb.evaluation.metrics", "DATA_OPS", "CURRENT", "Evaluation", "Hit · MRR · nDCG", "IMPLEMENTED",
