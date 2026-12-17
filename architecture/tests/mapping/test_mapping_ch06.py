@@ -264,6 +264,20 @@ def test_assignment_clues_are_not_shown():
             assert not re.search(r"초안[은을이] ?(내보내지|지우|지운|남|비우)|적은 키만|State에 남", said), (s["scenario_id"], d["occurrence_id"])
 
 
+def test_check_screens_say_exactly_this():
+    """바꿔 쓴 정답이나 과장이 끼어들지 못하게 문장 전체를 고정한다."""
+    read = "명령 인자를 읽었다."
+    want = {"mutation": {"c-cli": read, "c-mutants": "평소에는 모두 꺼져 있다.", "c-expected": "변이마다 같은 매트릭스를 쓴다.",
+                         "c-matrix": "FAIL이 하나라도 있으면 변이를 잡은 것이다.", "c-mutate": "1종은 살아남았다.",
+                         "c-print": "살아남은 변이를 숨기지 않고 기록한다."},
+            "matrix": {"c-cli": read, "c-expected": "과제에서 행을 추가한다.", "c-matrix": "행마다 기대값과 비교했다.", "c-print": "종료 코드 0."},
+            "restart": {"c-cli": read, "c-restart": "새 saver에는 이전 기록이 없다.",
+                        "c-chat": "InMemorySaver는 프로세스 메모리에만 저장한다. 주인을 다시 등록해도 이전 기록은 없다.",
+                        "c-owner": "소유자 기록도 사라져 원래 주인도 열 수 없다.", "c-print": '"재시작해도 이어진다"고 말하면 틀린다.'}}
+    for key, reasons in want.items():
+        assert {d["occurrence_id"]: d["reason"] for d in sc("checks", key)["step_details"]} == reasons, key
+
+
 def test_review_checks_only_what_the_code_checks():
     """거절이면 시각도 지문도 보지 않고, 만료면 지문을 보지 않는다."""
     want = {"approve": ("ie-recheck", "전", "같음"), "again": ("ie-recheck", "전", "같음"), "verify-mismatch": ("ie-recheck", "전", "같음"),

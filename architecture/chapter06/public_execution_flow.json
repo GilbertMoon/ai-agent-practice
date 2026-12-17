@@ -299,7 +299,7 @@
    "depth": 1,
    "order": 20,
    "label": "QueryState — 합쳐진 State",
-   "note": "chat에서는 단계마다 Checkpoint로 저장된다.",
+   "note": "chat에서는 단계마다 Checkpoint로 저장된다. trace는 Node마다 함께 바뀐다.",
    "executed_in_modes": [
     "FIXTURE"
    ]
@@ -546,7 +546,7 @@
    "depth": 1,
    "order": 17,
    "label": "IndexState — 합쳐진 State",
-   "note": "단계가 끝날 때마다 Checkpoint로 저장된다.",
+   "note": "단계가 끝날 때마다 Checkpoint로 저장된다. trace는 Node마다 함께 바뀐다.",
    "executed_in_modes": [
     "FIXTURE"
    ]
@@ -1444,7 +1444,7 @@
    "from": "i-human",
    "to": "i-resume2",
    "direction": "CALL",
-   "label": "저장이 끝난 뒤 같은 승인을 한 번 더 전달",
+   "label": "첫 실행이 END로 끝난 뒤 같은 승인을 한 번 더",
    "data": null,
    "condition": "두 번 보냈을 때"
   },

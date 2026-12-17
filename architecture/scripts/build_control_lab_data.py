@@ -160,7 +160,7 @@ OCC = {   # pipeline: [(id, symbol, lane, depth, label, note)] — 순서가 화
         ("q-abstain", "abstain", P, 1, "Node: abstain", None),
         ("q-failed", "failed", P, 2, "failed() — 예외를 ERROR로", None),
         ("q-close", "close_turn", P, 1, "Node: close_turn", None),
-        ("q-state", "query_state", X, 1, "QueryState — 합쳐진 State", "chat에서는 단계마다 Checkpoint로 저장된다."),
+        ("q-state", "query_state", X, 1, "QueryState — 합쳐진 State", "chat에서는 단계마다 Checkpoint로 저장된다. trace는 Node마다 함께 바뀐다."),
         ("q-output", "result_of", P, 1, "END — 내보낼 값 고르기", None),
         ("q-print", "main", B, 0, "결과 출력", None)],
     "indexing": [
@@ -180,7 +180,7 @@ OCC = {   # pipeline: [(id, symbol, lane, depth, label, note)] — 순서가 화
         ("i-embed", "embed_store", P, 1, "Node: embed_store", None),
         ("i-verify", "verify", P, 1, "Node: verify", None),
         ("i-resume2", "jobs", P, 1, "IndexJobs.resume() — 둘째 요청", "같은 승인을 한 번 더 보낸 경우다."),
-        ("i-state", "index_state", X, 1, "IndexState — 합쳐진 State", "단계가 끝날 때마다 Checkpoint로 저장된다."),
+        ("i-state", "index_state", X, 1, "IndexState — 합쳐진 State", "단계가 끝날 때마다 Checkpoint로 저장된다. trace는 Node마다 함께 바뀐다."),
         ("i-print", "main", B, 0, "결과 출력", None)],
     "checks": [
         ("c-cli", "main", B, 0, "명령 실행 — 비교와 검증 명령", None),
@@ -270,7 +270,7 @@ EDGES = [   # (id, kind, from, to, label, condition)
     ("ie-to-verify", DATA, "i-embed", "i-verify", FIXED, None),
     ("ie-recount", DATA, "i-world", "i-verify", "다시 센 행 수", None),
     ("ie-state-verify", UPDATE, "i-verify", "i-state", "최종 status", None),
-    ("ie-again", CALL, "i-human", "i-resume2", "저장이 끝난 뒤 같은 승인을 한 번 더 전달", "두 번 보냈을 때"),
+    ("ie-again", CALL, "i-human", "i-resume2", "첫 실행이 END로 끝난 뒤 같은 승인을 한 번 더", "두 번 보냈을 때"),
     ("ie-refused-again", ERR, "i-resume2", "i-print", "둘째 요청 거부", "기다리는 작업이 없을 때"),
     ("ie-end", DATA, "i-verify", "i-print", "고정 Edge → END", None),
     ("ie-print", SHOW, "i-state", "i-print", "최종 상태 → JSON 출력", None),
