@@ -1,0 +1,168 @@
+{
+ "chapter": "advanced-rag/chapter05",
+ "source_of_truth": "book/lessons/advanced-rag/chapter05/chapter05.md (v0.7) · ch05_graph_lab.py 실행 결과",
+ "render": "headless Chrome, Malgun Gothic · SVG 1280x720 → PNG 1920x1080",
+ "notes": "SVG의 sha256과 bytes는 줄바꿈 LF 기준. 합성 수치는 ch05_graph_lab.py로 재현한다. 교수자 측정값은 강의안 T5를 인용한다.",
+ "files": [
+  {
+   "file": "advanced_rag_ch05_00_progress.svg",
+   "sha256": "8c7feaed21334e1e7a0f3cc519c707ad25260952f84d87d73853d879ddc4cdf3",
+   "bytes": 13482,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 00 · 학습 지도",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~04 누적 빌딩블록",
+   "caption": "기술별 학습 범위 지도(파랑 이전 · 주황 이번 · 회색 이후)"
+  },
+  {
+   "file": "advanced_rag_ch05_00_progress.png",
+   "sha256": "072811841efe34d57d3f95d35a95ef87cbcaa044df1269b306c88995fc5a5d52",
+   "bytes": 200869,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 00 · 학습 지도",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~04 누적 빌딩블록",
+   "caption": "기술별 학습 범위 지도(파랑 이전 · 주황 이번 · 회색 이후)"
+  },
+  {
+   "file": "ch05_01_architecture.svg",
+   "sha256": "4847075eefdc12f5accaadbd1b88fc26f97698aa2193f099a091815d3b89a1e9",
+   "bytes": 19607,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 00 · 전체 아키텍처",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~04 누적 빌딩블록",
+   "caption": "Chapter 01~05 누적 구조: Indexing Graph · Query Graph · Deep Agents(로컬 별도) · 후속 학습"
+  },
+  {
+   "file": "ch05_01_architecture.png",
+   "sha256": "7e3ce4fd3c5265897d6f87a7f863cfb7aca3a0eac536072073fc7d99c17b4542",
+   "bytes": 180415,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 00 · 전체 아키텍처",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~04 누적 빌딩블록",
+   "caption": "Chapter 01~05 누적 구조: Indexing Graph · Query Graph · Deep Agents(로컬 별도) · 후속 학습"
+  },
+  {
+   "file": "ch05_02_state_reducer.svg",
+   "sha256": "e4182a9267c838be2668db2d08146490a7659b74dc1f227c79440fc8e5ad7b9a",
+   "bytes": 10452,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 01 20.1 · STEP 03 · STEP 04",
+   "insert_after_heading": "PART 01 > 20.1 이론 (20분)",
+   "caption": "Node가 돌려준 값이 State에 합쳐지는 규칙과 Reducer 유무의 차이"
+  },
+  {
+   "file": "ch05_02_state_reducer.png",
+   "sha256": "a0579fdc5ed454cb07868922113e80a1e051572488bb0ccefc3f935ee2745e48",
+   "bytes": 140281,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 01 20.1 · STEP 03 · STEP 04",
+   "insert_after_heading": "PART 01 > 20.1 이론 (20분)",
+   "caption": "Node가 돌려준 값이 State에 합쳐지는 규칙과 Reducer 유무의 차이"
+  },
+  {
+   "file": "ch05_03_indexing_graph.svg",
+   "sha256": "5f2298e9656e7affaa14256472b55a344615e66905e5c9266c5c3e19f14cd5e0",
+   "bytes": 19504,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 02 20.2 · STEP 08-A",
+   "insert_after_heading": "PART 02 > STEP 08-A — Indexing Graph 실행과 실패 뒤 SKIPPED (기본, 12분)",
+   "caption": "Indexing Graph 6개 Node와 다섯 경우의 실행 기록"
+  },
+  {
+   "file": "ch05_03_indexing_graph.png",
+   "sha256": "01397e8ce3346b15cbf6032d51c64ae247f03f95bca8c5b2439a15ec7334ed27",
+   "bytes": 143125,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 02 20.2 · STEP 08-A",
+   "insert_after_heading": "PART 02 > STEP 08-A — Indexing Graph 실행과 실패 뒤 SKIPPED (기본, 12분)",
+   "caption": "Indexing Graph 6개 Node와 다섯 경우의 실행 기록"
+  },
+  {
+   "file": "ch05_04_query_graph.svg",
+   "sha256": "49c37b531e0f2e77765c14d934e31e7bd2984d98e4fb579ebb621cd58f27efc1",
+   "bytes": 13638,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 03 20.3 · STEP 09~12-A",
+   "insert_after_heading": "PART 03 > 20.3 이론 (18분)",
+   "caption": "Query Graph 3개 Node, 근거 상태별 모델 호출 수와 인용 검사"
+  },
+  {
+   "file": "ch05_04_query_graph.png",
+   "sha256": "17d601f6734f774cfd98a2d8738aec28bff1d2c1189d4176cc701051d6bc75e6",
+   "bytes": 140579,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 03 20.3 · STEP 09~12-A",
+   "insert_after_heading": "PART 03 > 20.3 이론 (18분)",
+   "caption": "Query Graph 3개 Node, 근거 상태별 모델 호출 수와 인용 검사"
+  },
+  {
+   "file": "ch05_05_failure_trace.svg",
+   "sha256": "b910baeca59a48c3f2b95fc2457f4119eb55cc3f442ac76534c92d08aaa5a873",
+   "bytes": 10308,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 04 20.4 · STEP 13 · STEP 14 · STEP 14-A",
+   "insert_after_heading": "PART 04 > 20.4 이론 (18분)",
+   "caption": "정상 · 검색 실패 · 생성 실패 · 인용 조작의 Node별 기록"
+  },
+  {
+   "file": "ch05_05_failure_trace.png",
+   "sha256": "5af4bd14a1bebf033beed479e1a03b49d02c1c1394f56427297d0152fd604fce",
+   "bytes": 116732,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 04 20.4 · STEP 13 · STEP 14 · STEP 14-A",
+   "insert_after_heading": "PART 04 > 20.4 이론 (18분)",
+   "caption": "정상 · 검색 실패 · 생성 실패 · 인용 조작의 Node별 기록"
+  },
+  {
+   "file": "ch05_06_equivalence_mutation.svg",
+   "sha256": "b80d0c9cd968edc126303190ffd909346cf8b9e6e8656cf45014bd6b6644a958",
+   "bytes": 11724,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 05 20.5 · STEP 15-A · STEP 15-B · T5",
+   "insert_after_heading": "PART 05 > 20.5 이론 (15분)",
+   "caption": "직접 실행과 그래프의 동등성, 변이 시험 결과와 해석"
+  },
+  {
+   "file": "ch05_06_equivalence_mutation.png",
+   "sha256": "2dacb3b476e4af8c90825f1efc755d4678129ca9e73d0dfe181f505aa1ea70fd",
+   "bytes": 140170,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 05 20.5 · STEP 15-A · STEP 15-B · T5",
+   "insert_after_heading": "PART 05 > 20.5 이론 (15분)",
+   "caption": "직접 실행과 그래프의 동등성, 변이 시험 결과와 해석"
+  },
+  {
+   "file": "ch05_07_workflow_vs_agent.svg",
+   "sha256": "fa6280d5c1689e7c44a975ec1b4f0466dd3ff3336e646411cbd39cfbe3e6eee3",
+   "bytes": 10220,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 06 20.6 · D1",
+   "insert_after_heading": "PART 06 > 20.6 이론 (20분)",
+   "caption": "고정 Workflow와 Deep Agent 비교와 선택 기준"
+  },
+  {
+   "file": "ch05_07_workflow_vs_agent.png",
+   "sha256": "6e2b6e0db09b19a9ef6797092d56496c711fd6ddf9f10845e898f32489bf18d1",
+   "bytes": 139918,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 06 20.6 · D1",
+   "insert_after_heading": "PART 06 > 20.6 이론 (20분)",
+   "caption": "고정 Workflow와 Deep Agent 비교와 선택 기준"
+  }
+ ]
+}
