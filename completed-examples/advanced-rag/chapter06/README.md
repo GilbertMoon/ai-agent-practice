@@ -59,7 +59,7 @@ python check_ch06.py --record (Join-Path $HOME 'ch06-work\ch06_check.md')
 | S02 | 답변은 Node 4개, 보류는 2개만 방문한다 |
 | S03 | 검색 실패는 `ERROR`로 끝나고 생성 Node를 방문하지 않는다 |
 | S04 | `Command` Node에 고정 Edge가 남으면 둘 다 실행된다 |
-| S04-A | 고정 그래프와 조건 그래프의 차이는 정해 둔 1건뿐이다 |
+| S04-A | 고정 그래프와 조건 그래프의 차이는 정해 둔 1건뿐이다. 과제 1에서 새 Node를 더한 뒤에는 차이가 2건이 되어 FAIL로 나오는 것이 맞다 |
 | S05 | 두 Thread의 질문과 출처가 나뉘어 있다 |
 | S06 | Checkpoint 7개의 순서와 다음 Node |
 | S07 | 남의 Thread와 없는 Thread에 같은 답을 준다 |

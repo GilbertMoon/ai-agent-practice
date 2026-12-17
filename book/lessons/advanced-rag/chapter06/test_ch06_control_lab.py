@@ -43,6 +43,16 @@ class Routing(Base):
         out = lab.run_query(OK_Q, "retrieve")
         self.assertEqual((out["status"], out["code"], out["model_calls"]), ("ERROR", "RETRIEVE_FAILED", 0))
 
+    def test_unexpected_error_hides_its_message(self):
+        with mock.patch.object(lab, "search", side_effect=RuntimeError("내부 경로")):
+            out = lab.run_query(OK_Q)
+        self.assertEqual((out["status"], out["code"], out["answer"]), ("ERROR", "RuntimeError", lab.ERROR_ANSWER))
+        self.assertNotIn("내부 경로", json.dumps(out, ensure_ascii=False))
+
+    def test_citation_must_be_selected_not_just_found(self):
+        out = lab.validate({"hits": ["FALL-01", "FALL-02"], "selected": ["FALL-01"], "draft": {"answer": "10개", "sources": ["FALL-02"]}})
+        self.assertEqual((out["status"], out["code"], out["sources"]), ("ABSTAINED", "CITATION_NOT_ALLOWED", []))
+
     def test_evidence_states(self):
         got = [lab.run_query(q)["code"] for q in (NO_VALUE_Q, NO_DOC_Q, VAGUE_Q, ODD_Q)]
         self.assertEqual(got, ["VALUE_NOT_FOUND", "NO_EVIDENCE", "AMBIGUOUS", "OUT_OF_SCOPE"])
@@ -84,8 +94,9 @@ class Turns(Base):
     def test_history_is_kept(self):
         out = lab.chat_demo([OK_Q, ODD_Q, OTHER_Q])
         self.assertEqual(out["source_history"], ["FALL-01", "LADDER-01"])
-        self.assertEqual(len(out["turn_history"]), 3)
-        self.assertIsNone(out["draft_in_state"])
+        self.assertEqual([x.split(" → ")[1] for x in out["turn_history"]], ["COMPLETED", "ABSTAINED", "COMPLETED"])
+        first_failed = lab.chat_demo([OK_Q, OTHER_Q], "retrieve")
+        self.assertEqual([x.split(" → ")[1] for x in first_failed["turn_history"]], ["ERROR", "COMPLETED"])
 
     def test_no_reset_mixes_turns(self):
         lab.MUTANT.add("no_reset")
@@ -118,6 +129,38 @@ class Approval(Base):
             waiting = lab.run_index(scenario)["waiting"]
             if waiting:
                 self.assertEqual((waiting["embedding_calls"], waiting["writes"], waiting["next"]), (0, 0, ["review"]))
+
+    def test_store_is_really_empty_until_approved(self):
+        """호출 횟수만 믿지 않고 저장소를 직접 본다."""
+        for decision in (False, True):
+            jobs = lab.IndexJobs(lab.World())
+            jobs.start("kim", "job")
+            self.assertEqual((jobs.world.rows, jobs.world.active), ({}, set()))
+            jobs.resume("kim", "job", decision)
+            self.assertEqual([len(rows) for rows in jobs.world.rows.values()], [3] if decision else [])
+
+    def test_any_changed_page_makes_the_approval_stale(self):
+        def last(pages):
+            pages[-1] = pages[-1].replace("30일", "60일")
+
+        for change in (last, lambda pages: pages.append("추가된 쪽이다."), lambda pages: pages.pop()):
+            jobs = lab.IndexJobs(lab.World())
+            jobs.start("kim", "job")
+            change(jobs.world.pages)
+            self.assertEqual(jobs.resume("kim", "job", True)["code"], "APPROVAL_STALE")
+            self.assertEqual(jobs.world.rows, {})
+
+    def test_request_has_no_document_text(self):
+        jobs = lab.IndexJobs(lab.World())
+        jobs.start("kim", "job")
+        task = jobs.graph.get_state(jobs.config("kim", "job")).tasks[0]
+        self.assertEqual(set(task.interrupts[0].value), {"request_id", "chunks", "expires_at"})
+        self.assertEqual(task.interrupts[0].value["chunks"], 3)
+
+    def test_job_status_is_shown_to_its_owner_only(self):
+        jobs = lab.IndexJobs(lab.World())
+        jobs.start("kim", "job")
+        self.assertRaises(PermissionError, jobs.view, "lee", "job")
 
     def test_review_is_the_only_way_to_store(self):
         g = lab.build_index_graph(lab.World(), lab.InMemorySaver()).get_graph()
@@ -166,7 +209,13 @@ class Checks(Base):
         self.assertEqual(rows, {"no_reset": ["Q2", "Q3", "Q4", "T1"], "error_to_abstain": ["Q4"], "no_owner_check": ["T2", "I4"],
                                 "truthy_approval": ["I3"], "no_expiry": ["I8"], "no_recheck": ["I9", "I10"],
                                 "write_before_review": ["I1", "I2"], "keep_draft": []})
+        self.assertTrue(all((r["result"] == "KILLED") == bool(r["failed_rows"]) for r in lab.mutate()))
         self.assertEqual(lab.MUTANT, set())
+
+    def test_stream_prints_key_names_only(self):
+        self.assertEqual(cli("stream", "--fault", "retrieve")[1].splitlines(), [
+            "open_turn: answer,code,draft,evidence_status,hits,model_calls,selected,sources,status,trace",
+            "retrieve: answer,code,sources,status,trace", "close_turn: draft,source_history,trace,turns"])
 
     def test_cli(self):
         self.assertEqual(cli("matrix")[0], 0)

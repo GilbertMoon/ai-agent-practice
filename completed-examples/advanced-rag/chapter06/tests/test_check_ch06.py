@@ -23,7 +23,8 @@ def test_shared_copy_passes_every_check(capsys, tmp_path):
 
 @pytest.mark.parametrize("old, new, step", [
     ('if "no_reset" in MUTANT:', "if True:", "S09-A"),
-    ('return out if "keep_draft" in MUTANT else {**out, "draft": None}', "return out", "S10"),
+    ('"source_history": s["sources"], "trace": ["close_turn:OK"]}', '"trace": ["close_turn:OK"]}', "S10"),
+    ('print(node + ": " + ",".join(sorted(update)))', 'print(node + ": " + str(update))', "S11"),
     ('if s["status"] == "ERROR" and "error_to_abstain" not in MUTANT:', "if False:", "S11"),
     ('known = thread in self.owners if "no_owner_check" in MUTANT else', "known = thread in self.owners if True else", "S07"),
     ('if "write_before_review" in MUTANT:', "if True:", "S13"),

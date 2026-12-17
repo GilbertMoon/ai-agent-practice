@@ -267,7 +267,7 @@ def chat_demo(questions, fault="none"):
     turns = [chat.ask("kim", "t-1", q, fault if i == 0 else "none") for i, q in enumerate(questions)]
     s = chat.state("kim", "t-1")
     return {"turns": turns, "turn_history": [t["question"] + " → " + t["status"] for t in s["turns"]],
-            "source_history": s["source_history"], "draft_in_state": s["draft"]}
+            "source_history": s["source_history"]}
 
 
 def thread_demo():

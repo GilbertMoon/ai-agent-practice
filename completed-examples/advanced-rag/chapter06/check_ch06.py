@@ -150,7 +150,7 @@ def s10(lab):
     out = ok_json(run(lab, "chat", "--question", OK_Q, "--question", "A동 사다리 점검 주기", "--fault", "retrieve"))
     first, second = out["turns"]
     need((first["status"], second["status"], second["answer"], second["code"]) == ("ERROR", "COMPLETED", "30일", None), f"{first['status']} {second}")
-    need((out["source_history"], len(out["turn_history"]), out["draft_in_state"]) == (["LADDER-01"], 2, None), f"{out['source_history']}")
+    need((out["source_history"], [t.split(" → ")[1] for t in out["turn_history"]]) == (["LADDER-01"], ["ERROR", "COMPLETED"]), f"{out['source_history']} {out['turn_history']}")
     return "오류 턴 다음 턴이 정상이고 이력에는 인용한 출처만 있다"
 
 
@@ -158,9 +158,10 @@ def s11(lab):
     lines = [json.loads(line) for line in exited(run(LEGACY, "stream")).stdout.splitlines()]
     need([r["node"] for r in lines] == ["route", "retrieve", "generate", "validate"], f"{lines}")
     need(all(set(r) <= {"node", "status", "error_code"} for r in lines), "이벤트에 다른 값이 들어 있다")
-    nodes = [line.split(":")[0] for line in exited(run(lab, "stream", "--fault", "retrieve")).stdout.splitlines()]
-    need(nodes == ["open_turn", "retrieve", "close_turn"], f"{nodes}")
-    return "이벤트에는 이름·상태·코드만 있다"
+    lines = [line.split(": ") for line in exited(run(lab, "stream", "--fault", "retrieve")).stdout.splitlines()]
+    need([x[0] for x in lines] == ["open_turn", "retrieve", "close_turn"], f"{lines}")
+    need(all(len(x) == 2 and re.fullmatch(r"[a-z_]+(,[a-z_]+)*", x[1]) for x in lines), "이벤트에 키 이름이 아닌 값이 들어 있다")
+    return "이벤트에는 이름·상태·코드·키 이름만 있다"
 
 
 def s13(lab):

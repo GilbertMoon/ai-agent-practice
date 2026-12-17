@@ -5,7 +5,7 @@
 | 파일 | 강의안 위치 | 내용 | 테스트 |
 |---|---|---|---|
 | `lesson21_lab.py` | STEP 02~05, 07~09, 11, 13, 15, 16 | Chapter 05 그래프에 조건 분기·Thread·승인을 붙인 기본 예제 | `test_lesson21_lab.py` 20개 |
-| `ch06_control_lab.py` | 부록 A, "-A·-B"가 붙은 STEP과 STEP 04, 06~08, 10~15 | 조건 분기, 여러 턴, 승인 대기 인덱싱, 실패 매트릭스, 변이 시험 | `test_ch06_control_lab.py` 24개 |
+| `ch06_control_lab.py` | 부록 A, "-A·-B"가 붙은 STEP과 STEP 04, 06~08, 10~15 | 조건 분기, 여러 턴, 승인 대기 인덱싱, 실패 매트릭스, 변이 시험 | `test_ch06_control_lab.py` 31개 |
 
 둘 다 실제 모델, Embedding, DB를 쓰지 않는다. 답변은 규칙 함수가 만들고 문서는 모두 합성 자료다. 명령을 실제로 실행하지 않았다면 PASS로 적지 않는다.
 
@@ -66,7 +66,7 @@ python -m unittest -v test_ch06_control_lab
 | `chat --no-reset` | 둘째 턴에 이전 턴의 `SUFFICIENT`와 모델 호출 1이 섞인다 |
 | `index --scenario file_changed` | `REJECTED`, `APPROVAL_STALE`, 저장 0회 |
 | `mutate` | 7/8 검출. 살아남은 `keep_draft`는 과제 4에서 조사한다 |
-| unittest | 24개 OK |
+| unittest | 31개 OK |
 
 ## 3. 한 번에 점검하기
 
