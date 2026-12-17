@@ -1,0 +1,510 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch05",
+ "release_id": "ch05-r1",
+ "svg_source": {
+  "path": "images/advanced-rag/chapter05/advanced_rag_ch05_00_progress.svg",
+  "sha256": "8c7feaed21334e1e7a0f3cc519c707ad25260952f84d87d73853d879ddc4cdf3"
+ },
+ "generated_svg": {
+  "path": "architecture/chapter05/figures/building_blocks.svg",
+  "sha256": "063267ae83fabf265ec0cf30c9c91836fb705e35aa7660289f96bb45e3a49e9b"
+ },
+ "blocks": [
+  {
+   "block_id": "bb.service.react-vercel",
+   "label": "React / Vercel",
+   "sublabel": "개인 UI",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "이전 Chapter 화면을 그대로 쓴다. 공개 실습은 화면 없이 터미널에서 실행한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.fastapi",
+   "label": "FastAPI",
+   "sublabel": "API 계약",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "API 계약은 이전 Chapter와 같다. 공개 실습은 API를 거치지 않고 그래프를 바로 실행한다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.llm-api",
+   "label": "LLM API",
+   "sublabel": "모델 호출",
+   "tier": "SERVICE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "공개 실습은 모델을 부르지 않는다. 규칙 함수가 답을 만들고 호출 횟수만 센다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.service.agentops",
+   "label": "AgentOps",
+   "sublabel": "통합 운영",
+   "tier": "SERVICE",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 131,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.langchain",
+   "label": "LangChain",
+   "sublabel": "Model · LCEL",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "교수자 Reference는 생성 Node 안에서 Chapter 02 LCEL 체인을 부른다. 공개 실습은 규칙 함수로 대신한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.retriever",
+   "label": "Retriever",
+   "sublabel": "문서 검색 체인",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 실습은 낱말 겹침으로 검색하는 작은 함수를 쓴다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.advanced-rag",
+   "label": "Advanced RAG",
+   "sublabel": "Hybrid · Rerank",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "활성 판 필터와 근거 충분성 확인을 줄여서 다시 쓴다. Hybrid·RRF·재정렬은 Chapter 04 실습에 있다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.engine.langgraph",
+   "label": "LangGraph",
+   "sublabel": "Node · Edge",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "오늘의 핵심: State, Reducer, Node, 고정 Edge, compile, invoke, stream으로 두 그래프를 만든다.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 247,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.checkpoint",
+   "label": "Checkpoint",
+   "sublabel": "State · HITL",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "Chapter 06 범위. 오늘의 State는 실행이 끝나면 사라진다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.agent",
+   "label": "Agent",
+   "sublabel": "Tool Calling",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위. Chapter 04의 Deep Agent와는 차이만 비교한다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.harness",
+   "label": "Harness",
+   "sublabel": "Retry · Gate",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위. 재시도 정책은 아직 없다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.control.multi-agent-mcp",
+   "label": "Multi-Agent / MCP",
+   "sublabel": "협업 · 외부 도구",
+   "tier": "CONTROL",
+   "learning_state": "FUTURE",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "후속 Chapter 범위.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 363,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.pdf-embedding",
+   "label": "PDF · Embedding",
+   "sublabel": "문서 적재",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "Indexing Graph의 순서를 합성 파일로 보여 준다. 실제 PDF와 Embedding은 쓰지 않는다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.supabase-pgvector",
+   "label": "Supabase · pgvector",
+   "sublabel": "저장 · 검색",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "공개 실습은 DB에 연결하지 않는다. 저장소는 메모리다.",
+   "svg_anchor": {
+    "x": 460,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.langsmith",
+   "label": "LangSmith",
+   "sublabel": "추적 · 평가",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "NOT_IMPLEMENTED",
+   "implementation_note": "공개 실습은 추적을 끄고 실행한다. Node별 기록은 State의 trace로 본다.",
+   "svg_anchor": {
+    "x": 720,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.data.github-ci",
+   "label": "GitHub · CI",
+   "sublabel": "개발 · 검증",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "실습 파일과 점검 실행기의 회귀 테스트가 있다. 실행 흐름 단계가 아니다.",
+   "svg_anchor": {
+    "x": 980,
+    "y": 479,
+    "width": 246,
+    "height": 92
+   }
+  },
+  {
+   "block_id": "bb.graph.state",
+   "label": "State",
+   "sublabel": "Node 사이에 전달",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "Node가 주고받는 값의 모음이다. 입력, 내부, 출력 필드를 구분한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.graph.reducer",
+   "label": "Reducer",
+   "sublabel": "덮어쓰기 · 이어 붙이기",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "기본은 덮어쓰기다. trace만 operator.add로 이어 붙인다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.graph.node",
+   "label": "Node",
+   "sublabel": "바꿀 키만 반환",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "State를 읽고 바꿀 키만 담은 dict를 돌려주는 함수다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.graph.edge",
+   "label": "Edge",
+   "sublabel": "고정된 다음 단계",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "add_edge로 순서를 고정한다. 조건부 Edge는 Chapter 06에서 다룬다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.graph.compile",
+   "label": "compile · invoke",
+   "sublabel": "만들기와 실행 분리",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "한 번 compile한 그래프를 요청마다 새 State로 실행한다.",
+   "svg_anchor": {
+    "x": 1048,
+    "y": 784,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.workflow.indexing",
+   "label": "Indexing Graph",
+   "sublabel": "Node 6개",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "파일 확인부터 저장 뒤 재계수까지 한 줄로 실행한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.workflow.query",
+   "label": "Query Graph",
+   "sublabel": "Node 3개",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "검색, 생성, 검증을 차례로 실행한다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.workflow.skipped",
+   "label": "실패 뒤 SKIPPED",
+   "sublabel": "ERROR를 상태로 기록",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "실패해도 다음 Node로 간다. 뒤 Node는 업무를 하지 않고 trace만 남긴다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.workflow.citation-guard",
+   "label": "Citation Guard",
+   "sublabel": "선택 근거 안의 인용만",
+   "tier": "ENGINE",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "인용과 값이 선택 근거와 맞지 않으면 답을 버리고 보류한다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 896,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.check.failure-matrix",
+   "label": "Failure Matrix",
+   "sublabel": "기대값 14행",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "질의 9행과 적재 5행의 기대값을 실행 결과와 비교한다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.check.equivalence",
+   "label": "동등성 비교",
+   "sublabel": "직접 실행과 18건",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "같은 질문을 그래프 없이 실행한 결과와 비교한다. 정확도 비교가 아니다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.check.mutation",
+   "label": "Mutation Testing",
+   "sublabel": "변이 7종",
+   "tier": "DATA_OPS",
+   "learning_state": "CURRENT",
+   "implementation_state": "IMPLEMENTED",
+   "implementation_note": "코드를 일부러 망가뜨려 매트릭스가 잡아내는지 확인한다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 1008,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.indexing",
+   "label": "문서 · 청크",
+   "sublabel": "Ch03 인덱싱",
+   "tier": "DATA_OPS",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 실습은 합성 문서 6건과 합성 파일 1개를 쓴다.",
+   "svg_anchor": {
+    "x": 200,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.retrieval",
+   "label": "검색 전 필터",
+   "sublabel": "Ch04 검색",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "활성 판만 검색하는 규칙을 줄여서 다시 쓴다.",
+   "svg_anchor": {
+    "x": 412,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.evidence",
+   "label": "근거 충분성",
+   "sublabel": "Ch04 검증",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 실습은 네 가지 상태로 줄여서 쓴다.",
+   "svg_anchor": {
+    "x": 624,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.lcel",
+   "label": "답변 생성",
+   "sublabel": "Ch02 LCEL 자리",
+   "tier": "ENGINE",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "공개 실습에서는 규칙 함수가 대신한다. 실제 LLM이 아니다.",
+   "svg_anchor": {
+    "x": 836,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  },
+  {
+   "block_id": "bb.previous.deep-agents",
+   "label": "Deep Agents",
+   "sublabel": "Ch04 확장 · 비교 대상",
+   "tier": "CONTROL",
+   "learning_state": "PREVIOUS",
+   "implementation_state": "PARTIAL",
+   "implementation_note": "다음 단계를 모델이 고르는 별도 경로다. 오늘의 그래프와 연결하지 않는다.",
+   "svg_anchor": {
+    "x": 1048,
+    "y": 1120,
+    "width": 200,
+    "height": 84
+   }
+  }
+ ]
+}
