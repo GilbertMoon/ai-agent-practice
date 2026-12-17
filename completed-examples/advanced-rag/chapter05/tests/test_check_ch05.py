@@ -32,6 +32,7 @@ def test_shared_copy_passes_every_check(capsys, tmp_path):
     ('direct = "exception " + type(exc).__name__', 'direct = "unknown " + type(exc).__name__', "S15-A"),
     ('    ("F3", "query", ("A동 안전대 보유 수량", 3, "citation"),', '    ("X3", "query", ("A동 안전대 보유 수량", 3, "citation"),', "S14-A"),
     ('if recount != s["stored"] and "index_no_verify" not in MUTANT:', 'if recount != s["stored"]:', "S15-B"),
+    ('"stored_rows": len(doc["rows"]) if doc else 0', '"stored_rows": 0', "S08-A"),
     ('raise ValueError("synthetic parser failure")', 'return {"pages": [], "trace": ["load:OK"]}', "S08-A"),
 ])
 def test_broken_lab_is_detected(tmp_path, old, new, step):

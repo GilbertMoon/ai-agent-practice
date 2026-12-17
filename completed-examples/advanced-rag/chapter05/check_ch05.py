@@ -99,7 +99,7 @@ def s06(lab):
         got = sorted(line for line in lines if "-->" in line or "-.->" in line or "-. " in line)
         want = sorted(f"{a} --> {b};" for a, b in zip(("__start__", *nodes), (*nodes, "__end__")))
         need(got == want, f"Edge가 다르다 {sorted(set(got) ^ set(want))}")
-    return "세 그래프의 Edge가 모두 고정 직선이고 남는 Edge가 없다"
+    return "세 그래프의 그림에 나온 Edge가 모두 고정 직선이다"
 
 
 def s08(lab):
@@ -117,7 +117,10 @@ def s08a(lab):
     outs = {fault: ok_json(run(lab, "index", "--fault", fault)) for fault in want}
     got = {fault: out["status"] for fault, out in outs.items()}
     need(got == want, f"{got}")
+    saved = {"none": (3, None), "duplicate": (3, "DUPLICATE"), "parse": (0, "ValueError"), "embed": (0, "TimeoutError"),
+             "verify": (3, "VERIFY_FAILED")}
     for fault, out in outs.items():
+        need((out["stored_rows"], out["code"]) == saved[fault], f"{fault}: stored={out['stored_rows']} code={out['code']}")
         need(" ".join(t.split(":")[1] for t in out["trace"]) == marks[fault], f"{fault}: {out['trace']}")
         need(out["active"] == (fault in ("none", "duplicate")), f"{fault}: active={out['active']}")
     return "적재 5경우: " + " / ".join(got.values())
@@ -126,6 +129,7 @@ def s08a(lab):
 def s09(lab):
     out = ok_json(run(LEGACY, "ask"))
     need(out["hits"] and len(out["sources"]) < len(out["hits"]), "후보와 인용이 구분되지 않는다")
+    need(out["hits"][0]["document_id"] == "FALL-01", f"1위 후보가 {out['hits'][0]['document_id']}")
     return f"후보 {len(out['hits'])}개, 인용 {len(out['sources'])}개"
 
 
@@ -166,9 +170,13 @@ def s13(lab):
 def s14(lab):
     want = {"retrieve": ["ERROR", "SKIPPED", "SKIPPED"], "generate": ["OK", "ERROR", "SKIPPED"],
             "citation": ["OK", "OK", "REJECTED"]}
-    got = {f: statuses(ok_json(run(LEGACY, "ask", "--fault", f))["trace"]) for f in want}
-    need(got == want, f"{got}")
-    return "실패 3종의 trace가 강의안과 같다"
+    final = {"retrieve": ("ERROR", "RETRIEVAL_FAILED", 0), "generate": ("ERROR", "GENERATION_FAILED", 0),
+             "citation": ("ABSTAINED", "EVIDENCE_MISMATCH", 0)}
+    for fault in want:
+        out = ok_json(run(LEGACY, "ask", "--fault", fault))
+        need(statuses(out["trace"]) == want[fault], f"{fault}: {out['trace']}")
+        need((out["status"], out["error_code"], len(out["sources"])) == final[fault], f"{fault}: {out['status']} {out['error_code']}")
+    return "실패 3종의 상태·사유·trace가 강의안과 같다"
 
 
 def s14a(lab):
