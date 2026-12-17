@@ -192,5 +192,5 @@ def test_stated_facts_only():
     for fact in ("합성", "FIXTURE", "deepagents 0.7.49", "모델 호출 0", "PUBLIC_VERIFIED", "T3", "D1"):
         assert fact in text, fact
     rel = load(CH / "public_release.json")
-    assert rel["public_source"]["base_path"] == "book/lessons/advanced-rag/chapter04" and rel["release_status"] == "DRAFT"
+    assert rel["public_source"]["base_path"] == "book/lessons/advanced-rag/chapter04" and rel["release_status"] == "APPROVED"
     assert {v["status"] for v in rel["verification"] if v["item"].startswith("LIVE")} == {"NOT_VERIFIED"}

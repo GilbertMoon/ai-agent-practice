@@ -86,7 +86,7 @@ def test_mutations_fail_integrity():
 
 def test_release_base_path_still_closed():
     rel = load(CH4 / "public_release.json")
-    assert rel["public_source"]["base_path"] == "book/lessons/advanced-rag/chapter04" and rel["release_status"] == "DRAFT"
+    assert rel["public_source"]["base_path"] == "book/lessons/advanced-rag/chapter04" and rel["release_status"] == "APPROVED"
     bad = copy.deepcopy(rel)
     bad["public_source"] = {"repo": "GilbertMoon/ai-agent-practice", "commit": "0" * 40,
                             "base_path": "practice/advanced-rag/chapter04", "approved": False}
