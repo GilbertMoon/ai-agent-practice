@@ -6,6 +6,8 @@ on:
       - 'book/lessons/advanced-rag/chapter03/**'
       - 'book/lessons/advanced-rag/chapter04/**'
       - 'book/lessons/advanced-rag/chapter05/**'
+      - 'book/lessons/advanced-rag/requirements-labs.txt'
+      - 'practice/advanced-rag/instructor-starter-kit/requirements*.txt'
       - 'completed-examples/advanced-rag/chapter05/**'
       - '.github/workflows/chapter05-regression.yml'
 permissions:

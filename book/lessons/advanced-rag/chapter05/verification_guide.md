@@ -4,16 +4,20 @@
 
 | 파일 | 강의안 위치 | 내용 | 테스트 |
 |---|---|---|---|
-| `lesson20_lab.py` | STEP 02, 05~15 | Chapter 04 실습을 그래프로 옮긴 기본 예제 | `test_lesson20_lab.py` 14개 |
-| `ch05_graph_lab.py` | 부록 A, STEP 01-A~15-B 중 "-A·-B" 단계와 STEP 03·04 | Query Graph·Indexing Graph·실패 매트릭스·변이 시험 | `test_ch05_graph_lab.py` 27개 |
+| `lesson20_lab.py` | STEP 02~15 ("-A·-B"가 없는 STEP) | Chapter 04 실습을 그래프로 옮긴 기본 예제 | `test_lesson20_lab.py` 14개 |
+| `ch05_graph_lab.py` | 부록 A, "-A·-B"가 붙은 STEP과 STEP 03·04·08 | Query Graph·Indexing Graph·실패 매트릭스·변이 시험 | `test_ch05_graph_lab.py` 33개 |
 
 둘 다 실제 모델, Embedding, DB를 쓰지 않는다. 답변은 규칙 함수가 만들고 문서는 모두 합성 자료다. 명령을 실제로 실행하지 않았다면 PASS로 적지 않는다.
 
 ## 1. lesson20_lab.py
 
-Starter Kit `.venv`를 활성화하고 저장소 루트에서 실행한다.
+Starter Kit `.venv`를 활성화하고 저장소 루트에서 실행한다. 처음 네 줄은 LangSmith 자동 추적을 끈다(강의안 STEP 01과 같다). 새 터미널을 열면 다시 실행한다.
 
 ```powershell
+$env:LANGSMITH_TRACING_V2 = 'false'
+$env:LANGCHAIN_TRACING_V2 = 'false'
+$env:LANGSMITH_TRACING = 'false'
+$env:LANGCHAIN_TRACING = 'false'
 python book/lessons/advanced-rag/chapter05/lesson20_lab.py state
 python book/lessons/advanced-rag/chapter05/lesson20_lab.py reducer
 python book/lessons/advanced-rag/chapter05/lesson20_lab.py diagram
@@ -55,7 +59,7 @@ python -m unittest -v test_ch05_graph_lab
 | `ask --fault citation` | `ABSTAINED`, `CITATION_NOT_ALLOWED`, 인용 없음 |
 | `compare` | `equal` 18, `total` 18 |
 | `mutate` | 7개 중 6개 검출. `tie_order`는 살아남는다(과제 4에서 다룬다) |
-| unittest | 27개 OK |
+| unittest | 33개 OK |
 
 여러 명령을 한 번에 점검하려면 [점검 실행기](../../../../completed-examples/advanced-rag/chapter05/README.md)를 쓴다.
 

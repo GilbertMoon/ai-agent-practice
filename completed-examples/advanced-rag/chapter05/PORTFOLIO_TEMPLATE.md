@@ -3,7 +3,7 @@
 Starter Kit의 개인 `PORTFOLIO.md` 끝에 아래 절을 덧붙인다. Chapter 01~04에서 쓴 내용은 지우지 않는다.
 
 - 실제로 잰 값과 예시값을 구분한다. 예시값에는 "예시"라고 적는다.
-- 하지 않은 일은 `NOT_RUN`, 재지 않은 값은 `NOT_MEASURED`로 적는다.
+- 판정은 `PASS`, `FAIL`, `HOLD`, `NOT_RUN`, `NOT_MEASURED`, `N/A` 중 하나로 적는다. 하지 않은 일은 `NOT_RUN`, 재지 않은 값은 `NOT_MEASURED`, 승인을 기다리는 일은 `HOLD`다.
 - 비밀값, 원본 PDF, 실제 평가 질문, 토큰, 보호된 URL은 적지 않는다.
 
 ## Chapter 05 — LangGraph 기초: State · Node · Edge로 만드는 고정 Workflow

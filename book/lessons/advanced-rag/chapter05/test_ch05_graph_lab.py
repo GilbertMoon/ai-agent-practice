@@ -1,8 +1,7 @@
 """ch05_graph_lab.py 회귀 테스트 (unittest, 외부 호출 0).
 
 실행(이 폴더에서): python -m unittest -v test_ch05_graph_lab
-기대값은 Chapter 05 강의안(v0.7) 부록 A 코드의 실제 출력이다. 강의안 부록 A와 이 파일의 코드는
-비공개 저장소 scripts/check_advanced_rag_ch05_lab_sync.py가 바이트 단위로 대조한다.
+기대값은 Chapter 05 강의안(v0.7) 부록 A 코드의 실제 출력이다. ch05_graph_lab.py는 강의안 부록 A와 같은 코드다.
 """
 import ast
 import contextlib
@@ -104,6 +103,15 @@ class GraphShapeTests(NoNetworkCase):
         names = ["__start__", "check_file", "load", "split", "embed", "store", "verify", "__end__"]
         self.assertEqual(sorted(self.edges(L.make_index_graph({}))), sorted(zip(names, names[1:])))
 
+    def test_no_conditional_edges_are_registered(self):
+        for graph in (L.QUERY_GRAPH, L.make_index_graph({})):
+            self.assertEqual({k: v for k, v in graph.builder.branches.items() if v}, {})
+
+    def test_registered_edges_are_exact(self):
+        """그림은 END로 가는 군더더기 Edge를 생략하므로 등록된 Edge도 직접 확인한다."""
+        names = ["__start__", "retrieve", "generate", "validate", "__end__"]
+        self.assertEqual(L.QUERY_GRAPH.builder.edges, set(zip(names, names[1:])))
+
     def test_no_checkpointer(self):
         self.assertIsNone(L.QUERY_GRAPH.checkpointer)
 
@@ -131,6 +139,16 @@ class QueryTests(NoNetworkCase):
     def test_direct_and_graph_are_equal(self):
         rows = L.compare_rows()
         self.assertEqual((len(rows), [r for r in rows if not r["equal"]]), (18, []))
+        for _, question, *_ in L.QUESTIONS:               # compare_rows()의 판정을 믿지 않고 직접 비교한다
+            for k in (1, 2, 3):
+                direct, graph = L.run_direct(question, k), L.run_graph(question, k)
+                self.assertEqual({key: direct[key] for key in L.OUTPUT_KEYS}, {key: graph[key] for key in L.OUTPUT_KEYS})
+
+    def test_compare_reports_a_difference(self):
+        real = L.run_direct
+        with mock.patch.object(L, "run_direct", lambda q, k=3, fault="none": {**real(q, k, fault), "answer": "다른 답"}):
+            rows = L.compare_rows()
+        self.assertEqual({(r["equal"], tuple(r["diff"])) for r in rows}, {(False, ("answer",))})
 
     def test_stream_order(self):
         chunks = L.QUERY_GRAPH.stream(L.initial(HARNESS), stream_mode="updates")
@@ -217,6 +235,12 @@ class MatrixAndMutationTests(NoNetworkCase):
         self.assertEqual(len(rows), 7)
         self.assertEqual(L.MUTANT, set())
 
+    def test_crash_counts_as_killed(self):
+        with mock.patch.object(L, "matrix_rows", side_effect=KeyError("boom")):
+            rows = L.mutate()
+        self.assertEqual({(r["result"], *r["failed_rows"]) for r in rows}, {("KILLED", "crash:KeyError")})
+        self.assertEqual(L.MUTANT, set())
+
 
 class CliTests(NoNetworkCase):
     def test_every_command_exits_zero(self):
@@ -227,6 +251,20 @@ class CliTests(NoNetworkCase):
                 code, out, _ = cli(*args)
                 self.assertEqual(code, 0)
                 self.assertTrue(out.strip())
+
+    def test_stream_shows_key_names_only(self):
+        self.assertEqual(json.loads(cli("stream", "--fault", "retrieve")[1]),
+                         [{"retrieve": ["abstained", "answer", "code", "sources", "status", "trace"]},
+                          {"generate": ["trace"]}, {"validate": ["trace"]}])
+
+    def test_compare_fault_matches_lecture(self):
+        cases = {"retrieve": ("exception InjectedFault: RETRIEVE_FAILED", "ERROR", "RETRIEVE_FAILED"),
+                 "generate": ("exception InjectedFault: GENERATE_FAILED", "ERROR", "GENERATE_FAILED"),
+                 "citation": ("returned ABSTAINED code=CITATION_NOT_ALLOWED", "ABSTAINED", "CITATION_NOT_ALLOWED")}
+        for fault, expected in cases.items():
+            with self.subTest(fault):
+                r = json.loads(cli("compare", "--fault", fault)[1])
+                self.assertEqual((r["direct"], r["graph_status"], r["graph_code"]), expected)
 
     def test_invalid_input_exits_two(self):
         for args in (["ask", "--question", " "], ["ask", "--question", "가" * 201], ["ask", "--k", "9"],
