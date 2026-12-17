@@ -1,0 +1,59 @@
+{
+ "schema_version": "1.0.0",
+ "chapter_id": "ch05",
+ "release_id": "ch05-r1",
+ "title": "Chapter 05 — LangGraph 기초: State · Node · Edge로 만드는 고정 Workflow",
+ "release_status": "APPROVED",
+ "public_source": {
+  "repo": "GilbertMoon/ai-agent-practice",
+  "commit": "4b7d8285675e3307c685b36e6c2d318b2d807e3d",
+  "base_path": "book/lessons/advanced-rag/chapter05",
+  "approved": true
+ },
+ "public_lecture_ref": "Chapter 05 강의안 — Query Graph · Indexing Graph · 비교와 검증",
+ "verification": [
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "공개 실습 파일 실행",
+   "status": "PASS",
+   "note": "ch05_graph_lab.py를 실제로 실행해 모든 실행 시나리오의 단계 값을 만들었다. 같은 생성기를 다시 실행해 값이 같은지 시험한다."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "소스 위치 고정",
+   "status": "PASS",
+   "note": "함수 위치는 공개 저장소의 Commit 하나에 고정한 GitHub 링크로 연결한다."
+  },
+  {
+   "axis": "EXPLORER_BASELINE",
+   "item": "교수자 공개 지시",
+   "status": "PASS",
+   "note": "교수자가 Chapter 05 작업을 마치면 병합까지 진행하도록 지시했다(2026-12-17). 이 지시는 NOT_VERIFIED 항목을 검증 완료로 바꾸지 않는다."
+  },
+  {
+   "axis": "RAG_OPERATION",
+   "item": "실제 모델 · Embedding · DB 실행",
+   "status": "NOT_VERIFIED",
+   "note": "실행하지 않았다. 답변은 규칙 함수가 만들고 저장소는 메모리다."
+  },
+  {
+   "axis": "SEMANTIC",
+   "item": "답변 품질",
+   "status": "NOT_VERIFIED",
+   "note": "합성 문서 6건과 질문 6개의 결과를 실제 성능으로 해석하지 않는다."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "공개 범위 · 비밀정보 검사",
+   "status": "PASS",
+   "note": "비밀값, 내부 경로, 비공개 자료 패턴 0건(check_public_scope.py, 로컬 실행)."
+  },
+  {
+   "axis": "PUBLICATION",
+   "item": "Explorer 브라우저 E2E",
+   "status": "PASS",
+   "note": "Chrome과 Edge에서 모든 시나리오와 Level 1·2·3, 좁은 화면, 독립 HTML을 확인했다. 콘솔 오류 0, 외부 요청 0(로컬 실행)."
+  }
+ ],
+ "notes": "이 Explorer는 코드를 실행하지 않는 정적 시각화다. 단계 값은 공개 실습 파일을 미리 실행해 기록한 것이며, 사이트는 모델·Embedding·DB·LangSmith에 어떤 요청도 보내지 않는다."
+}

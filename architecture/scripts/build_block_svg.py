@@ -8,10 +8,10 @@ fails validation until this script is re-run.
 Chapter 02 wraps the 16 progress-map blocks; Chapter 03 wraps the 18 blocks of the Indexing/Query
 architecture figure (block rect + its texts + its "Ch02 유지"/"Ch03 신규" badge, if any).
 
-Chapter 04 wraps the 16 blocks of the Chapter 04 progress map and appends an Explorer supplement band
+Chapter 04 and 05 wrap the 16 blocks of their progress map and append an Explorer supplement band
 (drawn from the lecture's PART 00 building-block table) below the unchanged original drawing.
 
-usage: python architecture/scripts/build_block_svg.py [--check] [--chapter chapter02|chapter03|chapter04]
+usage: python architecture/scripts/build_block_svg.py [--check] [--chapter chapter02|chapter03|chapter04|chapter05]
 """
 import hashlib
 import json
@@ -283,15 +283,15 @@ def _esc(t):
     return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
-def ch04_band():
+def supplement_band(number, rows, foot, basis="강의안 PART 00 표"):
     """The supplement band (y >= 720) and its block records. Plain SVG primitives only, no ids, no scripts."""
     parts = [f'<g class="ax-supplement" {FONT} data-supplement="lecture PART 00 table">',
              f'<rect x="0" y="{CH4_BAND_Y}" width="1280" height="{CH4_HEIGHT - CH4_BAND_Y}" fill="#f7f9fc"/>',
              f'<rect x="24" y="{CH4_BAND_Y + 6}" width="1232" height="40" rx="10" fill="#e8eef5"/>',
              f'<text x="40" y="{CH4_BAND_Y + 33}" font-size="19" font-weight="700" fill="#142b43">'
-             'Explorer 보조 띠 — Chapter 04 세부 빌딩블록 (강의안 PART 00 표 기준)</text>']
+             f'Explorer 보조 띠 — Chapter {number} 세부 빌딩블록 ({basis} 기준)</text>']
     blocks, y = [], CH4_BAND_Y + 54
-    for label, sub, dashed, items in CH4_ROWS:
+    for label, sub, dashed, items in rows:
         parts.append(f'<rect x="24" y="{y}" width="1232" height="{CH4_ROW_H}" rx="12" fill="#ffffff" stroke="#e1e7ef"/>')
         parts.append(f'<text x="40" y="{y + 46}" font-size="18" font-weight="700" fill="#142b43">{_esc(label)}</text>')
         parts.append(f'<text x="40" y="{y + 70}" font-size="14" fill="#586575">{_esc(sub)}</text>')
@@ -299,7 +299,7 @@ def ch04_band():
             x, by, w, h = 200 + i * 212, y + 10, 200, 84
             fill, stroke, sw, ink = STYLE[learning]
             dash = ' stroke-dasharray="7 4"' if dashed else ""
-            aria = f"{title} — {bsub}" + (" (Chapter 04 확장)" if dashed else "")
+            aria = f"{title} — {bsub}" + (f" (Chapter {number} 확장)" if dashed else "")
             parts.append(f'<g class="ax-block" data-block-id="{bid}" data-learning="{learning}" tabindex="0" role="button" '
                          f'aria-label="{_esc(aria)}"><rect x="{x}" y="{by}" width="{w}" height="{h}" rx="10" fill="{fill}" '
                          f'stroke="{stroke}" stroke-width="{sw}"{dash}/>'
@@ -310,21 +310,21 @@ def ch04_band():
                            "implementation_state": impl, "implementation_note": note,
                            "svg_anchor": {"x": x, "y": by, "width": w, "height": h}})
         y += CH4_ROW_H + CH4_ROW_GAP
-    parts.append(f'<text x="40" y="{y + 18}" font-size="14" fill="#586575">보조 띠는 Explorer가 강의안 표로 그린 것이며 강의 그림 원본이 아니다. '
-                 '주황 = Chapter 04 학습 · 주황 점선 = Chapter 04 확장(Deep Agents) · 파랑 = 이전 Chapter 재사용.</text>')
+    parts.append(f'<text x="40" y="{y + 18}" font-size="14" fill="#586575">{foot}</text>')
     parts.append("</g>")
     return "".join(parts), blocks
 
 
-def build_ch04():
-    raw = (ROOT / CH4_SOURCE).read_bytes()
+def build_progress_chapter(number, source, progress, rows, foot, basis="강의안 PART 00 표"):
+    """Progress map (unchanged) + supplement band, for the chapters that share that layout."""
+    raw = (ROOT / source).read_bytes()
     src = raw.decode("utf-8")
     sha = hashlib.sha256(raw).hexdigest()
     blocks, seen = [], set()
 
     def wrap(m):
         title, rect, x, y, w, h, stroke, t1, sub = m.groups()
-        block_id, tier, impl, note = CH4_PROGRESS[title]
+        block_id, tier, impl, note = progress[title]
         seen.add(title)
         learning = LEARNING_BY_STROKE[stroke]
         blocks.append({"block_id": block_id, "label": t1, "sublabel": sub, "tier": tier, "learning_state": learning,
@@ -335,26 +335,90 @@ def build_ch04():
                 f'<rect class="ax-hl" x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="none" stroke="none"/></g>')
 
     out, n = CH4_PROGRESS_RE.subn(wrap, src)
-    if n != len(CH4_PROGRESS) or seen != set(CH4_PROGRESS):
-        raise SystemExit(f"expected {len(CH4_PROGRESS)} blocks, matched {n}: missing {set(CH4_PROGRESS) - seen}")
+    if n != len(progress) or seen != set(progress):
+        raise SystemExit(f"expected {len(progress)} blocks, matched {n}: missing {set(progress) - seen}")
     head = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" '
     if not out.startswith(head) or not out.endswith("</svg>"):
-        raise SystemExit("unexpected Chapter 04 SVG header or footer")
-    band, extra = ch04_band()
-    out = ('<svg class="ax-blocks-svg" data-generated-from="' + CH4_SOURCE + '" data-supplement-from="' + str(CH4_BAND_Y)
+        raise SystemExit("unexpected progress map SVG header or footer")
+    band, extra = supplement_band(number, rows, foot, basis)
+    out = ('<svg class="ax-blocks-svg" data-generated-from="' + source + '" data-supplement-from="' + str(CH4_BAND_Y)
            + '" xmlns="http://www.w3.org/2000/svg" width="1280" height="' + str(CH4_HEIGHT) + '" viewBox="0 0 1280 '
            + str(CH4_HEIGHT) + '" ' + out[len(head):-len("</svg>")] + band + "</svg>")
-    meta = {"schema_version": "1.0.0", "chapter_id": "ch04", "release_id": "ch04-r1",
-            "svg_source": {"path": CH4_SOURCE, "sha256": sha},
-            "generated_svg": {"path": "architecture/chapter04/figures/building_blocks.svg",
+    meta = {"schema_version": "1.0.0", "chapter_id": "ch" + number, "release_id": f"ch{number}-r1",
+            "svg_source": {"path": source, "sha256": sha},
+            "generated_svg": {"path": f"architecture/chapter{number}/figures/building_blocks.svg",
                               "sha256": hashlib.sha256(out.encode("utf-8")).hexdigest()},
             "blocks": blocks + extra}
     return out, meta
 
 
+CH4_FOOT = ("보조 띠는 Explorer가 강의안 표로 그린 것이며 강의 그림 원본이 아니다. "
+            "주황 = Chapter 04 학습 · 주황 점선 = Chapter 04 확장(Deep Agents) · 파랑 = 이전 Chapter 재사용.")
+
+
+def build_ch04():
+    return build_progress_chapter("04", CH4_SOURCE, CH4_PROGRESS, CH4_ROWS, CH4_FOOT)
+
+
+# ---------------------------------------------------------------- Chapter 05 (progress map + supplement band)
+CH5_SOURCE = "images/advanced-rag/chapter05/advanced_rag_ch05_00_progress.svg"
+CH5_PROGRESS = {
+    "React / Vercel": ("bb.service.react-vercel", "SERVICE", "PARTIAL", "이전 Chapter 화면을 그대로 쓴다. 공개 실습은 화면 없이 터미널에서 실행한다."),
+    "FastAPI": ("bb.service.fastapi", "SERVICE", "PARTIAL", "API 계약은 이전 Chapter와 같다. 공개 실습은 API를 거치지 않고 그래프를 바로 실행한다."),
+    "LLM API": ("bb.service.llm-api", "SERVICE", "NOT_IMPLEMENTED", "공개 실습은 모델을 부르지 않는다. 규칙 함수가 답을 만들고 호출 횟수만 센다."),
+    "AgentOps": ("bb.service.agentops", "SERVICE", "NOT_IMPLEMENTED", "후속 Chapter 범위."),
+    "LangChain": ("bb.engine.langchain", "ENGINE", "PARTIAL", "교수자 Reference는 생성 Node 안에서 Chapter 02 LCEL 체인을 부른다. 공개 실습은 규칙 함수로 대신한다."),
+    "Retriever": ("bb.engine.retriever", "ENGINE", "PARTIAL", "공개 실습은 낱말 겹침으로 검색하는 작은 함수를 쓴다."),
+    "Advanced RAG": ("bb.engine.advanced-rag", "ENGINE", "PARTIAL", "활성 판 필터와 근거 충분성 확인을 줄여서 다시 쓴다. Hybrid·RRF·재정렬은 Chapter 04 실습에 있다."),
+    "LangGraph": ("bb.engine.langgraph", "ENGINE", "IMPLEMENTED", "오늘의 핵심: State, Reducer, Node, 고정 Edge, compile, invoke, stream으로 두 그래프를 만든다."),
+    "Checkpoint": ("bb.control.checkpoint", "CONTROL", "NOT_IMPLEMENTED", "Chapter 06 범위. 오늘의 State는 실행이 끝나면 사라진다."),
+    "Agent": ("bb.control.agent", "CONTROL", "NOT_IMPLEMENTED", "후속 Chapter 범위. Chapter 04의 Deep Agent와는 차이만 비교한다."),
+    "Harness": ("bb.control.harness", "CONTROL", "NOT_IMPLEMENTED", "후속 Chapter 범위. 재시도 정책은 아직 없다."),
+    "Multi-Agent / MCP": ("bb.control.multi-agent-mcp", "CONTROL", "NOT_IMPLEMENTED", "후속 Chapter 범위."),
+    "PDF · Embedding": ("bb.data.pdf-embedding", "DATA_OPS", "PARTIAL", "Indexing Graph의 순서를 합성 파일로 보여 준다. 실제 PDF와 Embedding은 쓰지 않는다."),
+    "Supabase · pgvector": ("bb.data.supabase-pgvector", "DATA_OPS", "NOT_IMPLEMENTED", "공개 실습은 DB에 연결하지 않는다. 저장소는 메모리다."),
+    "LangSmith": ("bb.data.langsmith", "DATA_OPS", "NOT_IMPLEMENTED", "강의 STEP 01에서 추적 환경변수를 false로 두고 실행한다. Node별 기록은 State의 trace로 본다."),
+    "GitHub · CI": ("bb.data.github-ci", "DATA_OPS", "PARTIAL", "실습 파일과 점검 실행기의 회귀 테스트가 있다. 실행 흐름 단계가 아니다."),
+}
+CH5_ROWS = [
+    ("그래프 구성", "Ch05 · PART 01·02", False, [
+        ("bb.graph.state", "ENGINE", "CURRENT", "State", "Node 사이에 전달", "IMPLEMENTED", "Node가 주고받는 값의 모음이다. 입력, 내부, 출력 필드를 구분한다."),
+        ("bb.graph.reducer", "ENGINE", "CURRENT", "Reducer", "덮어쓰기 · 이어 붙이기", "IMPLEMENTED", "기본은 덮어쓰기다. trace만 operator.add로 이어 붙인다."),
+        ("bb.graph.node", "ENGINE", "CURRENT", "Node", "바꿀 키만 반환", "IMPLEMENTED", "State를 읽고 바꿀 키만 담은 dict를 돌려주는 함수다."),
+        ("bb.graph.edge", "ENGINE", "CURRENT", "Edge", "고정된 다음 단계", "IMPLEMENTED", "add_edge로 순서를 고정한다. 조건부 Edge는 Chapter 06에서 다룬다."),
+        ("bb.graph.compile", "ENGINE", "CURRENT", "compile · invoke", "만들기와 실행 분리", "IMPLEMENTED", "한 번 compile한 그래프를 요청마다 새 State로 실행한다."),
+    ]),
+    ("두 Workflow", "Ch05 · PART 02~04", False, [
+        ("bb.workflow.indexing", "ENGINE", "CURRENT", "Indexing Graph", "Node 6개", "IMPLEMENTED", "파일 확인부터 저장 뒤 재계수까지 한 줄로 실행한다."),
+        ("bb.workflow.query", "ENGINE", "CURRENT", "Query Graph", "Node 3개", "IMPLEMENTED", "검색, 생성, 검증을 차례로 실행한다."),
+        ("bb.workflow.skipped", "ENGINE", "CURRENT", "실패 뒤 SKIPPED", "ERROR를 상태로 기록", "IMPLEMENTED", "실패해도 다음 Node로 간다. 뒤 Node는 업무를 하지 않고 trace만 남긴다."),
+        ("bb.workflow.citation-guard", "ENGINE", "CURRENT", "Citation Guard", "선택 근거 안의 인용만", "IMPLEMENTED", "인용과 값이 선택 근거와 맞지 않으면 답을 버리고 보류한다."),
+    ]),
+    ("비교와 검증", "Ch05 · PART 04·05", False, [
+        ("bb.check.failure-matrix", "DATA_OPS", "CURRENT", "Failure Matrix", "기대값 14행", "IMPLEMENTED", "질의 9행과 적재 5행의 기대값을 실행 결과와 비교한다."),
+        ("bb.check.equivalence", "DATA_OPS", "CURRENT", "동등성 비교", "직접 실행과 18건", "IMPLEMENTED", "같은 질문을 그래프 없이 실행한 결과와 비교한다. 정확도 비교가 아니다."),
+        ("bb.check.mutation", "DATA_OPS", "CURRENT", "Mutation Testing", "변이 7종", "IMPLEMENTED", "코드를 일부러 망가뜨려 매트릭스가 잡아내는지 확인한다."),
+    ]),
+    ("이전 Chapter", "Ch02~Ch04", False, [
+        ("bb.previous.indexing", "DATA_OPS", "PREVIOUS", "문서 · 청크", "Ch03 인덱싱", "PARTIAL", "공개 실습은 합성 문서 6건과 합성 파일 1개를 쓴다."),
+        ("bb.previous.retrieval", "ENGINE", "PREVIOUS", "검색 전 필터", "Ch04 검색", "PARTIAL", "활성 판만 검색하는 규칙을 줄여서 다시 쓴다."),
+        ("bb.previous.evidence", "ENGINE", "PREVIOUS", "근거 충분성", "Ch04 검증", "PARTIAL", "공개 실습은 네 가지 상태로 줄여서 쓴다."),
+        ("bb.previous.lcel", "ENGINE", "PREVIOUS", "답변 생성", "Ch02 LCEL 자리", "PARTIAL", "공개 실습에서는 규칙 함수가 대신한다. 실제 LLM이 아니다."),
+        ("bb.previous.deep-agents", "CONTROL", "PREVIOUS", "Deep Agents", "Ch04 확장 · 비교 대상", "PARTIAL", "다음 단계를 모델이 고르는 별도 경로다. 오늘의 그래프와 연결하지 않는다."),
+    ]),
+]
+CH5_FOOT = "보조 띠는 Explorer가 강의안 표로 그린 것이며 강의 그림 원본이 아니다. 주황 = Chapter 05 학습 · 파랑 = 이전 Chapter."
+
+
+def build_ch05():
+    return build_progress_chapter("05", CH5_SOURCE, CH5_PROGRESS, CH5_ROWS, CH5_FOOT, "강의안")
+
+
+CH5 = ROOT / "architecture" / "chapter05"
 CHAPTERS = {"chapter02": (build_ch02, OUT_SVG, OUT_JSON),
             "chapter03": (build_ch03, CH3 / "figures" / "building_blocks.svg", CH3 / "public_building_blocks.json"),
-            "chapter04": (build_ch04, CH4 / "figures" / "building_blocks.svg", CH4 / "public_building_blocks.json")}
+            "chapter04": (build_ch04, CH4 / "figures" / "building_blocks.svg", CH4 / "public_building_blocks.json"),
+            "chapter05": (build_ch05, CH5 / "figures" / "building_blocks.svg", CH5 / "public_building_blocks.json")}
 build = build_ch02  # backwards-compatible name
 
 
