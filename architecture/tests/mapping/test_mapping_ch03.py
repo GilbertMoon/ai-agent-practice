@@ -129,7 +129,7 @@ def test_stated_facts_only():
     for fact in ("17청크", "PDF 4개", "D01", "1000", "39/39", "120자", "임계값"):
         assert fact in text, fact
     rel = load(CH / "public_release.json")
-    assert rel["public_source"] is None and rel["release_status"] == "DRAFT"
+    assert rel["public_source"] is None and rel["release_status"] == "APPROVED"
     assert {v["status"] for v in rel["verification"] if v["item"].startswith("LIVE")} == {"NOT_VERIFIED"}
 
 

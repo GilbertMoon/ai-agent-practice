@@ -3,7 +3,7 @@
  "chapter_id": "ch03",
  "release_id": "ch03-r1",
  "title": "Chapter 03 — Document · Splitter · Retriever (Indexing · Query)",
- "release_status": "DRAFT",
+ "release_status": "APPROVED",
  "public_source": null,
  "public_lecture_ref": "Chapter 03 강의안 — 전체 아키텍처 (Indexing과 Query 두 파이프라인)",
  "verification": [
@@ -27,9 +27,9 @@
   },
   {
    "axis": "EXPLORER_BASELINE",
-   "item": "교수자 기준 코드 승인",
-   "status": "HOLD",
-   "note": "Chapter 03 Explorer 공개 범위는 교수자 검토 전이다."
+   "item": "교수자 공개 승인",
+   "status": "PASS",
+   "note": "교수자가 Chapter 03 Explorer의 제작과 공개를 승인했고(2026-12-11), 공개 뒤 작업 결과를 승인했다(2026-12-11). 이 승인은 Explorer 공개에 대한 것이며 NOT_RUN·NOT_VERIFIED 항목을 검증 완료로 바꾸지 않는다."
   },
   {
    "axis": "RAG_OPERATION",

@@ -10,7 +10,7 @@
 | `chapter02/standalone.html` | 단일 파일 버전 — 인터넷 없이 더블클릭(file://)으로 열림 |
 | `chapter02/public_*.json` | 공개 데이터 (스키마: `schemas/`) |
 | `chapter02/public_abstraction.json` | Level 1·2 그룹 정의 (원본 실행 흐름을 바꾸지 않는 파생 뷰) |
-| `chapter03/` | Chapter 03 Explorer (Release `ch03-r1`, 초안). 파일 구성은 chapter02와 같다 |
+| `chapter03/` | Chapter 03 Explorer (Release `ch03-r1`, 교수자 공개 승인 2026-12-11). 파일 구성은 chapter02와 같다 |
 | `chapter04/` | Chapter 04 Explorer (Release `ch04-r1`, 초안). 세 파이프라인 · 단계별 사전 계산 결과(`step_details`) |
 | `shared/abstraction.js` | 공용 추상화 엔진 — 원본 실행 흐름 → Level 1 / 2 / 3 표시 모델 |
 | `shared/explorer.js`, `shared/explorer.css` | 공용 화면 코드 (외부 라이브러리·CDN 없음) |

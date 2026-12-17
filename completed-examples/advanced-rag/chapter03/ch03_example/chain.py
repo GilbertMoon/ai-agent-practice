@@ -1,18 +1,18 @@
-"""LCEL 체인, 구조화 출력, 출처 검증, 답변 보류. 교수자 Reference 구현과 같은 규칙(모델만 합성).
+"""LCEL 체인, 구조화 출력, 출처 검증, 답변 보류. 비교 기준은 교수자 Reference와 같고 표기 검사는 더 단순하다(모델은 합성).
 
     RunnableLambda(build_prompt_input) | RAG_PROMPT | 모델 | PydanticOutputParser(RagAnswer)
 
 보류 사유(reason):
 - NO_EVIDENCE   : Context 근거가 0건 → 모델을 호출하지 않는다.
 - OUTPUT_INVALID: 모델 출력이 JSON/스키마를 통과하지 못했다(예: 출력 상한에서 잘림).
-- UNKNOWN_SOURCE: 모델이 후보에 없는 출처 ID를 인용했다.
+- UNKNOWN_SOURCE: 모델이 Context 근거에 없는 출처 ID를 인용했다(검색 후보였어도 Context에서 빠졌으면 해당).
 - CITATION_CONTRACT: 본문 인용 표기와 sources 목록이 맞지 않는다.
 - (reason 없음) 모델이 스스로 보류했다.
 validation.semantic_grounding은 항상 NOT_VERIFIED다. 이 코드는 답의 '뜻'이 근거와 맞는지 검사하지 않는다.
 
 모델 4종은 모두 외부 호출이 없는 합성 모델이다(교육용).
 - fixture        : 질문과 단어가 가장 많이 겹치는 근거의 첫 문장을 인용한다. 겹침이 없으면 보류한다.
-- unknown-source : 후보에 없는 ID(FAKE-777)를 인용한다 → UNKNOWN_SOURCE.
+- unknown-source : Context 근거에 없는 ID(FAKE-777)를 인용한다 → UNKNOWN_SOURCE.
 - truncated      : 출력 JSON이 중간에 끊긴다(출력 토큰 상한 초과 재현) → OUTPUT_INVALID.
 - abstain        : 항상 스스로 보류한다.
 """
