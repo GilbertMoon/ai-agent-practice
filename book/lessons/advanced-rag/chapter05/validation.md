@@ -1,16 +1,38 @@
-# Lesson 20 검증 기록 — 학생용 v0.6
-정적 검토: 기존 Chapter 05는 이미지 계획뿐이었다. 강사용 PoC는 이미 StateGraph를 사용하지만 조건부 분기 이후 동일 specialist 함수를 호출하며 영속 체크포인트와 독립 인용 검증은 없다. 이번 모듈은 별도 교육용 그래프이며 운영 API 변경 없음.
-| 검증 | 증거 | 상태 |
-|---|---|---|
-| 환경 | Python·langgraph·잠금 패키지·Chapter 01/03/04 SHA | NOT_RUN |
-| 16 STEP | 기대/실제·실패/복구·시간 | NOT_RUN |
-| 자동 테스트 14개 | unittest 로그 | NOT_RUN |
-| 공통 평가 | Q01~05, 동일 k, direct/graph 동등성 | NOT_RUN |
-| 실패 주입 | 검색/생성/인용 오류·보류·trace | NOT_RUN |
-| 기존 API/UI | pytest/health/MOCK | NOT_RUN |
-| LIVE/Preview | 승인 및 실제 실행 | HOLD |
-| 이미지/4시간 리허설 | 등록·렌더링·실측 | NOT_RUN |
+# Chapter 05 실습 검증 기록 양식 (v0.7)
 
-기록: 코드 SHA, 평가셋 해시, 버전, 모드, K, 결과 및 오류 상태, 노드별 이벤트, 실제 경과시간, 호출 수. Graph의 동등성은 정확도 향상이나 실제 LLM 검증을 의미하지 않는다. 합성 원문 검증과 실제 전문가 검증을 구분한다. Trace는 요청별 메모리 상태이며 영속 저장 아님. 운영 코드 및 기존 챕터 수정 없음.
+개인 기록 파일(예: `$HOME\ch05-work\ch05_record.md`)에 복사해 쓴다. 강의안 20.8의 기록 표와 같은 양식이다. 판정은 PASS·FAIL·HOLD·NOT_RUN·NOT_MEASURED·N/A 중 하나다. 비밀키, 연결 문자열, 실제 문서 본문, Preview 주소는 적지 않는다.
 
-추가 기록: langgraph 1.2.25, 절대 경로/UTF-8, STEP 08 종료 코드 2→0, STEP 10 question/search_question, STEP 11 정상 보류 trace OK와 STEP 14 REJECTED, STEP 12 물음표 비지원 사례. 비밀정보 제출 금지.
+먼저 적을 것: Fork 커밋 SHA, Python 경로, langgraph 버전(1.2.25), 실행 일시.
+
+| ID | 작업 | 실제 결과 요약 | 예상과 일치 | 외부 호출 · DB 쓰기 | 판정 |
+|---|---|---|---|---|---|
+| S01 | 환경 | | | 0 · 0 | NOT_RUN |
+| S01-A | 그래프 실습 파일 만들기 | | | 0 · 0 | NOT_RUN |
+| S02 | 직접 실행과 Graph 비교 | | | 0 · 0 | NOT_RUN |
+| S03 | State 스키마 | | | 0 · 0 | NOT_RUN |
+| S04 | Reducer | | | 0 · 0 | NOT_RUN |
+| S05 | Node 구성 | | | 0 · 0 | NOT_RUN |
+| S06 | Edge | | | 0 · 0 | NOT_RUN |
+| S07 | compile·invoke | | | 0 · 0 | NOT_RUN |
+| S08 | 잘못된 입력 | | | 0 · 0 | NOT_RUN |
+| S08-A | Indexing Graph | | | 0 · 0 | NOT_RUN |
+| S09 | 검색 Node | | | 0 · 0 | NOT_RUN |
+| S10 | 생성 Node | | | 0 · 0 | NOT_RUN |
+| S11 | 검증·복합 질문 | | | 0 · 0 | NOT_RUN |
+| S12 | 비지원 표현 | | | 0 · 0 | NOT_RUN |
+| S12-A | 근거 상태·Citation Guard | | | 0 · 0 | NOT_RUN |
+| S13 | stream | | | 0 · 0 | NOT_RUN |
+| S14 | 실패 주입 | | | 0 · 0 | NOT_RUN |
+| S14-A | Failure Matrix | | | 0 · 0 | NOT_RUN |
+| S15 | 평가·자동 테스트 14개 | | | 0 · 0 | NOT_RUN |
+| S15-A | 동등성·실행 시간 | | | 0 · 0 | NOT_RUN |
+| S15-B | Mutation Testing | | | 0 · 0 | NOT_RUN |
+| D1 | 전략 선택 | | | 0 · 0 | NOT_RUN |
+| S16 | Starter Kit 회귀 | | | 0 · 0 | NOT_RUN |
+| B1 | LangSmith 합성 Trace | | | 승인 시 · 0 | HOLD |
+| B2 | Vercel Preview | | | 승인 시 · 0 | HOLD |
+| P1~P6 | 필수 과제 | | | 0 · 0 | NOT_RUN |
+| E1~E3 | 확장 과제 | | | 0 · 0 | NOT_RUN |
+| Q | 이해도 평가 1~12 | | | — | NOT_RUN |
+
+합성 결과를 실제 RAG 정확도로 해석하지 않는다.

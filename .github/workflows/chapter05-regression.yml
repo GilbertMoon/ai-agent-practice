@@ -1,0 +1,39 @@
+name: Chapter 05 offline regression
+on:
+  pull_request:
+    paths:
+      - 'book/lessons/advanced-rag/chapter01/**'
+      - 'book/lessons/advanced-rag/chapter03/**'
+      - 'book/lessons/advanced-rag/chapter04/**'
+      - 'book/lessons/advanced-rag/chapter05/**'
+      - 'book/lessons/advanced-rag/requirements-labs.txt'
+      - 'practice/advanced-rag/instructor-starter-kit/requirements*.txt'
+      - 'completed-examples/advanced-rag/chapter05/**'
+      - '.github/workflows/chapter05-regression.yml'
+permissions:
+  contents: read
+jobs:
+  labs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LANGSMITH_TRACING_V2: 'false'
+      LANGCHAIN_TRACING_V2: 'false'
+      LANGSMITH_TRACING: 'false'
+      LANGCHAIN_TRACING: 'false'
+      PYTHONIOENCODING: 'utf-8'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r book/lessons/advanced-rag/requirements-labs.txt
+      - run: python -m pip check
+      - name: lesson20 and graph lab tests
+        working-directory: book/lessons/advanced-rag/chapter05
+        run: python -m unittest -v test_lesson20_lab test_ch05_graph_lab
+      - name: practice checker
+        working-directory: completed-examples/advanced-rag/chapter05
+        run: |
+          python check_ch05.py
+          python -m pytest -v
