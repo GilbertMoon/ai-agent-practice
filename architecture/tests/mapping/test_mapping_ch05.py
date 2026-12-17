@@ -1,5 +1,6 @@
 """Chapter 05 mapping: every step value comes from really running the public lab, the figure keeps the original
 progress SVG, and the recorded source ranges are current."""
+import ast
 import hashlib
 import json
 import re
@@ -110,7 +111,7 @@ def test_lecture_expectations_hold():
         s = sc("query", key)
         assert "q-model" not in s["occurrence_ids"] and evidence in s["outcome"]["result"]
     assert "RETRIEVE_FAILED" in sc("query", "retrieve-error")["outcome"]["result"]
-    assert "모델 호출 1" in sc("query", "generate-error")["outcome"]["result"]
+    assert "(model_calls) 1" in sc("query", "generate-error")["outcome"]["result"]
     assert "CITATION_NOT_ALLOWED" in sc("query", "fake-citation")["outcome"]["result"]
     assert "q-retrieve" not in sc("query", "invalid-input")["occurrence_ids"]
     results = {k: sc("indexing", k)["outcome"]["result"] for k in ("normal", "duplicate", "parse-error", "embed-error", "verify-mismatch")}
@@ -134,3 +135,89 @@ def test_assignment_answer_is_not_explained():
     t = table(step(sc("checks", "mutation"), "c-mutate"), "변이별 결과")
     assert [r[0] for r in t["rows"] if r[2] == "SURVIVED"] == ["tie_order"]
     assert "과제 4" in sc("checks", "mutation")["description"]
+
+
+def before(s, *edges):
+    pos = [s["edge_ids"].index(e) for e in edges]
+    return pos == sorted(pos)
+
+
+def test_replay_follows_the_real_execution_order():
+    """화면의 번호와 재생은 edge_ids 순서다. 실패를 State에 먼저 쓰고, 그 뒤 Node가 SKIPPED를 남긴다."""
+    s = sc("query", "retrieve-error")
+    assert before(s, "qe-wrap", "qe-run", "qe-input", "qe-invoke", "qe-search", "qe-fail-r", "qe-state-f", "qe-r-g", "qe-state-sg",
+                  "qe-g-v", "qe-state-sv", "qe-end", "qe-print")
+    s = sc("query", "generate-error")
+    assert before(s, "qe-state-r", "qe-r-g", "qe-evidence", "qe-draft", "qe-model", "qe-fail-g", "qe-state-f", "qe-g-v", "qe-state-sv", "qe-end")
+    s = sc("query", "normal")
+    assert before(s, "qe-search", "qe-docs", "qe-state-r", "qe-r-g", "qe-evidence", "qe-draft", "qe-model", "qe-state-g", "qe-g-v",
+                  "qe-citation", "qe-state-v", "qe-end", "qe-output", "qe-print")
+    for s in (x for x in FLOW["scenarios"] if x["pipeline_id"] == "indexing"):
+        order = [e for n in range(1, 7) for e in (f"ie-state-{n}", f"ie-edge-{n}")][:-1]
+        assert before(s, "ie-invoke", "ie-file", *order, "ie-end", "ie-print"), s["scenario_id"]
+        if "ie-pages" in s["edge_ids"]:
+            assert before(s, "ie-edge-1", "ie-pages", "ie-state-2")
+    assert before(sc("checks", "mutation"), "ce-mutate", "ce-mutate-matrix", "ce-expected", "ce-mutate-out")
+    edges = {e["edge_id"]: e for e in FLOW["edges"]}
+    for s in FLOW["scenarios"]:
+        assert edges[s["edge_ids"][-1]]["to"].endswith("-print"), s["scenario_id"]
+
+
+def test_next_step_is_the_next_executed_step():
+    def nexts(key, *occ):
+        return [step(sc("query", key), o)["next"] for o in occ]
+    label = {o: v["label"] for o, v in OCC.items()}
+    assert nexts("retrieve-error", "q-search", "q-failed", "q-generate", "q-validate") == [
+        label["q-failed"], label["q-generate"], label["q-validate"], label["q-output"]]
+    assert nexts("generate-error", "q-model", "q-failed", "q-validate") == [label["q-failed"], label["q-validate"], label["q-output"]]
+    for s in FLOW["scenarios"]:
+        last = s["step_details"][-1]
+        assert [d["occurrence_id"] for d in s["step_details"] if d["next"] is None] == [last["occurrence_id"]], s["scenario_id"]
+
+
+def test_verdict_matches_the_trace():
+    want, seen = {"OK": "PASS", "REJECTED": "HOLD", "ERROR": "HOLD", "SKIPPED": "SKIP"}, set()
+    for s in FLOW["scenarios"]:
+        for d in s["step_details"]:
+            if any(t["title"] == "State 변경: 실행 전 → 후" for t in d.get("tables", [])):
+                mark = d["output"].split(" · ")[0].split(":")[1]
+                assert d["verdict"] == want[mark], (s["scenario_id"], d["occurrence_id"])
+                seen.add(mark)
+    assert seen == set(want)
+
+
+def test_tables_match_the_public_sources():
+    lab = ast.parse((ROOT / "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py").read_text(encoding="utf-8"))
+    docs = next(ast.literal_eval(n.value) for n in lab.body if isinstance(n, ast.Assign) and n.targets[0].id == "DOCS")
+    shown = table(step(sc("query", "old-version"), "q-docs"), "합성 문서")["rows"]
+    assert shown == [[d["id"], str(d["version"]), "예" if d["active"] else "아니요", d["text"]] for d in docs]
+    assert ["LADDER-00", "아니요"] in [[r[0], r[2]] for r in shown]
+    limits = (ROOT / "completed-examples/advanced-rag/chapter04/ch04_deep_agents/limits.py").read_text(encoding="utf-8")
+    value = {k: int(float(v)) for k, v in re.findall(r"(max_\w+): \w+ = ([\d.]+)", limits)}
+    rows = {r[0]: r[2] for r in table(step(sc("checks", "deep-agent-boundary"), "c-agent"), "누가 다음 단계를 정하나")["rows"]}
+    assert rows["질문당 모델 호출"] == f"Agent 최대 {value['max_model_calls']}회 + 답변 0~1회"
+    assert rows["실행 한도"] == (f"모델 {value['max_model_calls']} · Tool {value['max_tool_calls']} · 검색 {value['max_search_calls']} · "
+                             f"{value['max_wall_seconds']}초 등")
+    edges = table(step(sc("query", "normal"), "q-build"), "고정 Edge")["rows"]
+    assert edges == [["START", "retrieve"], ["retrieve", "generate"], ["generate", "validate"], ["validate", "END"]]
+
+
+def test_key_sentences_are_fixed():
+    """학생이 오해하기 쉬운 문장은 문구를 고정한다."""
+    assert step(sc("query", "normal"), "q-model")["reason"] == "규칙 함수가 값을 꺼냈다. 실제 LLM이 아니다."
+    assert "정확도가 올랐다는 뜻이 아니다" in sc("checks", "compare")["description"]
+    reasons = {"value-missing": "관련 문서는 있지만 값이 적혀 있지 않다.", "no-evidence": "질문 낱말을 모두 덮는 후보가 없다.",
+               "ambiguous": "서로 다른 값이 있어 하나로 정할 수 없다.", "normal": "질문 낱말을 모두 덮고 값이 하나인 근거가 있다."}
+    for key, reason in reasons.items():
+        assert step(sc("query", key), "q-evidence")["reason"] == reason
+    s = sc("checks", "mutation")                      # 과제 4의 답을 짐작하게 하는 문장이 늘지 않게 한다
+    assert s["description"] == ("코드를 한 곳씩 일부러 망가뜨려 매트릭스가 잡아내는지 본다. 살아남은 변이는 시험이 빠졌거나 "
+                                "동작이 정말 같은 경우다. 어느 쪽인지는 과제 4에서 조사한다.")
+    assert step(s, "c-mutate")["reason"] == "1종은 살아남았다."
+
+
+def test_published_chapters_are_deployed():
+    flow = (ROOT / ".github/workflows/architecture-pages.yml").read_text(encoding="utf-8")
+    listed = re.search(r"for ch in ([\w ]+); do", flow).group(1).split()
+    text = json.dumps(load(ARCH / "chapters.json"))
+    assert listed == sorted(p.name for p in ARCH.glob("chapter*") if p.is_dir() and p.name + "/" in text)

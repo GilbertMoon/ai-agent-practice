@@ -258,7 +258,7 @@
    "description": "근거가 충분한지 확인하고, 충분할 때만 답변 함수를 부른다.",
    "input": "State",
    "output": "evidence_status, selected, draft, model_calls, trace",
-   "condition": "retrieve가 성공했을 때",
+   "condition": "항상 지나간다. 앞에서 ERROR가 났으면 업무 없이 SKIPPED",
    "modes": "FIXTURE",
    "block_ids": [
     "bb.graph.node",
@@ -380,7 +380,7 @@
    "description": "초안의 인용을 검사해 최종 답 또는 보류를 정한다.",
    "input": "State",
    "output": "answer, sources, abstained, status, code, trace",
-   "condition": "generate가 성공했을 때",
+   "condition": "항상 지나간다. 앞에서 ERROR가 났으면 업무 없이 SKIPPED",
    "modes": "FIXTURE",
    "block_ids": [
     "bb.graph.node",
@@ -657,7 +657,7 @@
    "description": "합성 파일의 쪽별 본문을 State에 넣는다.",
    "input": "합성 파일",
    "output": "pages",
-   "condition": "중복이 아닐 때",
+   "condition": "항상 지나간다. 앞에서 멈췄으면 업무 없이 SKIPPED",
    "modes": "FIXTURE",
    "block_ids": [
     "bb.workflow.indexing",
@@ -688,7 +688,7 @@
    "description": "마침표를 기준으로 본문을 나눈다.",
    "input": "pages",
    "output": "chunks",
-   "condition": "본문을 읽었을 때",
+   "condition": "항상 지나간다. 앞에서 멈췄으면 업무 없이 SKIPPED",
    "modes": "FIXTURE",
    "block_ids": [
     "bb.workflow.indexing",
@@ -719,7 +719,7 @@
    "description": "글자 수와 빈칸 수로 숫자 두 개를 만든다. 의미를 담은 Embedding이 아니다.",
    "input": "chunks",
    "output": "vectors",
-   "condition": "청크가 있을 때",
+   "condition": "항상 지나간다. 앞에서 멈췄으면 업무 없이 SKIPPED",
    "modes": "FIXTURE",
    "block_ids": [
     "bb.workflow.indexing",
@@ -750,7 +750,7 @@
    "description": "청크와 숫자를 저장한다. 아직 활성 문서가 아니다.",
    "input": "chunks, vectors",
    "output": "stored",
-   "condition": "임베딩이 끝났을 때",
+   "condition": "항상 지나간다. 앞에서 멈췄으면 업무 없이 SKIPPED",
    "modes": "FIXTURE",
    "block_ids": [
     "bb.workflow.indexing",
@@ -781,7 +781,7 @@
    "description": "저장소의 행 수를 다시 세어 맞을 때만 활성화한다.",
    "input": "stored, 저장소",
    "output": "ACTIVE 또는 VERIFY_FAILED",
-   "condition": "저장이 끝났을 때",
+   "condition": "항상 지나간다. 앞에서 멈췄으면 업무 없이 SKIPPED",
    "modes": "FIXTURE",
    "block_ids": [
     "bb.workflow.indexing",

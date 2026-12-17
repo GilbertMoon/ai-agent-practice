@@ -228,7 +228,7 @@
    "tier": "DATA_OPS",
    "learning_state": "PREVIOUS",
    "implementation_state": "NOT_IMPLEMENTED",
-   "implementation_note": "공개 실습은 추적을 끄고 실행한다. Node별 기록은 State의 trace로 본다.",
+   "implementation_note": "강의 STEP 01에서 추적 환경변수를 false로 두고 실행한다. Node별 기록은 State의 trace로 본다.",
    "svg_anchor": {
     "x": 720,
     "y": 479,

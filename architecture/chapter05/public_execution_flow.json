@@ -1256,9 +1256,9 @@
    "label": "정상 — 보유 수량 질문",
    "description": "후보 3개 중 질문 낱말을 모두 덮는 FALL-01만 근거로 쓴다. 검색 후보와 인용은 다르다.",
    "edge_ids": [
+    "qe-wrap",
     "qe-run",
     "qe-input",
-    "qe-wrap",
     "qe-compiled",
     "qe-invoke",
     "qe-search",
@@ -1378,7 +1378,7 @@
      "output": "통과",
      "verdict": "PASS",
      "reason": "그래프를 실행하기 전에 검사한다.",
-     "next": "build_query_graph() → compile()",
+     "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
      ],
@@ -1409,12 +1409,12 @@
          "retrieve"
         ],
         [
-         "generate",
-         "validate"
-        ],
-        [
          "retrieve",
          "generate"
+        ],
+        [
+         "generate",
+         "validate"
         ],
         [
          "validate",
@@ -1430,7 +1430,7 @@
      "output": "감싼 Node 3개",
      "verdict": "INFO",
      "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "Node: retrieve",
+     "next": "명령 실행 — ask",
      "lesson_ref": [
       "STEP 14",
       "STEP 14-A"
@@ -1490,7 +1490,7 @@
      "output": "FALL-01, FALL-02, EDU-01",
      "verdict": "PASS",
      "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "DOCS — 합성 문서 6건",
+     "next": "Node: generate",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -1539,7 +1539,7 @@
      "output": "활성 5건",
      "verdict": "INFO",
      "reason": "이전 판은 검색 전에 뺀다.",
-     "next": "Node: generate",
+     "next": "retrieve_fn() — 활성 판 검색",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -1695,7 +1695,7 @@
     {
      "occurrence_id": "q-draft",
      "input": "SUFFICIENT",
-     "output": "8개 · 인용 FALL-01 · 모델 호출 1",
+     "output": "8개 · 인용 FALL-01 · 답변 함수 호출(model_calls) 1",
      "verdict": "PASS",
      "reason": "근거가 충분해 답변 함수를 불렀다.",
      "next": "answer_model() — 규칙 답변 함수",
@@ -1787,7 +1787,7 @@
      "output": "OK",
      "verdict": "PASS",
      "reason": "인용이 모두 선택 근거 안에 있다.",
-     "next": "QueryState — 합쳐진 State",
+     "next": "END — 출력 키만 고르기",
      "lesson_ref": [
       "STEP 12-A"
      ],
@@ -1948,9 +1948,9 @@
    "label": "이전 판 제외 — 사다리 점검 주기",
    "description": "이전 판(LADDER-00, 60일)은 검색 전에 빠지고 현재 판의 30일만 답이 된다.",
    "edge_ids": [
+    "qe-wrap",
     "qe-run",
     "qe-input",
-    "qe-wrap",
     "qe-compiled",
     "qe-invoke",
     "qe-search",
@@ -2070,7 +2070,7 @@
      "output": "통과",
      "verdict": "PASS",
      "reason": "그래프를 실행하기 전에 검사한다.",
-     "next": "build_query_graph() → compile()",
+     "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
      ],
@@ -2101,12 +2101,12 @@
          "retrieve"
         ],
         [
-         "generate",
-         "validate"
-        ],
-        [
          "retrieve",
          "generate"
+        ],
+        [
+         "generate",
+         "validate"
         ],
         [
          "validate",
@@ -2122,7 +2122,7 @@
      "output": "감싼 Node 3개",
      "verdict": "INFO",
      "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "Node: retrieve",
+     "next": "명령 실행 — ask",
      "lesson_ref": [
       "STEP 14",
       "STEP 14-A"
@@ -2182,7 +2182,7 @@
      "output": "LADDER-01, EDU-01, FALL-01",
      "verdict": "PASS",
      "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "DOCS — 합성 문서 6건",
+     "next": "Node: generate",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -2231,7 +2231,7 @@
      "output": "활성 5건",
      "verdict": "INFO",
      "reason": "이전 판은 검색 전에 뺀다.",
-     "next": "Node: generate",
+     "next": "retrieve_fn() — 활성 판 검색",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -2387,7 +2387,7 @@
     {
      "occurrence_id": "q-draft",
      "input": "SUFFICIENT",
-     "output": "30일 · 인용 LADDER-01 · 모델 호출 1",
+     "output": "30일 · 인용 LADDER-01 · 답변 함수 호출(model_calls) 1",
      "verdict": "PASS",
      "reason": "근거가 충분해 답변 함수를 불렀다.",
      "next": "answer_model() — 규칙 답변 함수",
@@ -2479,7 +2479,7 @@
      "output": "OK",
      "verdict": "PASS",
      "reason": "인용이 모두 선택 근거 안에 있다.",
-     "next": "QueryState — 합쳐진 State",
+     "next": "END — 출력 키만 고르기",
      "lesson_ref": [
       "STEP 12-A"
      ],
@@ -2640,9 +2640,9 @@
    "label": "근거 부족 — 값이 없다",
    "description": "소화기 문서는 찾았지만 수량이 적혀 있지 않다. 모델을 부르지 않고 보류한다.",
    "edge_ids": [
+    "qe-wrap",
     "qe-run",
     "qe-input",
-    "qe-wrap",
     "qe-compiled",
     "qe-invoke",
     "qe-search",
@@ -2679,7 +2679,7 @@
    ],
    "outcome": {
     "http_status": null,
-    "result": "ABSTAINED · VALUE_NOT_FOUND · 모델 호출 0",
+    "result": "ABSTAINED · VALUE_NOT_FOUND · 답변 함수 호출(model_calls) 0",
     "chain": "not_invoked (실제 모델 호출 0)"
    },
    "external_calls": {
@@ -2759,7 +2759,7 @@
      "output": "통과",
      "verdict": "PASS",
      "reason": "그래프를 실행하기 전에 검사한다.",
-     "next": "build_query_graph() → compile()",
+     "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
      ],
@@ -2790,12 +2790,12 @@
          "retrieve"
         ],
         [
-         "generate",
-         "validate"
-        ],
-        [
          "retrieve",
          "generate"
+        ],
+        [
+         "generate",
+         "validate"
         ],
         [
          "validate",
@@ -2811,7 +2811,7 @@
      "output": "감싼 Node 3개",
      "verdict": "INFO",
      "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "Node: retrieve",
+     "next": "명령 실행 — ask",
      "lesson_ref": [
       "STEP 14",
       "STEP 14-A"
@@ -2871,7 +2871,7 @@
      "output": "FIRE-01, FALL-01, FALL-02",
      "verdict": "PASS",
      "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "DOCS — 합성 문서 6건",
+     "next": "Node: generate",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -2920,7 +2920,7 @@
      "output": "활성 5건",
      "verdict": "INFO",
      "reason": "이전 판은 검색 전에 뺀다.",
-     "next": "Node: generate",
+     "next": "retrieve_fn() — 활성 판 검색",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -3076,7 +3076,7 @@
     {
      "occurrence_id": "q-draft",
      "input": "VALUE_NOT_FOUND",
-     "output": "근거 부족으로 답변 보류 · 인용 (없음) · 모델 호출 0",
+     "output": "근거 부족으로 답변 보류 · 인용 (없음) · 답변 함수 호출(model_calls) 0",
      "verdict": "HOLD",
      "reason": "근거가 부족해 모델을 부르지 않았다.",
      "next": "Node: validate",
@@ -3156,7 +3156,7 @@
      "output": "OK",
      "verdict": "PASS",
      "reason": "보류한 초안에는 검사할 인용이 없다.",
-     "next": "QueryState — 합쳐진 State",
+     "next": "END — 출력 키만 고르기",
      "lesson_ref": [
       "STEP 12-A"
      ],
@@ -3317,9 +3317,9 @@
    "label": "근거 부족 — 관련 문서가 없다",
    "description": "질문 낱말을 모두 덮는 문서가 없다. 모델을 부르지 않고 보류한다.",
    "edge_ids": [
+    "qe-wrap",
     "qe-run",
     "qe-input",
-    "qe-wrap",
     "qe-compiled",
     "qe-invoke",
     "qe-search",
@@ -3356,7 +3356,7 @@
    ],
    "outcome": {
     "http_status": null,
-    "result": "ABSTAINED · NO_EVIDENCE · 모델 호출 0",
+    "result": "ABSTAINED · NO_EVIDENCE · 답변 함수 호출(model_calls) 0",
     "chain": "not_invoked (실제 모델 호출 0)"
    },
    "external_calls": {
@@ -3436,7 +3436,7 @@
      "output": "통과",
      "verdict": "PASS",
      "reason": "그래프를 실행하기 전에 검사한다.",
-     "next": "build_query_graph() → compile()",
+     "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
      ],
@@ -3467,12 +3467,12 @@
          "retrieve"
         ],
         [
-         "generate",
-         "validate"
-        ],
-        [
          "retrieve",
          "generate"
+        ],
+        [
+         "generate",
+         "validate"
         ],
         [
          "validate",
@@ -3488,7 +3488,7 @@
      "output": "감싼 Node 3개",
      "verdict": "INFO",
      "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "Node: retrieve",
+     "next": "명령 실행 — ask",
      "lesson_ref": [
       "STEP 14",
       "STEP 14-A"
@@ -3548,7 +3548,7 @@
      "output": "(없음)",
      "verdict": "INFO",
      "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "DOCS — 합성 문서 6건",
+     "next": "Node: generate",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -3597,7 +3597,7 @@
      "output": "활성 5건",
      "verdict": "INFO",
      "reason": "이전 판은 검색 전에 뺀다.",
-     "next": "Node: generate",
+     "next": "retrieve_fn() — 활성 판 검색",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -3738,7 +3738,7 @@
     {
      "occurrence_id": "q-draft",
      "input": "NO_EVIDENCE",
-     "output": "근거 부족으로 답변 보류 · 인용 (없음) · 모델 호출 0",
+     "output": "근거 부족으로 답변 보류 · 인용 (없음) · 답변 함수 호출(model_calls) 0",
      "verdict": "HOLD",
      "reason": "근거가 부족해 모델을 부르지 않았다.",
      "next": "Node: validate",
@@ -3818,7 +3818,7 @@
      "output": "OK",
      "verdict": "PASS",
      "reason": "보류한 초안에는 검사할 인용이 없다.",
-     "next": "QueryState — 합쳐진 State",
+     "next": "END — 출력 키만 고르기",
      "lesson_ref": [
       "STEP 12-A"
      ],
@@ -3979,9 +3979,9 @@
    "label": "근거 부족 — 보유인지 필요인지 모호하다",
    "description": "보유 수량 8개와 필요 수량 10개가 모두 맞는다. 하나를 고르지 않고 보류한다.",
    "edge_ids": [
+    "qe-wrap",
     "qe-run",
     "qe-input",
-    "qe-wrap",
     "qe-compiled",
     "qe-invoke",
     "qe-search",
@@ -4018,7 +4018,7 @@
    ],
    "outcome": {
     "http_status": null,
-    "result": "ABSTAINED · AMBIGUOUS · 모델 호출 0",
+    "result": "ABSTAINED · AMBIGUOUS · 답변 함수 호출(model_calls) 0",
     "chain": "not_invoked (실제 모델 호출 0)"
    },
    "external_calls": {
@@ -4098,7 +4098,7 @@
      "output": "통과",
      "verdict": "PASS",
      "reason": "그래프를 실행하기 전에 검사한다.",
-     "next": "build_query_graph() → compile()",
+     "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
      ],
@@ -4129,12 +4129,12 @@
          "retrieve"
         ],
         [
-         "generate",
-         "validate"
-        ],
-        [
          "retrieve",
          "generate"
+        ],
+        [
+         "generate",
+         "validate"
         ],
         [
          "validate",
@@ -4150,7 +4150,7 @@
      "output": "감싼 Node 3개",
      "verdict": "INFO",
      "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "Node: retrieve",
+     "next": "명령 실행 — ask",
      "lesson_ref": [
       "STEP 14",
       "STEP 14-A"
@@ -4210,7 +4210,7 @@
      "output": "FALL-01, FALL-02, EDU-01",
      "verdict": "PASS",
      "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "DOCS — 합성 문서 6건",
+     "next": "Node: generate",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -4259,7 +4259,7 @@
      "output": "활성 5건",
      "verdict": "INFO",
      "reason": "이전 판은 검색 전에 뺀다.",
-     "next": "Node: generate",
+     "next": "retrieve_fn() — 활성 판 검색",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -4415,7 +4415,7 @@
     {
      "occurrence_id": "q-draft",
      "input": "AMBIGUOUS",
-     "output": "근거 부족으로 답변 보류 · 인용 (없음) · 모델 호출 0",
+     "output": "근거 부족으로 답변 보류 · 인용 (없음) · 답변 함수 호출(model_calls) 0",
      "verdict": "HOLD",
      "reason": "근거가 부족해 모델을 부르지 않았다.",
      "next": "Node: validate",
@@ -4495,7 +4495,7 @@
      "output": "OK",
      "verdict": "PASS",
      "reason": "보류한 초안에는 검사할 인용이 없다.",
-     "next": "QueryState — 합쳐진 State",
+     "next": "END — 출력 키만 고르기",
      "lesson_ref": [
       "STEP 12-A"
      ],
@@ -4656,17 +4656,17 @@
    "label": "검색 실패 — 뒤 Node는 SKIPPED",
    "description": "검색에서 예외가 나도 고정 Edge를 따라 끝까지 간다. 뒤 Node는 trace만 남긴다.",
    "edge_ids": [
+    "qe-wrap",
     "qe-run",
     "qe-input",
-    "qe-wrap",
     "qe-compiled",
     "qe-invoke",
     "qe-search",
-    "qe-r-g",
-    "qe-g-v",
     "qe-fail-r",
     "qe-state-f",
+    "qe-r-g",
     "qe-state-sg",
+    "qe-g-v",
     "qe-state-sv",
     "qe-end",
     "qe-output",
@@ -4689,7 +4689,7 @@
    ],
    "outcome": {
     "http_status": null,
-    "result": "ERROR · RETRIEVE_FAILED · 모델 호출 0",
+    "result": "ERROR · RETRIEVE_FAILED · 답변 함수 호출(model_calls) 0",
     "chain": "not_invoked (실제 모델 호출 0)"
    },
    "external_calls": {
@@ -4770,7 +4770,7 @@
      "output": "통과",
      "verdict": "PASS",
      "reason": "그래프를 실행하기 전에 검사한다.",
-     "next": "build_query_graph() → compile()",
+     "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
      ],
@@ -4801,12 +4801,12 @@
          "retrieve"
         ],
         [
-         "generate",
-         "validate"
-        ],
-        [
          "retrieve",
          "generate"
+        ],
+        [
+         "generate",
+         "validate"
         ],
         [
          "validate",
@@ -4822,7 +4822,7 @@
      "output": "감싼 Node 3개",
      "verdict": "INFO",
      "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "Node: retrieve",
+     "next": "명령 실행 — ask",
      "lesson_ref": [
       "STEP 14",
       "STEP 14-A"
@@ -4900,7 +4900,7 @@
      "output": "예외 RETRIEVE_FAILED",
      "verdict": "HOLD",
      "reason": "실패를 일부러 넣었다. 문서를 읽기 전에 멈췄다.",
-     "next": "Node: generate",
+     "next": "failed() — 예외를 ERROR로",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -4947,7 +4947,7 @@
      "output": "validate:SKIPPED",
      "verdict": "SKIP",
      "reason": "앞에서 멈췄으므로 업무를 하지 않고 trace만 남겼다.",
-     "next": "failed() — 예외를 ERROR로",
+     "next": "END — 출력 키만 고르기",
      "lesson_ref": [
       "STEP 11",
       "STEP 12-A"
@@ -4982,7 +4982,7 @@
      "output": "실행 오류로 답변 보류",
      "verdict": "HOLD",
      "reason": "예외를 밖으로 던지지 않고 ERROR 상태로 바꿨다.",
-     "next": "QueryState — 합쳐진 State",
+     "next": "Node: generate",
      "lesson_ref": [
       "STEP 14"
      ],
@@ -5133,11 +5133,11 @@
    ],
    "kind": "EXECUTION",
    "label": "생성 실패 — validate는 SKIPPED",
-   "description": "답변 함수에서 예외가 났다. 시도한 모델 호출 1회는 그대로 센다.",
+   "description": "답변 함수에서 예외가 났다. 시도한 호출 1회는 model_calls에 그대로 센다.",
    "edge_ids": [
+    "qe-wrap",
     "qe-run",
     "qe-input",
-    "qe-wrap",
     "qe-compiled",
     "qe-invoke",
     "qe-search",
@@ -5147,9 +5147,9 @@
     "qe-evidence",
     "qe-draft",
     "qe-model",
-    "qe-g-v",
     "qe-fail-g",
     "qe-state-f",
+    "qe-g-v",
     "qe-state-sv",
     "qe-end",
     "qe-output",
@@ -5176,7 +5176,7 @@
    ],
    "outcome": {
     "http_status": null,
-    "result": "ERROR · GENERATE_FAILED · 모델 호출 1",
+    "result": "ERROR · GENERATE_FAILED · 답변 함수 호출(model_calls) 1",
     "chain": "not_invoked (실제 모델 호출 0)"
    },
    "external_calls": {
@@ -5257,7 +5257,7 @@
      "output": "통과",
      "verdict": "PASS",
      "reason": "그래프를 실행하기 전에 검사한다.",
-     "next": "build_query_graph() → compile()",
+     "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
      ],
@@ -5288,12 +5288,12 @@
          "retrieve"
         ],
         [
-         "generate",
-         "validate"
-        ],
-        [
          "retrieve",
          "generate"
+        ],
+        [
+         "generate",
+         "validate"
         ],
         [
          "validate",
@@ -5309,7 +5309,7 @@
      "output": "감싼 Node 3개",
      "verdict": "INFO",
      "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "Node: retrieve",
+     "next": "명령 실행 — ask",
      "lesson_ref": [
       "STEP 14",
       "STEP 14-A"
@@ -5369,7 +5369,7 @@
      "output": "FALL-01, FALL-02, EDU-01",
      "verdict": "PASS",
      "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "DOCS — 합성 문서 6건",
+     "next": "Node: generate",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -5418,7 +5418,7 @@
      "output": "활성 5건",
      "verdict": "INFO",
      "reason": "이전 판은 검색 전에 뺀다.",
-     "next": "Node: generate",
+     "next": "retrieve_fn() — 활성 판 검색",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -5606,8 +5606,8 @@
      "input": "FALL-01",
      "output": "예외 GENERATE_FAILED",
      "verdict": "HOLD",
-     "reason": "실패를 일부러 넣었다. 시도도 모델 호출 1회로 센다.",
-     "next": "Node: validate",
+     "reason": "실패를 일부러 넣었다. 시도한 호출도 model_calls 1로 센다. 실제 LLM은 아니다.",
+     "next": "failed() — 예외를 ERROR로",
      "lesson_ref": [
       "STEP 12-A"
      ],
@@ -5619,7 +5619,7 @@
      "output": "validate:SKIPPED",
      "verdict": "SKIP",
      "reason": "앞에서 멈췄으므로 업무를 하지 않고 trace만 남겼다.",
-     "next": "failed() — 예외를 ERROR로",
+     "next": "END — 출력 키만 고르기",
      "lesson_ref": [
       "STEP 11",
       "STEP 12-A"
@@ -5654,7 +5654,7 @@
      "output": "실행 오류로 답변 보류",
      "verdict": "HOLD",
      "reason": "예외를 밖으로 던지지 않고 ERROR 상태로 바꿨다.",
-     "next": "QueryState — 합쳐진 State",
+     "next": "Node: validate",
      "lesson_ref": [
       "STEP 14"
      ],
@@ -5807,9 +5807,9 @@
    "label": "인용 조작 — 거부하고 보류",
    "description": "생성 뒤 인용에 없는 문서(FAKE-99)를 끼워 넣었다. 인용 검사가 거부해 답을 내보내지 않는다.",
    "edge_ids": [
+    "qe-wrap",
     "qe-run",
     "qe-input",
-    "qe-wrap",
     "qe-compiled",
     "qe-invoke",
     "qe-search",
@@ -5848,7 +5848,7 @@
    ],
    "outcome": {
     "http_status": null,
-    "result": "ABSTAINED · CITATION_NOT_ALLOWED · 모델 호출 1",
+    "result": "ABSTAINED · CITATION_NOT_ALLOWED · 답변 함수 호출(model_calls) 1",
     "chain": "not_invoked (실제 모델 호출 0)"
    },
    "external_calls": {
@@ -5929,7 +5929,7 @@
      "output": "통과",
      "verdict": "PASS",
      "reason": "그래프를 실행하기 전에 검사한다.",
-     "next": "build_query_graph() → compile()",
+     "next": "Node: retrieve",
      "lesson_ref": [
       "STEP 08"
      ],
@@ -5960,12 +5960,12 @@
          "retrieve"
         ],
         [
-         "generate",
-         "validate"
-        ],
-        [
          "retrieve",
          "generate"
+        ],
+        [
+         "generate",
+         "validate"
         ],
         [
          "validate",
@@ -5981,7 +5981,7 @@
      "output": "감싼 Node 3개",
      "verdict": "INFO",
      "reason": "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다.",
-     "next": "Node: retrieve",
+     "next": "명령 실행 — ask",
      "lesson_ref": [
       "STEP 14",
       "STEP 14-A"
@@ -6041,7 +6041,7 @@
      "output": "FALL-01, FALL-02, EDU-01",
      "verdict": "PASS",
      "reason": "질문 낱말이 많이 겹치는 순서다. 점수가 같으면 문서 id 순서다.",
-     "next": "DOCS — 합성 문서 6건",
+     "next": "Node: generate",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -6090,7 +6090,7 @@
      "output": "활성 5건",
      "verdict": "INFO",
      "reason": "이전 판은 검색 전에 뺀다.",
-     "next": "Node: generate",
+     "next": "retrieve_fn() — 활성 판 검색",
      "lesson_ref": [
       "STEP 09"
      ],
@@ -6246,7 +6246,7 @@
     {
      "occurrence_id": "q-draft",
      "input": "SUFFICIENT",
-     "output": "8개 · 인용 FALL-01, FAKE-99 · 모델 호출 1",
+     "output": "8개 · 인용 FALL-01, FAKE-99 · 답변 함수 호출(model_calls) 1",
      "verdict": "PASS",
      "reason": "근거가 충분해 답변 함수를 불렀다. 그 뒤 인용에 FAKE-99를 끼워 넣었다.",
      "next": "answer_model() — 규칙 답변 함수",
@@ -6338,7 +6338,7 @@
      "output": "REJECTED · CITATION_NOT_ALLOWED",
      "verdict": "HOLD",
      "reason": "선택 근거에 없는 인용이 있다.",
-     "next": "QueryState — 합쳐진 State",
+     "next": "END — 출력 키만 고르기",
      "lesson_ref": [
       "STEP 12-A"
      ],
@@ -6592,17 +6592,17 @@
     "ie-wrap",
     "ie-invoke",
     "ie-file",
-    "ie-pages",
-    "ie-edge-1",
-    "ie-edge-2",
-    "ie-edge-3",
-    "ie-edge-4",
-    "ie-edge-5",
     "ie-state-1",
+    "ie-edge-1",
+    "ie-pages",
     "ie-state-2",
+    "ie-edge-2",
     "ie-state-3",
+    "ie-edge-3",
     "ie-state-4",
+    "ie-edge-4",
     "ie-state-5",
+    "ie-edge-5",
     "ie-state-6",
     "ie-end",
     "ie-print"
@@ -6689,11 +6689,11 @@
     },
     {
      "occurrence_id": "i-check",
-     "input": "앞 단계까지의 State",
+     "input": "파일 해시",
      "output": "check_file:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
-     "next": "FILE — 합성 파일 1개",
+     "next": "Node: load",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -6733,7 +6733,7 @@
      "output": "2쪽",
      "verdict": "INFO",
      "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: load",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -6760,7 +6760,7 @@
     },
     {
      "occurrence_id": "i-load",
-     "input": "앞 단계까지의 State",
+     "input": "fault · FILE 본문",
      "output": "load:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -6800,7 +6800,7 @@
     },
     {
      "occurrence_id": "i-split",
-     "input": "앞 단계까지의 State",
+     "input": "pages",
      "output": "split:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -6840,7 +6840,7 @@
     },
     {
      "occurrence_id": "i-embed",
-     "input": "앞 단계까지의 State",
+     "input": "chunks",
      "output": "embed:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -6880,7 +6880,7 @@
     },
     {
      "occurrence_id": "i-store",
-     "input": "앞 단계까지의 State",
+     "input": "chunks · vectors",
      "output": "store:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -6920,11 +6920,11 @@
     },
     {
      "occurrence_id": "i-verify",
-     "input": "앞 단계까지의 State",
+     "input": "stored · 저장소의 행 수",
      "output": "verify:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
-     "next": "IndexState — 합쳐진 State",
+     "next": "결과 출력",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -7073,16 +7073,16 @@
     "ie-wrap",
     "ie-invoke",
     "ie-file",
-    "ie-edge-1",
-    "ie-edge-2",
-    "ie-edge-3",
-    "ie-edge-4",
-    "ie-edge-5",
     "ie-state-1",
+    "ie-edge-1",
     "ie-state-2",
+    "ie-edge-2",
     "ie-state-3",
+    "ie-edge-3",
     "ie-state-4",
+    "ie-edge-4",
     "ie-state-5",
+    "ie-edge-5",
     "ie-state-6",
     "ie-end",
     "ie-print"
@@ -7169,11 +7169,11 @@
     },
     {
      "occurrence_id": "i-check",
-     "input": "앞 단계까지의 State",
+     "input": "파일 해시",
      "output": "check_file:REJECTED · DUPLICATE",
      "verdict": "HOLD",
      "reason": "규칙에 따라 거부했다.",
-     "next": "FILE — 합성 파일 1개",
+     "next": "Node: load",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -7219,7 +7219,7 @@
      "output": "2쪽",
      "verdict": "INFO",
      "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: load",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -7386,7 +7386,7 @@
      "output": "verify:SKIPPED",
      "verdict": "SKIP",
      "reason": "앞에서 멈췄으므로 업무를 하지 않고 trace만 남겼다.",
-     "next": "IndexState — 합쳐진 State",
+     "next": "결과 출력",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -7529,16 +7529,16 @@
     "ie-wrap",
     "ie-invoke",
     "ie-file",
-    "ie-edge-1",
-    "ie-edge-2",
-    "ie-edge-3",
-    "ie-edge-4",
-    "ie-edge-5",
     "ie-state-1",
+    "ie-edge-1",
     "ie-state-2",
+    "ie-edge-2",
     "ie-state-3",
+    "ie-edge-3",
     "ie-state-4",
+    "ie-edge-4",
     "ie-state-5",
+    "ie-edge-5",
     "ie-state-6",
     "ie-end",
     "ie-print"
@@ -7625,11 +7625,11 @@
     },
     {
      "occurrence_id": "i-check",
-     "input": "앞 단계까지의 State",
+     "input": "파일 해시",
      "output": "check_file:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
-     "next": "FILE — 합성 파일 1개",
+     "next": "Node: load",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -7669,7 +7669,7 @@
      "output": "2쪽",
      "verdict": "INFO",
      "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: load",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -7696,7 +7696,7 @@
     },
     {
      "occurrence_id": "i-load",
-     "input": "앞 단계까지의 State",
+     "input": "fault · FILE 본문",
      "output": "load:ERROR · ValueError",
      "verdict": "HOLD",
      "reason": "예외를 ERROR 상태로 기록했다. 그래프는 다음 Node로 간다.",
@@ -7848,7 +7848,7 @@
      "output": "verify:SKIPPED",
      "verdict": "SKIP",
      "reason": "앞에서 멈췄으므로 업무를 하지 않고 trace만 남겼다.",
-     "next": "IndexState — 합쳐진 State",
+     "next": "결과 출력",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -7991,17 +7991,17 @@
     "ie-wrap",
     "ie-invoke",
     "ie-file",
-    "ie-pages",
-    "ie-edge-1",
-    "ie-edge-2",
-    "ie-edge-3",
-    "ie-edge-4",
-    "ie-edge-5",
     "ie-state-1",
+    "ie-edge-1",
+    "ie-pages",
     "ie-state-2",
+    "ie-edge-2",
     "ie-state-3",
+    "ie-edge-3",
     "ie-state-4",
+    "ie-edge-4",
     "ie-state-5",
+    "ie-edge-5",
     "ie-state-6",
     "ie-end",
     "ie-print"
@@ -8088,11 +8088,11 @@
     },
     {
      "occurrence_id": "i-check",
-     "input": "앞 단계까지의 State",
+     "input": "파일 해시",
      "output": "check_file:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
-     "next": "FILE — 합성 파일 1개",
+     "next": "Node: load",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -8132,7 +8132,7 @@
      "output": "2쪽",
      "verdict": "INFO",
      "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: load",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -8159,7 +8159,7 @@
     },
     {
      "occurrence_id": "i-load",
-     "input": "앞 단계까지의 State",
+     "input": "fault · FILE 본문",
      "output": "load:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -8199,7 +8199,7 @@
     },
     {
      "occurrence_id": "i-split",
-     "input": "앞 단계까지의 State",
+     "input": "pages",
      "output": "split:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -8239,7 +8239,7 @@
     },
     {
      "occurrence_id": "i-embed",
-     "input": "앞 단계까지의 State",
+     "input": "chunks",
      "output": "embed:ERROR · TimeoutError",
      "verdict": "HOLD",
      "reason": "예외를 ERROR 상태로 기록했다. 그래프는 다음 Node로 간다.",
@@ -8323,7 +8323,7 @@
      "output": "verify:SKIPPED",
      "verdict": "SKIP",
      "reason": "앞에서 멈췄으므로 업무를 하지 않고 trace만 남겼다.",
-     "next": "IndexState — 합쳐진 State",
+     "next": "결과 출력",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -8466,17 +8466,17 @@
     "ie-wrap",
     "ie-invoke",
     "ie-file",
-    "ie-pages",
-    "ie-edge-1",
-    "ie-edge-2",
-    "ie-edge-3",
-    "ie-edge-4",
-    "ie-edge-5",
     "ie-state-1",
+    "ie-edge-1",
+    "ie-pages",
     "ie-state-2",
+    "ie-edge-2",
     "ie-state-3",
+    "ie-edge-3",
     "ie-state-4",
+    "ie-edge-4",
     "ie-state-5",
+    "ie-edge-5",
     "ie-state-6",
     "ie-end",
     "ie-print"
@@ -8563,11 +8563,11 @@
     },
     {
      "occurrence_id": "i-check",
-     "input": "앞 단계까지의 State",
+     "input": "파일 해시",
      "output": "check_file:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
-     "next": "FILE — 합성 파일 1개",
+     "next": "Node: load",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -8607,7 +8607,7 @@
      "output": "2쪽",
      "verdict": "INFO",
      "reason": "합성 파일이다. 실제 PDF가 아니다.",
-     "next": "Node: load",
+     "next": "Node: check_file",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -8634,7 +8634,7 @@
     },
     {
      "occurrence_id": "i-load",
-     "input": "앞 단계까지의 State",
+     "input": "fault · FILE 본문",
      "output": "load:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -8674,7 +8674,7 @@
     },
     {
      "occurrence_id": "i-split",
-     "input": "앞 단계까지의 State",
+     "input": "pages",
      "output": "split:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -8714,7 +8714,7 @@
     },
     {
      "occurrence_id": "i-embed",
-     "input": "앞 단계까지의 State",
+     "input": "chunks",
      "output": "embed:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -8754,7 +8754,7 @@
     },
     {
      "occurrence_id": "i-store",
-     "input": "앞 단계까지의 State",
+     "input": "chunks · vectors",
      "output": "store:OK",
      "verdict": "PASS",
      "reason": "Node가 할 일을 마쳤다.",
@@ -8794,11 +8794,11 @@
     },
     {
      "occurrence_id": "i-verify",
-     "input": "앞 단계까지의 State",
+     "input": "stored · 저장소의 행 수",
      "output": "verify:REJECTED · VERIFY_FAILED",
      "verdict": "HOLD",
      "reason": "규칙에 따라 거부했다.",
-     "next": "IndexState — 합쳐진 State",
+     "next": "결과 출력",
      "lesson_ref": [
       "STEP 08-A"
      ],
@@ -9192,8 +9192,8 @@
    "label": "정해 둔 차이 — 실패했을 때",
    "description": "검색 실패를 똑같이 넣으면 직접 실행은 예외를 그대로 던지고, 그래프는 ERROR 상태와 기록을 남기고 끝난다. 의도한 차이다.",
    "edge_ids": [
-    "ce-fault-direct",
     "ce-fault-graph",
+    "ce-fault-direct",
     "ce-direct-out",
     "ce-graph-out"
    ],
@@ -9226,7 +9226,7 @@
      "output": "run_direct() · run_graph()",
      "verdict": "INFO",
      "reason": "명령 인자를 읽었다.",
-     "next": "run_direct() — 그래프 없이 실행",
+     "next": "run_graph() — 그래프로 실행",
      "lesson_ref": [
       "STEP 01-A"
      ],
@@ -9238,7 +9238,7 @@
      "output": "예외 InjectedFault: RETRIEVE_FAILED",
      "verdict": "HOLD",
      "reason": "부른 쪽이 예외를 처리해야 한다.",
-     "next": "run_graph() — 그래프로 실행",
+     "next": "결과 출력",
      "lesson_ref": [
       "STEP 15-A"
      ],
@@ -9250,7 +9250,7 @@
      "output": "ERROR · RETRIEVE_FAILED",
      "verdict": "HOLD",
      "reason": "예외를 상태로 바꿔 끝까지 갔다.",
-     "next": "결과 출력",
+     "next": "run_direct() — 그래프 없이 실행",
      "lesson_ref": [
       "STEP 12-A"
      ],
@@ -9368,7 +9368,7 @@
      "output": "14/14 PASS",
      "verdict": "PASS",
      "reason": "기대에 적은 키만 비교했다.",
-     "next": "MATRIX — 14행",
+     "next": "결과 출력",
      "lesson_ref": [
       "STEP 14-A"
      ],
@@ -9477,7 +9477,7 @@
      "output": "14행",
      "verdict": "INFO",
      "reason": "과제에서 행을 추가한다.",
-     "next": "결과 출력",
+     "next": "matrix_rows() — 기대값과 비교",
      "lesson_ref": [
       "STEP 14-A"
      ],
@@ -9511,8 +9511,8 @@
     "ce-mutate",
     "ce-mutants",
     "ce-mutate-matrix",
-    "ce-mutate-out",
-    "ce-expected"
+    "ce-expected",
+    "ce-mutate-out"
    ],
    "occurrence_ids": [
     "c-cli",
@@ -9558,7 +9558,7 @@
      "output": "6/7 검출",
      "verdict": "INFO",
      "reason": "1종은 살아남았다.",
-     "next": "MUTANTS — 변이 7종",
+     "next": "matrix_rows() — 기대값과 비교",
      "lesson_ref": [
       "STEP 15-B"
      ],
@@ -9628,7 +9628,7 @@
      "output": "7종",
      "verdict": "INFO",
      "reason": "평소에는 모두 꺼져 있다.",
-     "next": "matrix_rows() — 기대값과 비교",
+     "next": "mutate() — 변이 시험",
      "lesson_ref": [
       "STEP 15-B"
      ],
@@ -9640,7 +9640,7 @@
      "output": "FAIL 행 목록",
      "verdict": "INFO",
      "reason": "FAIL이 하나라도 있으면 변이를 잡은 것이다.",
-     "next": "MATRIX — 14행",
+     "next": "결과 출력",
      "lesson_ref": [
       "STEP 14-A"
      ],
@@ -9652,7 +9652,7 @@
      "output": "14행",
      "verdict": "INFO",
      "reason": "변이마다 같은 매트릭스를 쓴다.",
-     "next": "결과 출력",
+     "next": "matrix_rows() — 기대값과 비교",
      "lesson_ref": [
       "STEP 14-A"
      ],
@@ -9865,7 +9865,7 @@
          "질문마다 조사 순서가 다른 일"
         ]
        ],
-       "note": "강의안 20.6의 비교를 옮긴 설명이다. 이 화면에서 실행한 결과가 아니다."
+       "note": "한도 숫자는 공개된 Chapter 04 예제의 limits.py 기본값이다. 이 화면에서 실행한 결과가 아니다."
       }
      ]
     },

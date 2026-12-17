@@ -12,7 +12,7 @@
 | `chapter02/public_abstraction.json` | Level 1·2 그룹 정의 (원본 실행 흐름을 바꾸지 않는 파생 뷰) |
 | `chapter03/` | Chapter 03 Explorer (Release `ch03-r1`, 교수자 공개 승인 2026-12-11). 파일 구성은 chapter02와 같다 |
 | `chapter04/` | Chapter 04 Explorer (Release `ch04-r1`, 교수자 공개 승인 2026-12-17). 세 파이프라인 · 단계별 사전 계산 결과(`step_details`) |
-| `chapter05/` | Chapter 05 Explorer (Release `ch05-r1`). 두 그래프와 검증 명령 · Node마다 State 변경 표 |
+| `chapter05/` | Chapter 05 Explorer (Release `ch05-r1`, 교수자 공개 지시 2026-12-17). 두 그래프와 검증 명령 · Node마다 State 변경 표 |
 | `shared/abstraction.js` | 공용 추상화 엔진 — 원본 실행 흐름 → Level 1 / 2 / 3 표시 모델 |
 | `shared/explorer.js`, `shared/explorer.css` | 공용 화면 코드 (외부 라이브러리·CDN 없음) |
 
@@ -70,7 +70,7 @@
 - **A. Query Graph**(`query`): `retrieve → generate → validate`. 정상, 이전 판 제외, 근거 부족 3종, 검색·생성 실패, 인용 조작, 잘못된 입력. 9개 시나리오.
 - **B. Indexing Graph**(`indexing`): `check_file → load → split → embed → store → verify`. 정상, 중복, 읽기 실패, 임베딩 실패, 건수 불일치. 5개 시나리오.
 - **C. 비교와 검증**(`checks`): 동등성 18건, 실패 때의 차이, Failure Matrix, 변이 시험, Reducer 비교. Deep Agent와의 차이는 설명만 하며 실행하지 않는다(`HANDOFF_EXPLANATION`).
-- **데이터 생성**: `scripts/build_graph_lab_data.py`가 공개 실습 파일 `ch05_graph_lab.py`를 실제로 실행해 단계 값을 쓴다. Node 단계의 "State 변경" 표는 `stream(stream_mode="updates")` 결과이고 `invoke` 결과와 같은지 생성할 때 확인한다. 손으로 값을 고치지 않는다.
+- **데이터 생성**: `scripts/build_graph_lab_data.py`가 공개 실습 파일 `ch05_graph_lab.py`를 실제로 실행해 단계 값을 쓴다. Node 단계의 "State 변경" 표는 `stream(stream_mode="updates")` 결과이고 `invoke` 결과와 같은지 생성할 때 확인한다. 손으로 값을 고치지 않는다. 시나리오의 `edge_ids`는 실제 실행 순서이며, 화면의 번호와 재생이 이 순서를 따른다.
 - 실습 파일이 바뀌면 스크립트의 `SOURCE_COMMIT`을 새 공개 Commit으로 바꾸고 다시 만든다(langgraph가 있는 Starter Kit `.venv` 필요).
   ```bash
   python architecture/scripts/build_graph_lab_data.py      # --check: 저장된 데이터와 같은지만 확인

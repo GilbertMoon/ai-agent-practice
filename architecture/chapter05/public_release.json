@@ -25,6 +25,12 @@
    "note": "함수 위치는 공개 저장소의 Commit 하나에 고정한 GitHub 링크로 연결한다."
   },
   {
+   "axis": "EXPLORER_BASELINE",
+   "item": "교수자 공개 지시",
+   "status": "PASS",
+   "note": "교수자가 Chapter 05 작업을 마치면 병합까지 진행하도록 지시했다(2026-12-17). 이 지시는 NOT_VERIFIED 항목을 검증 완료로 바꾸지 않는다."
+  },
+  {
    "axis": "RAG_OPERATION",
    "item": "실제 모델 · Embedding · DB 실행",
    "status": "NOT_VERIFIED",

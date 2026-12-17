@@ -283,13 +283,13 @@ def _esc(t):
     return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
-def supplement_band(number, rows, foot):
+def supplement_band(number, rows, foot, basis="강의안 PART 00 표"):
     """The supplement band (y >= 720) and its block records. Plain SVG primitives only, no ids, no scripts."""
     parts = [f'<g class="ax-supplement" {FONT} data-supplement="lecture PART 00 table">',
              f'<rect x="0" y="{CH4_BAND_Y}" width="1280" height="{CH4_HEIGHT - CH4_BAND_Y}" fill="#f7f9fc"/>',
              f'<rect x="24" y="{CH4_BAND_Y + 6}" width="1232" height="40" rx="10" fill="#e8eef5"/>',
              f'<text x="40" y="{CH4_BAND_Y + 33}" font-size="19" font-weight="700" fill="#142b43">'
-             f'Explorer 보조 띠 — Chapter {number} 세부 빌딩블록 (강의안 PART 00 표 기준)</text>']
+             f'Explorer 보조 띠 — Chapter {number} 세부 빌딩블록 ({basis} 기준)</text>']
     blocks, y = [], CH4_BAND_Y + 54
     for label, sub, dashed, items in rows:
         parts.append(f'<rect x="24" y="{y}" width="1232" height="{CH4_ROW_H}" rx="12" fill="#ffffff" stroke="#e1e7ef"/>')
@@ -315,7 +315,7 @@ def supplement_band(number, rows, foot):
     return "".join(parts), blocks
 
 
-def build_progress_chapter(number, source, progress, rows, foot):
+def build_progress_chapter(number, source, progress, rows, foot, basis="강의안 PART 00 표"):
     """Progress map (unchanged) + supplement band, for the chapters that share that layout."""
     raw = (ROOT / source).read_bytes()
     src = raw.decode("utf-8")
@@ -340,7 +340,7 @@ def build_progress_chapter(number, source, progress, rows, foot):
     head = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" '
     if not out.startswith(head) or not out.endswith("</svg>"):
         raise SystemExit("unexpected progress map SVG header or footer")
-    band, extra = supplement_band(number, rows, foot)
+    band, extra = supplement_band(number, rows, foot, basis)
     out = ('<svg class="ax-blocks-svg" data-generated-from="' + source + '" data-supplement-from="' + str(CH4_BAND_Y)
            + '" xmlns="http://www.w3.org/2000/svg" width="1280" height="' + str(CH4_HEIGHT) + '" viewBox="0 0 1280 '
            + str(CH4_HEIGHT) + '" ' + out[len(head):-len("</svg>")] + band + "</svg>")
@@ -377,7 +377,7 @@ CH5_PROGRESS = {
     "Multi-Agent / MCP": ("bb.control.multi-agent-mcp", "CONTROL", "NOT_IMPLEMENTED", "후속 Chapter 범위."),
     "PDF · Embedding": ("bb.data.pdf-embedding", "DATA_OPS", "PARTIAL", "Indexing Graph의 순서를 합성 파일로 보여 준다. 실제 PDF와 Embedding은 쓰지 않는다."),
     "Supabase · pgvector": ("bb.data.supabase-pgvector", "DATA_OPS", "NOT_IMPLEMENTED", "공개 실습은 DB에 연결하지 않는다. 저장소는 메모리다."),
-    "LangSmith": ("bb.data.langsmith", "DATA_OPS", "NOT_IMPLEMENTED", "공개 실습은 추적을 끄고 실행한다. Node별 기록은 State의 trace로 본다."),
+    "LangSmith": ("bb.data.langsmith", "DATA_OPS", "NOT_IMPLEMENTED", "강의 STEP 01에서 추적 환경변수를 false로 두고 실행한다. Node별 기록은 State의 trace로 본다."),
     "GitHub · CI": ("bb.data.github-ci", "DATA_OPS", "PARTIAL", "실습 파일과 점검 실행기의 회귀 테스트가 있다. 실행 흐름 단계가 아니다."),
 }
 CH5_ROWS = [
@@ -411,7 +411,7 @@ CH5_FOOT = "보조 띠는 Explorer가 강의안 표로 그린 것이며 강의 �
 
 
 def build_ch05():
-    return build_progress_chapter("05", CH5_SOURCE, CH5_PROGRESS, CH5_ROWS, CH5_FOOT)
+    return build_progress_chapter("05", CH5_SOURCE, CH5_PROGRESS, CH5_ROWS, CH5_FOOT, "강의안")
 
 
 CH5 = ROOT / "architecture" / "chapter05"

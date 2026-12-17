@@ -53,6 +53,7 @@ STATE, REDUCER, NODE, EDGE_B, COMPILE = ("bb.graph." + x for x in ("state", "red
 QUERY, INDEXING, SKIPPED, GUARD = ("bb.workflow." + x for x in ("query", "indexing", "skipped", "citation-guard"))
 EQUAL, MATRIX, MUTATION = ("bb.check." + x for x in ("equivalence", "failure-matrix", "mutation"))
 SEARCH, EVIDENCE, ANSWER, DOCS, AGENT = ("bb.previous." + x for x in ("retrieval", "evidence", "lcel", "indexing", "deep-agents"))
+NODE_WHEN, INDEX_WHEN = "항상 지나간다. 앞에서 ERROR가 났으면 업무 없이 SKIPPED", "항상 지나간다. 앞에서 멈췄으면 업무 없이 SKIPPED"
 F, D, K = "FUNCTION", "DATA_OBJECT", "CLASS"
 # key: (이름, 표시 이름, 종류, 설명, 입력, 출력, 조건, 블록, 강의 STEP)
 SYMBOLS = {
@@ -77,7 +78,7 @@ SYMBOLS = {
     "docs": ("DOCS", "DOCS — 합성 문서 6건", D, "가상 현장의 교육용 문서. LADDER-00은 이전 판이라 검색 대상이 아니다.",
              None, "문서 6건", "항상", [DOCS], ["STEP 09"]),
     "generate": ("generate", "generate — 생성 Node", F, "근거가 충분한지 확인하고, 충분할 때만 답변 함수를 부른다.",
-                 "State", "evidence_status, selected, draft, model_calls, trace", "retrieve가 성공했을 때", [NODE, QUERY], ["STEP 10", "STEP 12-A"]),
+                 "State", "evidence_status, selected, draft, model_calls, trace", NODE_WHEN, [NODE, QUERY], ["STEP 10", "STEP 12-A"]),
     "check_evidence": ("check_evidence", "check_evidence() — 근거 충분성", F,
                        "질문 낱말을 모두 덮는 후보만 근거로 본다. 값이 없거나 서로 다른 값이 있으면 충분하지 않다.",
                        "question, hits", "근거 상태, 선택 근거", "generate Node 안", [EVIDENCE], ["STEP 12-A"]),
@@ -86,7 +87,7 @@ SYMBOLS = {
     "answer_model": ("answer_model", "answer_model() — 규칙 답변 함수", F, "선택 근거에서 값을 꺼내는 규칙 함수다. 실제 LLM이 아니다.",
                      "question, 선택 근거", "답, 인용", "근거가 SUFFICIENT일 때만", [ANSWER], ["STEP 12-A"]),
     "validate": ("validate", "validate — 검증 Node", F, "초안의 인용을 검사해 최종 답 또는 보류를 정한다.",
-                 "State", "answer, sources, abstained, status, code, trace", "generate가 성공했을 때", [NODE, QUERY], ["STEP 11", "STEP 12-A"]),
+                 "State", "answer, sources, abstained, status, code, trace", NODE_WHEN, [NODE, QUERY], ["STEP 11", "STEP 12-A"]),
     "citation_guard": ("citation_guard", "citation_guard() — 인용 검사", F,
                        "인용이 선택 근거 안에 있는지, 답의 값이 인용 문서에 있는지 확인한다.",
                        "초안, 선택 근거", "OK 또는 REJECTED와 사유", "보류가 아닌 초안", [GUARD], ["STEP 12-A"]),
@@ -107,15 +108,15 @@ SYMBOLS = {
     "check_file": ("check_file", "check_file — 같은 파일인가", F, "파일 해시가 저장소에 있으면 중복으로 거부한다.",
                    "파일 해시", "RUNNING 또는 DUPLICATE", "항상 첫 Node", [INDEXING, NODE], ["STEP 08-A"]),
     "load": ("load", "load — 본문 읽기", F, "합성 파일의 쪽별 본문을 State에 넣는다.",
-             "합성 파일", "pages", "중복이 아닐 때", [INDEXING, NODE], ["STEP 08-A"]),
+             "합성 파일", "pages", INDEX_WHEN, [INDEXING, NODE], ["STEP 08-A"]),
     "split": ("split", "split — 문장으로 나누기", F, "마침표를 기준으로 본문을 나눈다.",
-              "pages", "chunks", "본문을 읽었을 때", [INDEXING, NODE], ["STEP 08-A"]),
+              "pages", "chunks", INDEX_WHEN, [INDEXING, NODE], ["STEP 08-A"]),
     "embed": ("embed", "embed — 교육용 숫자 만들기", F, "글자 수와 빈칸 수로 숫자 두 개를 만든다. 의미를 담은 Embedding이 아니다.",
-              "chunks", "vectors", "청크가 있을 때", [INDEXING, NODE], ["STEP 08-A"]),
+              "chunks", "vectors", INDEX_WHEN, [INDEXING, NODE], ["STEP 08-A"]),
     "store_rows": ("store_rows", "store — 행 저장", F, "청크와 숫자를 저장한다. 아직 활성 문서가 아니다.",
-                   "chunks, vectors", "stored", "임베딩이 끝났을 때", [INDEXING, NODE], ["STEP 08-A"]),
+                   "chunks, vectors", "stored", INDEX_WHEN, [INDEXING, NODE], ["STEP 08-A"]),
     "verify": ("verify", "verify — 다시 세고 활성화", F, "저장소의 행 수를 다시 세어 맞을 때만 활성화한다.",
-               "stored, 저장소", "ACTIVE 또는 VERIFY_FAILED", "저장이 끝났을 때", [INDEXING, NODE], ["STEP 08-A"]),
+               "stored, 저장소", "ACTIVE 또는 VERIFY_FAILED", INDEX_WHEN, [INDEXING, NODE], ["STEP 08-A"]),
     "file": ("FILE", "FILE — 합성 파일 1개", D, "두 쪽짜리 합성 파일. 실제 PDF가 아니다.",
              None, "이름, 해시, 본문", "항상", [DOCS], ["STEP 08-A"]),
     "index_state": ("IndexState", "IndexState — 적재 State", K, "trace만 이어 붙이고 나머지는 덮어쓴다.",
@@ -305,6 +306,18 @@ def replay(graph, start):
     return steps, state
 
 
+def chain(graph):
+    """등록된 고정 Edge를 START부터 이어지는 순서로 돌려준다."""
+    after = {e.source: e.target for e in graph.get_graph().edges}
+    pairs, here = [], "__start__"
+    while here in after:
+        pairs.append((here, after[here]))
+        here = after[here]
+    if len(pairs) != len(graph.get_graph().edges):
+        raise SystemExit("고정 Edge가 한 줄이 아니다")
+    return pairs
+
+
 def mark_of(update):
     return update["trace"][0].split(":")[1]
 
@@ -321,23 +334,38 @@ def trace_table(steps):
                  [[node, ids(update["trace"]), ids(after["trace"])] for node, _before, update, after in steps])
 
 
+def next_steps(pipe, edges):
+    """단계마다 다음에 실행되는 단계. 데이터·State(오른쪽 줄)는 실행 순서가 없으므로 값을 건네받는 단계를 적는다."""
+    data = {o[0] for o in OCC[pipe] if o[2] == X}
+    visited = list(dict.fromkeys(end for e in edges for end in EDGE[e][2:4] if end not in data))
+    following = {a: LABEL[b] for a, b in zip(visited, visited[1:])} | {visited[-1]: None}
+    for e in edges:
+        if EDGE[e][2] in data:
+            following.setdefault(EDGE[e][2], LABEL[EDGE[e][3]])
+    return following
+
+
 def scenario(pipe, key, label, desc, edges, details, result, lesson, reproduce, kind="EXECUTION"):
-    """details: {occurrence_id: (입력, 출력, 판정, 사유[, 표, ...])}. 실행한 단계에는 빠짐없이 결과가 있어야 한다."""
+    """edges: 실제 실행 순서로 적은 연결선 목록. 화면의 번호와 재생이 이 순서를 따른다.
+    details: {occurrence_id: (입력, 출력, 판정, 사유[, 표, ...])}. 실행한 단계에는 빠짐없이 결과가 있어야 한다."""
+    if len(edges) != len(set(edges)):
+        raise SystemExit(f"{pipe}.{key}: 같은 연결선이 두 번 있다")
     used = {end for e in edges for end in EDGE[e][2:4]}
     if used != set(details):
         raise SystemExit(f"{pipe}.{key}: 연결선과 단계 결과가 다르다 {sorted(used ^ set(details))}")
     order = [o[0] for o in OCC[pipe] if o[0] in used]
+    following = next_steps(pipe, edges)
     steps = []
-    for n, oid in enumerate(order):
+    for oid in order:
         gin, gout, verdict, reason, *tables = details[oid]
         step = {"occurrence_id": oid, "input": text(gin), "output": text(gout), "verdict": verdict, "reason": reason,
-                "next": LABEL[order[n + 1]] if n + 1 < len(order) else None, "lesson_ref": LESSON[oid],
+                "next": following[oid], "lesson_ref": LESSON[oid],
                 "evidence": "LAB_OUTPUT" if kind == "EXECUTION" else "SYNTHETIC_DISPLAY"}
         if tables:
             step["tables"] = tables
         steps.append(step)
     return {"scenario_id": f"{pipe}.fixture.{key}", "scenario_key": key, "pipeline_id": pipe, "modes": ["FIXTURE"], "kind": kind,
-            "label": label, "description": desc, "edge_ids": [e[0] for e in EDGES if e[0] in edges], "occurrence_ids": order,
+            "label": label, "description": desc, "edge_ids": list(edges), "occurrence_ids": order,
             "outcome": {"http_status": None, "result": result, "chain": "not_invoked (실제 모델 호출 0)"},
             "external_calls": dict.fromkeys(("db_connect", "db_query", "embedding_api", "chat_api", "trace_api"), 0),
             "lesson_ref": lesson, "reproduce": reproduce, "step_details": steps}
@@ -355,7 +383,8 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 12-A"
         raise SystemExit(f"{key}: stream과 run_graph 결과가 다르다")
     marks = {node: mark_of(update) for node, _b, update, _a in steps}
     command = f'ask --question "{question}" --k {k}' + (f" --fault {fault}" if fault != "none" else "")
-    edges = {"qe-run", "qe-input", "qe-wrap", "qe-compiled", "qe-invoke", "qe-search", "qe-r-g", "qe-g-v", "qe-end", "qe-output", "qe-print"}
+    # 그래프는 파일을 불러올 때 먼저 만들어진다
+    edges = ["qe-wrap", "qe-run", "qe-input", "qe-compiled", "qe-invoke", "qe-search"]
     name = lambda n: n.strip("_").upper() if n.startswith("__") else n
     d = {
         "q-cli": command_step(command, "run_graph()"),
@@ -363,7 +392,7 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 12-A"
                   table("시작 State", ["키", "값"], [[a, text(b)] for a, b in start.items()])),
         "q-input": (f"질문 {len(question)}자 · k={k}", "통과", "PASS", "그래프를 실행하기 전에 검사한다."),
         "q-build": ("Node 3개 · 고정 Edge 4개", "compile된 그래프", "INFO", "실습 파일을 불러올 때 한 번 만들었다. 질문마다 다시 만들지 않는다.",
-                    table("고정 Edge", ["출발", "도착"], [[name(e.source), name(e.target)] for e in L.QUERY_GRAPH.get_graph().edges])),
+                    table("고정 Edge", ["출발", "도착"], [[name(a), name(b)] for a, b in chain(L.QUERY_GRAPH)])),
         "q-guarded": ("retrieve · generate · validate", "감싼 Node 3개", "INFO", "앞에서 ERROR가 났으면 SKIPPED만 남기게 한다."),
     }
     reads = {"retrieve": ("question", "k"), "generate": ("question", "hits"), "validate": ("selected", "draft")}
@@ -373,12 +402,12 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 12-A"
                           VERDICT[marks[node]], REASON[marks[node]], change_table(before, update, after))
     if marks["retrieve"] == "ERROR":
         d["q-search"] = (f"k={k}", "예외 " + out["code"], "HOLD", "실패를 일부러 넣었다. 문서를 읽기 전에 멈췄다.")
-        edges |= {"qe-fail-r", "qe-state-f", "qe-state-sg", "qe-state-sv"}
+        edges += ["qe-fail-r", "qe-state-f", "qe-r-g", "qe-state-sg", "qe-g-v", "qe-state-sv"]
     else:
         hits, terms = out["hits"], question.split()
         status, selected = L.check_evidence(question, hits)
         enough = status == "SUFFICIENT"
-        edges |= {"qe-docs", "qe-state-r", "qe-evidence", "qe-draft"} | ({"qe-model"} if enough else set())
+        edges += ["qe-docs", "qe-state-r", "qe-r-g", "qe-evidence", "qe-draft"] + (["qe-model"] if enough else [])
         d["q-docs"] = ("문서 6건", f"활성 {sum(x['active'] for x in L.DOCS)}건", "INFO", "이전 판은 검색 전에 뺀다.",
                        table("합성 문서", ["id", "판", "활성", "본문"],
                              [[x["id"], x["version"], "예" if x["active"] else "아니요", x["text"]] for x in L.DOCS]))
@@ -394,12 +423,12 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 12-A"
                            table("후보별 확인", ["id", "질문 낱말을 모두 덮나", "값"], rows, None if rows else "후보가 없다."))
         if marks["generate"] == "ERROR":
             d["q-draft"] = (status, "예외 " + out["code"], "HOLD", "답변 함수에서 예외가 났다.")
-            d["q-model"] = (ids(selected), "예외 " + out["code"], "HOLD", "실패를 일부러 넣었다. 시도도 모델 호출 1회로 센다.")
-            edges |= {"qe-fail-g", "qe-state-f", "qe-state-sv"}
+            d["q-model"] = (ids(selected), "예외 " + out["code"], "HOLD", "실패를 일부러 넣었다. 시도한 호출도 model_calls 1로 센다. 실제 LLM은 아니다.")
+            edges += ["qe-fail-g", "qe-state-f", "qe-g-v", "qe-state-sv"]
         else:
             draft = final["draft"]
-            edges |= {"qe-state-g", "qe-citation", "qe-state-v"}
-            d["q-draft"] = (status, f"{draft['answer']} · 인용 {ids(draft['sources'])} · 모델 호출 {final['model_calls']}", "PASS" if enough else "HOLD",
+            edges += ["qe-state-g", "qe-g-v", "qe-citation", "qe-state-v"]
+            d["q-draft"] = (status, f"{draft['answer']} · 인용 {ids(draft['sources'])} · 답변 함수 호출(model_calls) {final['model_calls']}", "PASS" if enough else "HOLD",
                             "근거가 충분해 답변 함수를 불렀다." + (" 그 뒤 인용에 FAKE-99를 끼워 넣었다." if fault == "citation" else "") if enough
                             else "근거가 부족해 모델을 부르지 않았다.")
             if enough:
@@ -410,6 +439,7 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 12-A"
                    "인용이 모두 선택 근거 안에 있다." if verdict == "OK" else "선택 근거에 없는 인용이 있다.")
             d["q-citation"] = (f"인용 {ids(draft['sources'])} · 선택 근거 {ids(selected)}", verdict + (f" · {code}" if code else ""),
                                "PASS" if verdict == "OK" else "HOLD", why)
+    edges += ["qe-end", "qe-output", "qe-print"]
     if out["status"] == "ERROR":
         d["q-failed"] = (out["code"], out["answer"], "HOLD", "예외를 밖으로 던지지 않고 ERROR 상태로 바꿨다.")
     d["q-state"] = ("Node가 돌려준 dict", f"status={final['status']} · trace {len(final['trace'])}개", "INFO",
@@ -420,7 +450,7 @@ def query_scenario(key, label, desc, question, fault="none", lesson=("STEP 12-A"
     d["q-print"] = ("출력 dict", out["status"], "PASS" if done else "HOLD", "답과 출처를 출력했다." if done else "답하지 않고 사유를 남겼다.",
                     result_table(out))
     result = (f"{out['status']} · 답 {out['answer']} · 인용 {ids(out['sources'])}" if done
-              else f"{out['status']} · {out['code'] or out['evidence_status']} · 모델 호출 {out['model_calls']}")
+              else f"{out['status']} · {out['code'] or out['evidence_status']} · 답변 함수 호출(model_calls) {out['model_calls']}")
     return scenario("query", key, label, desc, edges, d, result, list(lesson), f"{CLI} {command}")
 
 
@@ -435,7 +465,7 @@ def invalid_scenario():
          "q-print": (code, "종료 코드 2", "HOLD", "오류를 출력하고 끝난다. State도 trace도 없다.")}
     return scenario("query", "invalid-input", "잘못된 입력 — 그래프 실행 전에 막는다",
                     "빈 질문은 그래프를 시작하기 전에 거부한다. State의 TypedDict 선언은 실행 중에 값을 검사하지 않기 때문이다.",
-                    {"qe-run", "qe-input", "qe-invalid"}, d, f"종료 코드 2 · {code}", ["STEP 08"], f'{CLI} ask --question " "')
+                    ["qe-run", "qe-input", "qe-invalid"], d, f"종료 코드 2 · {code}", ["STEP 08"], f'{CLI} ask --question " "')
 
 
 def index_scenario(key, label, desc, fault):
@@ -453,16 +483,21 @@ def index_scenario(key, label, desc, fault):
          "i-guard": ("Node 6개", "감싼 Node 6개", "INFO", "앞에서 멈췄으면 SKIPPED만 남기게 한다."),
          "i-file": (L.FILE["name"], f"{len(L.FILE['pages'])}쪽", "INFO", "합성 파일이다. 실제 PDF가 아니다.",
                     table("합성 파일", ["쪽", "본문"], [[n, p] for n, p in enumerate(L.FILE["pages"], 1)]))}
+    reads = {"check_file": "파일 해시", "load": "fault · FILE 본문", "split": "pages", "embed": "chunks", "store": "chunks · vectors",
+             "verify": "stored · 저장소의 행 수"}
     for oid, (node, before, update, after) in zip(INDEX_NODES, steps):
         mark = mark_of(update)
         code = f" · {update['code']}" if update.get("code") else ""
-        d[oid] = (f"status={before['status']}" if mark == "SKIPPED" else "앞 단계까지의 State", ids(update["trace"]) + code,
+        d[oid] = (f"status={before['status']}" if mark == "SKIPPED" else reads[node], ids(update["trace"]) + code,
                   VERDICT[mark], REASON[mark], change_table(before, update, after))
     ok = out["status"] == "ACTIVE"
     d["i-state"] = ("Node가 돌려준 dict", f"status={final['status']} · trace {len(final['trace'])}개", "INFO", "trace만 이어 붙인다.", trace_table(steps))
     d["i-print"] = ("최종 State와 저장소", out["status"], "PASS" if ok else "HOLD",
                     "다시 센 행 수가 맞아 활성화했다." if ok else "이 실행에서는 새로 활성화하지 않았다.", result_table(out))
-    edges = {e[0] for e in EDGES if e[0].startswith("ie-")} - ({"ie-pages"} if mark_of(steps[1][2]) != "OK" else set())
+    edges = ["ie-run", "ie-build", "ie-wrap", "ie-invoke", "ie-file", "ie-state-1"]      # Node마다 State를 갱신한 뒤 다음 Node로 간다
+    for n in range(2, len(INDEX_NODES) + 1):
+        edges += [f"ie-edge-{n - 1}"] + (["ie-pages"] if n == 2 and mark_of(steps[1][2]) == "OK" else []) + [f"ie-state-{n}"]
+    edges += ["ie-end", "ie-print"]
     result = f"{out['status']} · 저장 행 {out['stored_rows']} · 활성 {'예' if out['active'] else '아니요'}"
     return scenario("indexing", key, label, desc, edges, d, result, ["STEP 08-A"], f"{CLI} index --fault {fault}")
 
@@ -480,7 +515,7 @@ def compare_scenario():
          "c-print": ("행 18개", f"equal {equal} · total {total}", "PASS", "두 방식의 동작이 같다.")}
     return scenario("checks", "compare", "동등성 — 직접 실행과 그래프 18건",
                     "같은 질문을 두 방식으로 실행해 출력 키 8개를 비교한다. 같다는 것은 동작이 같다는 뜻이며 정확도가 올랐다는 뜻이 아니다.",
-                    {"ce-compare", "ce-direct", "ce-graph", "ce-compare-out"}, d, f"{equal}/{total} 같음", ["STEP 15-A", "T5"], f"{CLI} compare")
+                    ["ce-compare", "ce-direct", "ce-graph", "ce-compare-out"], d, f"{equal}/{total} 같음", ["STEP 15-A", "T5"], f"{CLI} compare")
 
 
 def fault_scenario():
@@ -500,7 +535,7 @@ def fault_scenario():
                      table("비교", ["방식", "결과"], [["직접 실행", direct], ["그래프", state]]))}
     return scenario("checks", "fault-difference", "정해 둔 차이 — 실패했을 때",
                     "검색 실패를 똑같이 넣으면 직접 실행은 예외를 그대로 던지고, 그래프는 ERROR 상태와 기록을 남기고 끝난다. 의도한 차이다.",
-                    {"ce-fault-direct", "ce-fault-graph", "ce-direct-out", "ce-graph-out"}, d, "직접 실행은 예외 · 그래프는 ERROR 상태",
+                    ["ce-fault-graph", "ce-fault-direct", "ce-direct-out", "ce-graph-out"], d, "직접 실행은 예외 · 그래프는 ERROR 상태",
                     ["STEP 15-A"], f"{CLI} compare --fault retrieve")
 
 
@@ -514,7 +549,7 @@ def matrix_scenario():
          "c-print": ("행별 결과", f"passed {passed} · total {total}", "PASS", "종료 코드 0.")}
     return scenario("checks", "matrix", "Failure Matrix — 기대값과 비교",
                     "실행 전에 적어 둔 기대값과 실제 결과를 비교한다. 한 행이라도 다르면 종료 코드 1로 끝난다.",
-                    {"ce-matrix", "ce-expected", "ce-matrix-out"}, d, f"{passed}/{total} PASS", ["STEP 14-A"], f"{CLI} matrix")
+                    ["ce-matrix", "ce-expected", "ce-matrix-out"], d, f"{passed}/{total} PASS", ["STEP 14-A"], f"{CLI} matrix")
 
 
 def mutation_scenario():
@@ -531,7 +566,7 @@ def mutation_scenario():
          "c-print": ("변이별 결과", f"killed {killed} · total {total}", "INFO", "살아남은 변이를 숨기지 않고 기록한다.")}
     return scenario("checks", "mutation", "변이 시험 — 매트릭스는 충분한가",
                     "코드를 한 곳씩 일부러 망가뜨려 매트릭스가 잡아내는지 본다. 살아남은 변이는 시험이 빠졌거나 동작이 정말 같은 경우다. 어느 쪽인지는 과제 4에서 조사한다.",
-                    {"ce-mutate", "ce-mutants", "ce-mutate-matrix", "ce-expected", "ce-mutate-out"}, d,
+                    ["ce-mutate", "ce-mutants", "ce-mutate-matrix", "ce-expected", "ce-mutate-out"], d,
                     f"{killed}/{total} 검출 · {total - killed}종 생존", ["STEP 15-B", "20.7 과제 4"], f"{CLI} mutate")
 
 
@@ -550,7 +585,7 @@ def reducer_scenario():
                            [["Reducer 있음", yes["value"], text(yes["events"])], ["Reducer 없음", no["value"], text(no["events"])]]))}
     return scenario("checks", "reducer", "Reducer가 있을 때와 없을 때",
                     "Node a와 b가 events를 하나씩 돌려준다. Reducer가 있으면 둘 다 남고, 없으면 마지막 값만 남는다.",
-                    {"ce-with", "ce-without", "ce-with-out", "ce-without-out"}, d,
+                    ["ce-with", "ce-without", "ce-with-out", "ce-without-out"], d,
                     f"있음 {text(yes['events'])} · 없음 {text(no['events'])}", ["STEP 04"], f"{CLI} reducer")
 
 
@@ -561,12 +596,12 @@ def agent_scenario():
                ["실행 한도", "그래프 단계 10", "모델 12 · Tool 12 · 검색 4 · 180초 등"],
                ["가상환경", "Starter Kit 환경", "Chapter 04 Deep Agents 전용 환경"],
                ["맞는 일", "단계가 정해진 적재와 답변", "질문마다 조사 순서가 다른 일"]],
-              "강의안 20.6의 비교를 옮긴 설명이다. 이 화면에서 실행한 결과가 아니다.")
+              "한도 숫자는 공개된 Chapter 04 예제의 limits.py 기본값이다. 이 화면에서 실행한 결과가 아니다.")
     d = {"c-agent": ("질문", "실행하지 않음", "INFO", "Chapter 04 확장 실습에서 다룬다.", t),
          "c-print": ("비교 설명", "선택 기준", "INFO", "단계가 정해져 있으면 고정 Workflow를 먼저 고른다.")}
     return scenario("checks", "deep-agent-boundary", "Deep Agent와 무엇이 다른가 (설명용)",
                     "Deep Agent도 안에서는 그래프로 실행되지만 다음 단계를 모델이 고른다. 이 Chapter의 그래프와 연결하지 않으며 여기서는 실행하지 않았다.",
-                    {"ce-agent"}, d, "설명용 (실행 없음)", ["20.6 이론", "D1"], "(실행하지 않음 — Chapter 04 Deep Agents 예제 참고)", "HANDOFF_EXPLANATION")
+                    ["ce-agent"], d, "설명용 (실행 없음)", ["20.6 이론", "D1"], "(실행하지 않음 — Chapter 04 Deep Agents 예제 참고)", "HANDOFF_EXPLANATION")
 
 
 def scenarios():
@@ -581,7 +616,7 @@ def scenarios():
         query_scenario("ambiguous", "근거 부족 — 보유인지 필요인지 모호하다", "보유 수량 8개와 필요 수량 10개가 모두 맞는다. 하나를 고르지 않고 보류한다.", "A동 안전대 수량"),
         query_scenario("retrieve-error", "검색 실패 — 뒤 Node는 SKIPPED", "검색에서 예외가 나도 고정 Edge를 따라 끝까지 간다. 뒤 Node는 trace만 남긴다.",
                        harness, "retrieve", ("STEP 14", "STEP 14-A")),
-        query_scenario("generate-error", "생성 실패 — validate는 SKIPPED", "답변 함수에서 예외가 났다. 시도한 모델 호출 1회는 그대로 센다.",
+        query_scenario("generate-error", "생성 실패 — validate는 SKIPPED", "답변 함수에서 예외가 났다. 시도한 호출 1회는 model_calls에 그대로 센다.",
                        harness, "generate", ("STEP 14", "STEP 14-A")),
         query_scenario("fake-citation", "인용 조작 — 거부하고 보류", "생성 뒤 인용에 없는 문서(FAKE-99)를 끼워 넣었다. 인용 검사가 거부해 답을 내보내지 않는다.",
                        harness, "citation", ("STEP 12-A", "STEP 14")),
@@ -618,6 +653,8 @@ def release():
     checks = [
         ("EXPLORER_BASELINE", "공개 실습 파일 실행", "PASS", "ch05_graph_lab.py를 실제로 실행해 모든 실행 시나리오의 단계 값을 만들었다. 같은 생성기를 다시 실행해 값이 같은지 시험한다."),
         ("EXPLORER_BASELINE", "소스 위치 고정", "PASS", "함수 위치는 공개 저장소의 Commit 하나에 고정한 GitHub 링크로 연결한다."),
+        ("EXPLORER_BASELINE", "교수자 공개 지시", "PASS",
+         "교수자가 Chapter 05 작업을 마치면 병합까지 진행하도록 지시했다(2026-12-17). 이 지시는 NOT_VERIFIED 항목을 검증 완료로 바꾸지 않는다."),
         ("RAG_OPERATION", "실제 모델 · Embedding · DB 실행", "NOT_VERIFIED", "실행하지 않았다. 답변은 규칙 함수가 만들고 저장소는 메모리다."),
         ("SEMANTIC", "답변 품질", "NOT_VERIFIED", "합성 문서 6건과 질문 6개의 결과를 실제 성능으로 해석하지 않는다."),
         ("PUBLICATION", "공개 범위 · 비밀정보 검사", "PASS", "비밀값, 내부 경로, 비공개 자료 패턴 0건(check_public_scope.py, 로컬 실행)."),
