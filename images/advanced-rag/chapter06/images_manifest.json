@@ -1,0 +1,148 @@
+{
+ "chapter": "advanced-rag/chapter06",
+ "source_of_truth": "book/lessons/advanced-rag/chapter06/chapter06.md (v0.7) · ch06_control_lab.py · lesson21_lab.py 실행 결과",
+ "render": "headless Chrome, Malgun Gothic · SVG 1280x720 → PNG 1920x1080",
+ "notes": "SVG의 sha256과 bytes는 줄바꿈 LF 기준. 합성 수치는 실습 파일로 재현한다.",
+ "files": [
+  {
+   "file": "advanced_rag_ch06_00_progress.svg",
+   "sha256": "010bd60bdf551b50e199843f4f1a57745777f5112e16550bef76ff16b8168095",
+   "bytes": 13488,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 00 · 학습 지도",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~05 누적 빌딩블록",
+   "caption": "기술별 학습 범위 지도(파랑 이전 · 주황 이번 · 회색 이후)"
+  },
+  {
+   "file": "advanced_rag_ch06_00_progress.png",
+   "sha256": "7b44fcbc0520f7964b43ea6881355c90677dbc939adf0cc0985b28e7d4b7cbed",
+   "bytes": 200151,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 00 · 학습 지도",
+   "insert_after_heading": "PART 00 > 전체 아키텍처 — Chapter 01~05 누적 빌딩블록",
+   "caption": "기술별 학습 범위 지도(파랑 이전 · 주황 이번 · 회색 이후)"
+  },
+  {
+   "file": "ch06_01_architecture.svg",
+   "sha256": "1fe932a73e9fe7be964cb2a828484174b96431ac5bd9811608855bccd55605bd",
+   "bytes": 13261,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 00 · 두 파이프라인",
+   "insert_after_heading": "PART 00 > 두 파이프라인 — Chapter 06 전체 실행 흐름",
+   "caption": "조건 분기가 생긴 Query Graph와 승인을 기다리는 Indexing Graph"
+  },
+  {
+   "file": "ch06_01_architecture.png",
+   "sha256": "9c32ac1e0336a892ac428a42f9857cc5b761854aae1df2b5c7e02b033e6dc271",
+   "bytes": 137287,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 00 · 두 파이프라인",
+   "insert_after_heading": "PART 00 > 두 파이프라인 — Chapter 06 전체 실행 흐름",
+   "caption": "조건 분기가 생긴 Query Graph와 승인을 기다리는 Indexing Graph"
+  },
+  {
+   "file": "ch06_02_conditional_edge.svg",
+   "sha256": "5e0934a24c3efd400ab3e7ed4b08799484ade00f2e145906f61f143d255ddb30",
+   "bytes": 14142,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 01 21.1 · STEP 03 · STEP 04 · STEP 04-A",
+   "insert_after_heading": "PART 01 > 21.1 이론 (18분)",
+   "caption": "고정 Edge와 조건 Edge의 방문 기록 비교, Command와 고정 Edge"
+  },
+  {
+   "file": "ch06_02_conditional_edge.png",
+   "sha256": "4d4d232bdcfecf292ebd0fe8253df77172ed18e5fc2bd452aa7ca6c2e6d19f69",
+   "bytes": 154832,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 01 21.1 · STEP 03 · STEP 04 · STEP 04-A",
+   "insert_after_heading": "PART 01 > 21.1 이론 (18분)",
+   "caption": "고정 Edge와 조건 Edge의 방문 기록 비교, Command와 고정 Edge"
+  },
+  {
+   "file": "ch06_03_checkpoint_thread.svg",
+   "sha256": "b26039b095778a360db932ef983ac40941add6f351a8b51169620d75e5a29d4e",
+   "bytes": 13690,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 02 21.2 · STEP 05~08",
+   "insert_after_heading": "PART 02 > 21.2 이론 (18분)",
+   "caption": "Checkpoint와 Thread, 소유자 확인, 메모리 저장의 한계"
+  },
+  {
+   "file": "ch06_03_checkpoint_thread.png",
+   "sha256": "9b5d72b8a3045e0aa4e89b35e97dcfc8e9ba3fed7b9ef0d0f2c3bdf01fade37e",
+   "bytes": 145430,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 02 21.2 · STEP 05~08",
+   "insert_after_heading": "PART 02 > 21.2 이론 (18분)",
+   "caption": "Checkpoint와 Thread, 소유자 확인, 메모리 저장의 한계"
+  },
+  {
+   "file": "ch06_04_turn_reset.svg",
+   "sha256": "e86b428d46f4f02f928af9ea9d5ca704271f4fd1f17a4d090aa0a0862b8333ef",
+   "bytes": 9621,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 03 21.3 · STEP 09 · STEP 09-A · STEP 10",
+   "insert_after_heading": "PART 03 > 21.3 이론 (18분)",
+   "caption": "턴이 시작될 때 비울 값과 Thread에 남길 값"
+  },
+  {
+   "file": "ch06_04_turn_reset.png",
+   "sha256": "ff80af93e902e9223f524ced44d79e4007dc396196383e07ccb592213fb7ccdb",
+   "bytes": 127904,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 03 21.3 · STEP 09 · STEP 09-A · STEP 10",
+   "insert_after_heading": "PART 03 > 21.3 이론 (18분)",
+   "caption": "턴이 시작될 때 비울 값과 Thread에 남길 값"
+  },
+  {
+   "file": "ch06_05_approval.svg",
+   "sha256": "cd324864a2abf004c08ecba973675081b9236c42917e53357aed0fb775cb510f",
+   "bytes": 14557,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 04 21.4 · STEP 13~15-A",
+   "insert_after_heading": "PART 04 > 21.4 이론 (20분)",
+   "caption": "interrupt에서 멈추고 재개하는 흐름과 승인 판정"
+  },
+  {
+   "file": "ch06_05_approval.png",
+   "sha256": "6433406af0b733d28c38a25e0c1dfb39baeb76adeff4df5dec0822faec0c0dfd",
+   "bytes": 148723,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 04 21.4 · STEP 13~15-A",
+   "insert_after_heading": "PART 04 > 21.4 이론 (20분)",
+   "caption": "interrupt에서 멈추고 재개하는 흐름과 승인 판정"
+  },
+  {
+   "file": "ch06_06_matrix_mutation.svg",
+   "sha256": "af99ac4face6c94dbd7207a1cc513778394993f99f66fbead819857c92e35010",
+   "bytes": 10818,
+   "width": 1280,
+   "height": 720,
+   "lecture": "PART 04 · STEP 15-B",
+   "insert_after_heading": "PART 04 > STEP 15-B — 실패 매트릭스와 변이 시험 (기본, 15분)",
+   "caption": "실패 매트릭스와 변이 8종의 결과"
+  },
+  {
+   "file": "ch06_06_matrix_mutation.png",
+   "sha256": "e6466a164c800b2179e771e5c7529eb265d99ae0592cf6622cb67b1ea7bbbe7a",
+   "bytes": 126252,
+   "width": 1920,
+   "height": 1080,
+   "lecture": "PART 04 · STEP 15-B",
+   "insert_after_heading": "PART 04 > STEP 15-B — 실패 매트릭스와 변이 시험 (기본, 15분)",
+   "caption": "실패 매트릭스와 변이 8종의 결과"
+  }
+ ]
+}
