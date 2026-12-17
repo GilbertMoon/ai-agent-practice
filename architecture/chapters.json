@@ -37,9 +37,9 @@
    "chapter_id": "ch05",
    "number": 5,
    "title": "LangGraph 고정 흐름",
-   "status": "PREPARING",
-   "route": null,
-   "release_id": null
+   "status": "PUBLISHED",
+   "route": "chapter05/",
+   "release_id": "ch05-r1"
   },
   {
    "chapter_id": "ch06",
