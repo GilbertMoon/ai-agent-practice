@@ -16,10 +16,10 @@ Invariants enforced here and re-checked by validate_public_data.py:
 
 Deterministic: same inputs -> byte-identical output.
 
-Chapter tables: STAGES/G for chapter02, STAGES3/G3 for chapter03, STAGES4/G4 for chapter04
-and STAGES5/G5 for chapter05 (CHAPTER_TABLES).
+Chapter tables: STAGES/G for chapter02, STAGES3/G3 for chapter03, STAGES4/G4 for chapter04,
+STAGES5/G5 for chapter05 and STAGES6/G6 for chapter06 (CHAPTER_TABLES).
 
-usage: python architecture/scripts/build_abstraction.py [--check] [--chapter chapter02|chapter03|chapter04|chapter05]
+usage: python architecture/scripts/build_abstraction.py [--check] [--chapter chapter02|chapter03|chapter04|chapter05|chapter06]
 """
 import json
 import sys
@@ -812,8 +812,128 @@ G5 = {
     ],
 }
 
+STAGES6 = {
+    "query": [
+        ("q.s1", "1. 명령 · 입력 검사 · 소유자 확인", "그래프를 실행하기 전에 입력과 Thread의 주인을 확인한다."),
+        ("q.s2", "2. 턴 시작 (open_turn)", "이전 턴의 값을 비우고, 범위 밖 질문인지 본다."),
+        ("q.s3", "3. retrieve — 검색과 분기", "근거 상태에 따라 생성, 보류, 종료 중 하나로 간다."),
+        ("q.s4", "4. generate · validate", "근거가 충분할 때만 방문한다."),
+        ("q.s5", "5. abstain · 실패", "보류와 오류를 구분해 기록한다."),
+        ("q.s6", "6. 턴 마무리 (close_turn) · State · 출력", "이력을 남기고 내보낼 키만 출력한다."),
+    ],
+    "indexing": [
+        ("i.s1", "1. 명령과 작업 시작", "소유자를 기록하고 그래프를 시작한다."),
+        ("i.s2", "2. 파일 확인 · 읽기 · 나누기", "중복이거나 읽지 못하면 사람에게 묻지 않고 끝낸다."),
+        ("i.s3", "3. 승인 요청과 멈춤 (interrupt)", "요청을 한 번 만들고 review에서 멈춘다."),
+        ("i.s4", "4. 사람의 결정과 재개", "결정을 확인하고 만료와 내용 변경을 다시 본다."),
+        ("i.s5", "5. 저장 · 다시 세기", "승인한 뒤에만 임베딩하고 저장한다."),
+        ("i.s6", "6. State와 출력", "Node별 기록과 최종 상태를 출력한다."),
+    ],
+    "checks": [
+        ("c.s1", "1. 실행 명령", "확인할 명령 하나를 실행한다."),
+        ("c.s2", "2. 고정 Edge와 조건 Edge 비교", "같은 함수를 두 방식으로 연결해 비교한다."),
+        ("c.s3", "3. Command와 고정 Edge", "둘을 함께 쓰면 둘 다 실행된다."),
+        ("c.s4", "4. Thread와 Checkpoint", "주인만 열 수 있고, 메모리 저장은 프로세스와 함께 사라진다."),
+        ("c.s5", "5. 실패 매트릭스와 변이 시험", "기대값과 비교하고, 망가뜨린 규칙을 잡아내는지 본다."),
+        ("c.s6", "6. 결과 출력", "비교 결과를 출력한다."),
+    ],
+}
+
+G6 = {
+    ("query", 1): [
+        ("q1.cli", "실행 명령", "학생 터미널", "BROWSER", "q.s1", "q-cli", ["q-cli"], "ask 또는 chat 명령을 실행한다.", "명령줄 인자", "함수 호출", "항상"),
+        ("q1.prepare", "그래프 만들기와 실행 전 검사", "입력 · 소유자", "BACKEND", "q.s1", "q-build", ["q-run", "q-chat", "q-build", "q-input", "q-owner"], "그래프를 만들고 질문과 Thread 주인을 확인한다.", "질문, 이름, Thread", "실행 또는 거부", "항상"),
+        ("q1.open", "턴 시작", "open_turn → Router", "BACKEND", "q.s2", "q-open", ["q-open", "q-route-question"], "이전 턴의 값을 비우고 범위 밖 질문인지 본다.", "State", "다음 Node 이름", "항상"),
+        ("q1.retrieve", "검색과 분기", "retrieve → Router", "BACKEND", "q.s3", "q-retrieve", ["q-retrieve", "q-search", "q-route-evidence"], "검색하고 근거 상태로 다음 Node를 고른다.", "question", "생성 · 보류 · 종료", "범위 밖 질문이 아닐 때"),
+        ("q1.docs", "합성 문서 4건", "메모리 상수", "EXTERNAL", "q.s3", "q-docs", ["q-docs"], "가상 현장의 교육용 문서.", "-", "문서", "검색할 때"),
+        ("q1.generate", "생성과 분기", "generate → Router", "BACKEND", "q.s4", "q-generate", ["q-generate", "q-model", "q-route-draft"], "규칙 답변 함수로 초안을 만든다.", "selected", "draft", "근거가 충분할 때만"),
+        ("q1.validate", "인용 검증", "validate", "BACKEND", "q.s4", "q-validate", ["q-validate"], "인용이 고른 근거 안에 있는지 본다.", "draft, selected", "answer 또는 보류", "생성이 성공했을 때만"),
+        ("q1.abstain", "보류", "abstain · 모델 호출 없음", "BACKEND", "q.s5", "q-abstain", ["q-abstain"], "답하지 않고 사유를 남긴다.", "evidence_status", "ABSTAINED", "Router가 고를 때만"),
+        ("q1.failed", "실패 기록", "예외 → ERROR", "BACKEND", "q.s5", "q-failed", ["q-failed"], "예외를 상태와 사유로 바꾼다. 보류로 바꾸지 않는다.", "예외", "ERROR", "예외가 났을 때"),
+        ("q1.close", "턴 마무리", "close_turn → END", "BACKEND", "q.s6", "q-close", ["q-close", "q-output"], "턴 요약과 출처를 이력에 남기고 결과를 고른다.", "status, sources", "turns, 결과 dict", "항상"),
+        ("q1.state", "State", "턴 값 · Thread 이력", "EXTERNAL", "q.s6", "q-state", ["q-state"], "Node가 돌려준 키를 합친다. chat에서는 Checkpoint로 저장된다.", "바꿀 키", "합쳐진 State", "항상"),
+        ("q1.print", "결과 출력", "답변 · 보류 · 오류", "BROWSER", "q.s6", "q-print", ["q-print"], "터미널에 결과를 출력한다.", "결과 dict", "JSON", "항상"),
+    ],
+    ("query", 2): [
+        ("q2.cli", "실행 명령", None, "BROWSER", "q.s1", "q-cli", ["q-cli"], "명령 실행.", "인자", "호출", "항상"),
+        ("q2.run", "run_query() · chat_demo()", None, "BACKEND", "q.s1", "q-run", ["q-run", "q-chat"], "질문 하나 또는 여러 턴을 실행한다.", "질문", "결과", "항상"),
+        ("q2.build", "build_query_graph()", None, "BACKEND", "q.s1", "q-build", ["q-build"], "조건 그래프를 만든다.", "saver", "그래프", "항상"),
+        ("q2.input", "turn_input() · Threads.config()", None, "BACKEND", "q.s1", "q-input", ["q-input", "q-owner"], "입력과 소유자 확인.", "질문, 이름", "통과 또는 거부", "소유자 확인은 chat에서만"),
+        ("q2.open", "open_turn", None, "BACKEND", "q.s2", "q-open", ["q-open"], "이전 턴 비우기.", "State", "비운 값", "항상"),
+        ("q2.route-question", "route_question()", None, "BACKEND", "q.s2", "q-route-question", ["q-route-question"], "범위 밖인가.", "question", "다음 Node", "항상"),
+        ("q2.retrieve", "retrieve", None, "BACKEND", "q.s3", "q-retrieve", ["q-retrieve", "q-search"], "검색 Node.", "question", "근거 상태", "범위 밖 질문이 아닐 때"),
+        ("q2.docs", "DOCS", None, "EXTERNAL", "q.s3", "q-docs", ["q-docs"], "합성 문서.", "-", "문서", "검색할 때"),
+        ("q2.route-evidence", "route_evidence()", None, "BACKEND", "q.s3", "q-route-evidence", ["q-route-evidence"], "근거로 경로 고르기.", "status, evidence_status", "다음 Node", "retrieve 뒤"),
+        ("q2.generate", "generate", None, "BACKEND", "q.s4", "q-generate", ["q-generate", "q-model"], "생성 Node.", "selected", "draft", "근거가 충분할 때만"),
+        ("q2.route-draft", "route_draft()", None, "BACKEND", "q.s4", "q-route-draft", ["q-route-draft"], "생성이 실패했나.", "status", "다음 Node", "generate 뒤"),
+        ("q2.validate", "validate", None, "BACKEND", "q.s4", "q-validate", ["q-validate"], "검증 Node.", "draft", "최종 답", "생성 성공"),
+        ("q2.abstain", "abstain", None, "BACKEND", "q.s5", "q-abstain", ["q-abstain"], "보류 Node.", "evidence_status", "ABSTAINED", "Router가 고를 때만"),
+        ("q2.failed", "failed()", None, "BACKEND", "q.s5", "q-failed", ["q-failed"], "예외를 ERROR로.", "예외", "상태", "예외가 났을 때"),
+        ("q2.close", "close_turn", None, "BACKEND", "q.s6", "q-close", ["q-close"], "턴 마무리.", "status, sources", "turns, source_history", "항상"),
+        ("q2.state", "QueryState", None, "EXTERNAL", "q.s6", "q-state", ["q-state"], "합쳐진 State.", "바꿀 키", "State", "항상"),
+        ("q2.end", "result_of() → END", None, "BACKEND", "q.s6", "q-output", ["q-output"], "내보낼 값.", "State", "결과", "항상"),
+        ("q2.print", "결과 출력", None, "BROWSER", "q.s6", "q-print", ["q-print"], "출력.", "dict", "JSON", "항상"),
+    ],
+    ("indexing", 1): [
+        ("i1.cli", "실행 명령", "학생 터미널", "BROWSER", "i.s1", "i-cli", ["i-cli"], "index 명령을 실행한다.", "명령줄 인자", "함수 호출", "항상"),
+        ("i1.start", "작업 시작", "그래프와 saver", "BACKEND", "i.s1", "i-jobs", ["i-run", "i-jobs", "i-build"], "소유자를 기록하고 InMemorySaver를 붙인 그래프를 시작한다.", "owner, thread", "작업", "항상"),
+        ("i1.prepare", "확인 → 읽기 → 나누기", "check_file · load · split", "BACKEND", "i.s2", "i-check", ["i-check", "i-load", "i-split"], "중복과 읽기 실패는 여기서 끝낸다.", "파일", "chunks 또는 종료", "앞 단계가 성공했을 때만 다음으로"),
+        ("i1.world", "그래프 밖의 세계", "파일 · 설정 · 시계 · 저장소", "EXTERNAL", "i.s2", "i-world", ["i-world"], "기다리는 동안 바뀔 수 있다. 실제 DB가 아니다.", "저장된 행", "본문, 지문, 시각", "항상"),
+        ("i1.request", "승인 요청과 멈춤", "prepare_review → review 1회째", "BACKEND", "i.s3", "i-review", ["i-prepare", "i-review"], "요청을 한 번만 만들고 interrupt()로 멈춘다.", "chunks", "승인 요청", "나누기가 끝났을 때"),
+        ("i1.human", "사람의 결정", "승인 · 거절", "BROWSER", "i.s4", "i-human", ["i-human"], "실습에서는 명령 옵션으로 대신한다.", "승인 요청", "True 또는 False", "멈췄을 때"),
+        ("i1.resume", "재개와 판정", "resume → review 2회째", "BACKEND", "i.s4", "i-review2", ["i-resume", "i-review2"], "주인과 결정 값을 확인하고, 만료와 내용 변경을 다시 본다.", "결정", "승인 또는 거절", "결정을 받았을 때"),
+        ("i1.store", "저장과 다시 세기", "embed_store → verify", "BACKEND", "i.s5", "i-embed", ["i-embed", "i-verify"], "승인한 뒤 처음으로 저장하고, 수가 맞을 때만 활성화한다.", "chunks", "ACTIVE 또는 FAILED", "승인했을 때만"),
+        ("i1.state", "State", "멈춘 동안 Checkpoint에 보관", "EXTERNAL", "i.s6", "i-state", ["i-state"], "Node가 돌려준 키를 합친다.", "바꿀 키", "합쳐진 State", "항상"),
+        ("i1.print", "결과 출력", "상태 · 호출 횟수", "BROWSER", "i.s6", "i-print", ["i-print"], "터미널에 결과를 출력한다.", "최종 State", "JSON", "항상"),
+    ],
+    ("indexing", 2): [
+        ("i2.cli", "실행 명령", None, "BROWSER", "i.s1", "i-cli", ["i-cli"], "명령 실행.", "인자", "호출", "항상"),
+        ("i2.run", "run_index()", None, "BACKEND", "i.s1", "i-run", ["i-run"], "시작, 대기, 재개.", "scenario", "결과", "항상"),
+        ("i2.jobs", "IndexJobs.start()", None, "BACKEND", "i.s1", "i-jobs", ["i-jobs"], "작업 시작.", "owner, thread", "상태", "항상"),
+        ("i2.build", "build_index_graph()", None, "BACKEND", "i.s1", "i-build", ["i-build"], "그래프 만들기.", "saver", "그래프", "항상"),
+        ("i2.check", "check_file", None, "BACKEND", "i.s2", "i-check", ["i-check"], "중복 확인.", "지문", "상태", "항상"),
+        ("i2.world", "World", None, "EXTERNAL", "i.s2", "i-world", ["i-world"], "그래프 밖의 값.", "-", "본문, 지문, 시각", "항상"),
+        ("i2.load", "load", None, "BACKEND", "i.s2", "i-load", ["i-load"], "본문 읽기.", "파일", "pages", "중복이 아닐 때"),
+        ("i2.split", "split", None, "BACKEND", "i.s2", "i-split", ["i-split"], "문장 나누기.", "pages", "chunks", "load 성공"),
+        ("i2.prepare", "prepare_review", None, "BACKEND", "i.s3", "i-prepare", ["i-prepare"], "승인 요청 만들기.", "지문, 시각", "request", "split 성공"),
+        ("i2.review", "review (1회째)", None, "BACKEND", "i.s3", "i-review", ["i-review"], "interrupt()로 멈춤.", "request", "승인 요청", "prepare_review 뒤"),
+        ("i2.human", "사람의 결정", None, "BROWSER", "i.s4", "i-human", ["i-human"], "승인 또는 거절.", "요청", "결정", "멈췄을 때"),
+        ("i2.resume", "IndexJobs.resume()", None, "BACKEND", "i.s4", "i-resume", ["i-resume"], "소유자, 결정 값, 대기 확인.", "결정", "Command(resume)", "결정을 받았을 때"),
+        ("i2.review2", "review (2회째)", None, "BACKEND", "i.s4", "i-review2", ["i-review2"], "만료와 지문 확인.", "결정, request", "Command(goto)", "재개했을 때"),
+        ("i2.embed", "embed_store", None, "BACKEND", "i.s5", "i-embed", ["i-embed"], "임베딩과 저장.", "chunks", "stored", "승인했을 때만"),
+        ("i2.verify", "verify", None, "BACKEND", "i.s5", "i-verify", ["i-verify"], "다시 세기.", "stored", "상태", "저장한 뒤"),
+        ("i2.state", "IndexState", None, "EXTERNAL", "i.s6", "i-state", ["i-state"], "합쳐진 State.", "바꿀 키", "State", "항상"),
+        ("i2.print", "결과 출력", None, "BROWSER", "i.s6", "i-print", ["i-print"], "출력.", "결과", "JSON", "항상"),
+    ],
+    ("checks", 1): [
+        ("c1.cli", "실행 명령", "학생 터미널", "BROWSER", "c.s1", "c-cli", ["c-cli"], "확인할 명령 하나를 고른다.", "명령줄 인자", "함수 호출", "항상"),
+        ("c1.equal", "고정 · 조건 비교", "같은 처리 함수 9건", "BACKEND", "c.s2", "c-compare", ["c-compare", "c-fixed", "c-cond"], "결과 키 7개와 방문한 Node 수를 비교한다.", "질문 6개 + 실패 3종", "같음 또는 정해 둔 차이", "compare 명령"),
+        ("c1.command", "Command와 고정 Edge", "작은 그래프 2개", "BACKEND", "c.s3", "c-command", ["c-command"], "둘을 함께 쓰면 둘 다 실행된다.", "없음", "방문 기록", "command 명령"),
+        ("c1.thread", "Thread · Checkpoint", "소유자 · 기록 · 새 저장소", "BACKEND", "c.s4", "c-chat", ["c-threads", "c-restart", "c-chat", "c-owner"], "주인만 자기 Thread를 열 수 있다.", "owner, thread", "State 또는 거부", "threads · history · restart 명령"),
+        ("c1.tests", "매트릭스와 변이 시험", "matrix_rows · mutate", "BACKEND", "c.s5", "c-matrix", ["c-mutate", "c-matrix"], "기대값과 비교하고, 망가뜨린 규칙을 잡아내는지 본다.", "매트릭스, 변이", "PASS · KILLED", "matrix · mutate 명령"),
+        ("c1.tables", "기대값과 변이 목록", "MATRIX · MUTANTS", "EXTERNAL", "c.s5", "c-expected", ["c-mutants", "c-expected"], "미리 적어 둔 표.", "-", "20행, 8종", "matrix · mutate 명령"),
+        ("c1.print", "결과 출력", "터미널", "BROWSER", "c.s6", "c-print", ["c-print"], "비교 결과를 출력한다.", "결과", "JSON", "항상"),
+    ],
+    ("checks", 2): [
+        ("c2.cli", "실행 명령", None, "BROWSER", "c.s1", "c-cli", ["c-cli"], "명령 실행.", "인자", "호출", "항상"),
+        ("c2.compare", "compare_rows()", None, "BACKEND", "c.s2", "c-compare", ["c-compare"], "9건 비교.", "질문", "행 9개", "compare"),
+        ("c2.fixed", "build_fixed_graph()", None, "BACKEND", "c.s2", "c-fixed", ["c-fixed"], "고정 그래프.", "질문", "결과", "compare"),
+        ("c2.cond", "build_query_graph()", None, "BACKEND", "c.s2", "c-cond", ["c-cond"], "조건 그래프.", "질문", "결과", "compare"),
+        ("c2.command", "command_demo()", None, "BACKEND", "c.s3", "c-command", ["c-command"], "Command와 고정 Edge.", "-", "방문 기록", "command"),
+        ("c2.threads", "thread_demo()", None, "BACKEND", "c.s4", "c-threads", ["c-threads"], "남의 Thread 열기.", "-", "거부 응답", "threads"),
+        ("c2.restart", "restart_demo()", None, "BACKEND", "c.s4", "c-restart", ["c-restart"], "새 저장소.", "-", "새 상태", "restart"),
+        ("c2.chat", "ChatSessions", None, "BACKEND", "c.s4", "c-chat", ["c-chat"], "저장된 상태.", "thread", "State", "threads · history · restart"),
+        ("c2.owner", "Threads.config()", None, "BACKEND", "c.s4", "c-owner", ["c-owner"], "소유자 확인.", "owner, thread", "통과 또는 거부", "threads · history · restart"),
+        ("c2.mutate", "mutate()", None, "BACKEND", "c.s5", "c-mutate", ["c-mutate"], "변이 시험.", "변이", "검출 여부", "mutate"),
+        ("c2.mutants", "MUTANTS", None, "EXTERNAL", "c.s5", "c-mutants", ["c-mutants"], "변이 목록.", "-", "8종", "mutate"),
+        ("c2.matrix", "matrix_rows()", None, "BACKEND", "c.s5", "c-matrix", ["c-matrix"], "기대값과 비교.", "매트릭스", "PASS · FAIL", "matrix · mutate"),
+        ("c2.expected", "MATRIX", None, "EXTERNAL", "c.s5", "c-expected", ["c-expected"], "기대값.", "-", "20행", "matrix · mutate"),
+        ("c2.print", "결과 출력", None, "BROWSER", "c.s6", "c-print", ["c-print"], "출력.", "결과", "JSON", "항상"),
+    ],
+}
+
 CHAPTER_TABLES = {"chapter02": (STAGES, G), "chapter03": (STAGES3, G3), "chapter04": (STAGES4, G4),
-                  "chapter05": (STAGES5, G5)}
+                  "chapter05": (STAGES5, G5), "chapter06": (STAGES6, G6)}
 
 
 def build(chapter="chapter02"):

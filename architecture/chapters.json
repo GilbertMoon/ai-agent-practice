@@ -45,9 +45,9 @@
    "chapter_id": "ch06",
    "number": 6,
    "title": "Conditional Edge · Checkpoint",
-   "status": "PREPARING",
-   "route": null,
-   "release_id": null
+   "status": "PUBLISHED",
+   "route": "chapter06/",
+   "release_id": "ch06-r1"
   },
   {
    "chapter_id": "ch07",
