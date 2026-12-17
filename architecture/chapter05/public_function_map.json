@@ -22,10 +22,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 425,
-    "end_line": 500
+    "end_line": 500,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L425-L500"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -51,10 +52,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 226,
-    "end_line": 228
+    "end_line": 228,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L226-L228"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -80,10 +82,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 109,
-    "end_line": 116
+    "end_line": 116,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L109-L116"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -111,10 +114,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 201,
-    "end_line": 209
+    "end_line": 209,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L201-L209"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -142,10 +146,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 161,
-    "end_line": 170
+    "end_line": 170,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L161-L170"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -173,10 +178,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 173,
-    "end_line": 175
+    "end_line": 175,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L173-L175"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -202,10 +208,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 49,
-    "end_line": 57
+    "end_line": 57,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L49-L57"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -231,10 +238,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 19,
-    "end_line": 26
+    "end_line": 26,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L19-L26"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -262,10 +270,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 178,
-    "end_line": 185
+    "end_line": 185,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L178-L185"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -291,10 +300,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 64,
-    "end_line": 76
+    "end_line": 76,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L64-L76"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -320,10 +330,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 86,
-    "end_line": 95
+    "end_line": 95,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L86-L95"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -349,10 +360,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 79,
-    "end_line": 83
+    "end_line": 83,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L79-L83"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -380,10 +392,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 188,
-    "end_line": 195
+    "end_line": 195,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L188-L195"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -409,10 +422,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 98,
-    "end_line": 106
+    "end_line": 106,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L98-L106"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -440,10 +454,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 134,
-    "end_line": 148
+    "end_line": 148,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L134-L148"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -469,10 +484,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 155,
-    "end_line": 158
+    "end_line": 158,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L155-L158"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -498,10 +514,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 213,
-    "end_line": 213
+    "end_line": 213,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L213-L213"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -527,10 +544,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 305,
-    "end_line": 314
+    "end_line": 314,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L305-L314"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -557,10 +575,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 261,
-    "end_line": 302
+    "end_line": 302,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L261-L302"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -587,10 +606,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 249,
-    "end_line": 258
+    "end_line": 258,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L249-L258"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -617,10 +637,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 263,
-    "end_line": 266
+    "end_line": 266,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L263-L266"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -647,10 +668,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 268,
-    "end_line": 271
+    "end_line": 271,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L268-L271"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -677,10 +699,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 273,
-    "end_line": 275
+    "end_line": 275,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L273-L275"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -707,10 +730,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 277,
-    "end_line": 280
+    "end_line": 280,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L277-L280"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -737,10 +761,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 282,
-    "end_line": 284
+    "end_line": 284,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L282-L284"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -767,10 +792,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 286,
-    "end_line": 291
+    "end_line": 291,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L286-L291"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -796,10 +822,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 232,
-    "end_line": 234
+    "end_line": 234,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L232-L234"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -826,10 +853,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 238,
-    "end_line": 246
+    "end_line": 246,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L238-L246"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -855,10 +883,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 367,
-    "end_line": 377
+    "end_line": 377,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L367-L377"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -884,10 +913,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 119,
-    "end_line": 130
+    "end_line": 130,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L119-L130"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -913,10 +943,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 356,
-    "end_line": 364
+    "end_line": 364,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L356-L364"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -942,10 +973,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 319,
-    "end_line": 353
+    "end_line": 353,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L319-L353"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -971,10 +1003,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 403,
-    "end_line": 415
+    "end_line": 415,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L403-L415"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -1000,10 +1033,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 392,
-    "end_line": 400
+    "end_line": 400,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L392-L400"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -1029,10 +1063,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 449,
-    "end_line": 451
+    "end_line": 451,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L449-L451"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -1058,10 +1093,11 @@
    ],
    "chapter_role": "CURRENT",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "book/lessons/advanced-rag/chapter05/ch05_graph_lab.py",
     "start_line": 453,
-    "end_line": 455
+    "end_line": 455,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/book/lessons/advanced-rag/chapter05/ch05_graph_lab.py#L453-L455"
    },
    "verification": {
     "status": "LOCAL_VERIFIED",
@@ -1088,10 +1124,11 @@
    ],
    "chapter_role": "PREVIOUS_HANDOFF",
    "source": {
-    "status": "PUBLIC_PENDING",
+    "status": "PUBLIC_VERIFIED",
     "path": "completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py",
     "start_line": 75,
-    "end_line": 140
+    "end_line": 140,
+    "url": "https://github.com/GilbertMoon/ai-agent-practice/blob/4b7d8285675e3307c685b36e6c2d318b2d807e3d/completed-examples/advanced-rag/chapter04/ch04_deep_agents/agent.py#L75-L140"
    },
    "verification": {
     "status": "DESCRIPTIVE",

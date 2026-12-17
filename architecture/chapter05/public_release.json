@@ -6,7 +6,7 @@
  "release_status": "APPROVED",
  "public_source": {
   "repo": "GilbertMoon/ai-agent-practice",
-  "commit": "0000000000000000000000000000000000000000",
+  "commit": "4b7d8285675e3307c685b36e6c2d318b2d807e3d",
   "base_path": "book/lessons/advanced-rag/chapter05",
   "approved": true
  },
