@@ -14,7 +14,9 @@ order by c.embedding <=> query_embedding, c.id
 
 ## 2. 바뀌는 것과 바뀌지 않는 것
 
-바뀌는 것은 `ORDER BY` 한 줄뿐입니다. 거리가 같으면 `id` 순서로 돌려줍니다. ID 비교는 DB의 정렬 규칙(collation)을 따릅니다.
+바뀌는 것은 `ORDER BY` 한 줄뿐입니다. 거리가 같으면 `id` 순서로 돌려줍니다.
+
+ID 순서는 DB 정렬 규칙(collation)에 따른 고정된 문자열 순서입니다. 페이지 순서나 청크 순서가 아닙니다. 실제 청크 ID(`<sha256>:<page>:<n>`)는 숫자를 0으로 채우지 않으므로, 예를 들어 `…:10:0`이 `…:2:0`보다 앞에 올 수 있습니다. 같은 DB에서는 순서가 항상 같지만, collation이 다른 DB(C, en_US 등)끼리는 동점 구간의 순서가 다를 수 있습니다.
 
 다음은 바뀌지 않습니다.
 
@@ -23,7 +25,7 @@ order by c.embedding <=> query_embedding, c.id
 - `match_count`는 1~10으로 제한되고 기본값은 4입니다.
 - 함수 이름, 인자, 반환 필드, 자료형이 그대로입니다.
 - `LANGUAGE sql STABLE SECURITY INVOKER`와 `search_path = public, extensions` 설정이 그대로입니다.
-- 실행 권한은 `service_role`만 가집니다. `CREATE OR REPLACE`는 기존 권한을 유지하며, 005의 `REVOKE`/`GRANT`는 002와 같은 권한을 다시 적을 뿐 넓히지 않습니다.
+- 실행 권한은 `service_role`만 가집니다. `CREATE OR REPLACE`는 기존 권한을 유지하며, 005의 `REVOKE`/`GRANT`는 002와 같은 권한을 다시 적을 뿐 넓히지 않습니다. 단, 002 이후 누군가 `PUBLIC`·`anon`·`authenticated`에 실행 권한을 직접 추가했다면 005가 그 권한을 다시 회수합니다.
 - 테이블과 행을 바꾸지 않습니다. 문서 상태 전이 함수(`poc_register_document`, `poc_store_chunks`, `poc_activate_document`)도 그대로입니다.
 
 다음은 이번 범위에 포함하지 않습니다. 같은 문제가 있는지는 별도 항목으로 검토합니다.
@@ -79,7 +81,8 @@ from pg_proc p where p.oid = 'public.poc_match_active_chunks(vector, integer, bo
 로컬 시험은 `tests/test_gate_c_tie_break_pg.py`에 있습니다. 실제 PostgreSQL + pgvector 임시 클러스터를 만들어 이 Kit의 SQL 파일을 실행하고, 함수가 돌려준 행과 순서를 확인합니다. SQL 문자열이 들어 있는지만 보는 시험이 아닙니다.
 
 - 클러스터는 127.0.0.1, 임의 포트, 임시 폴더에서 동작하고 시험이 끝나면 삭제됩니다.
-- PostgreSQL 바이너리와 pgvector가 없으면 시험은 SKIP(NOT_RUN)됩니다. 통과로 세지 않습니다.
+- PostgreSQL 바이너리와 pgvector가 없으면 시험은 SKIP(NOT_RUN)됩니다. 통과로 세지 않습니다. `REQUIRE_PG_TESTS=1`이면 SKIP 대신 실패합니다. GitHub Actions의 Starter Kit 회귀 job은 pgvector를 설치하고 이 값을 켜서 실행합니다.
+- 클러스터는 `--locale=C`로 만듭니다. 시험의 기대 순서(Python `sorted()`)는 이 바이트 순서에서만 DB 순서와 같습니다.
 - 바이너리 위치는 `PG_BIN`, `C:\Program Files\PostgreSQL\*\bin`, `/usr/lib/postgresql/*/bin` 순서로 찾습니다.
 
 ```powershell
@@ -99,14 +102,14 @@ cd practice/advanced-rag/instructor-starter-kit
 - Top-K 경계가 동점 구간 안에 있을 때는 ID가 가장 작은 행이 선택됩니다.
 - 같은 세션, 새 세션, 반복 실행에서 결과가 같습니다.
 - 같은 데이터에서 002 정의가 동점 구간을 ID 순서로 돌려주지 않았음을 기록합니다. 이 기록으로 시험이 동점 처리 누락을 구분할 수 있음을 확인합니다.
-- ACTIVE 문서만 검색되고 SUPERSEDED·PROCESSING 문서는 제외됩니다. 이 확인에는 질의 벡터와 똑같은 청크를 사용합니다.
+- ACTIVE 문서만 검색되고 SUPERSEDED·PROCESSING 문서는 제외됩니다. 이 확인에는 질의 벡터와 똑같은 청크를 사용합니다. `is_active = true`이지만 문서가 ACTIVE가 아닌 청크도 직접 넣어, `c.is_active` 조건이 아니라 `d.state = 'ACTIVE'` 조건 자체가 동작하는지 확인합니다.
 - 레거시 행은 기본값에서 포함되고, `include_legacy = false`이면 제외됩니다.
 - `match_count`는 -5, 0, 1, 4, 10, 11, 1000, NULL에서 모두 002와 같은 개수를 돌려주고, 기본값은 4입니다.
 - `anon`, `authenticated`는 실행할 수 없고 `service_role`은 실행할 수 있습니다. 실행 권한을 받아도 테이블 권한이 없으면 거부됩니다(SECURITY INVOKER).
 - 기존 설치와 신규 설치의 함수 정의, 속성, 권한이 같습니다.
 - 002 대비 바뀐 것은 정렬 조건뿐입니다.
 - rollback으로 002 정의가 그대로 복원되고, 005를 다시 적용할 수 있습니다.
-- 005 적용 전후로 행 데이터가 같습니다.
+- 기존 설치에서 005를 적용하기 직전과 직후에 `poc_chunks`·`poc_documents`·`poc_uploads`의 모든 행, 모든 열(003·004 열 포함)이 같습니다. 다시 적용해도 같습니다.
 
 ## 6. 실행 계획(EXPLAIN)
 

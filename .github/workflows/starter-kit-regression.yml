@@ -3,6 +3,9 @@ name: Starter Kit offline regression
 # No secrets are used or required: OpenAI and Supabase REST go to httpx.MockTransport, the personal PostgreSQL
 # path uses an injected fake connection, and tests/conftest.py blocks .env loading, psycopg.connect and any
 # real HTTP send through `requests` (LangSmith).
+# Exception: tests/test_gate_c_tie_break_pg.py starts its own throw-away PostgreSQL + pgvector on 127.0.0.1 (no
+# secrets, no external service). The job installs pgvector and sets REQUIRE_PG_TESTS=1, so those tests must run here
+# (a missing binary fails the job instead of skipping).
 on:
   pull_request:
     paths:
@@ -33,4 +36,12 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pip check
+      - name: Install pgvector for the local PostgreSQL tests
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16 postgresql-16-pgvector
+          test -f /usr/share/postgresql/16/extension/vector.control
       - run: python -m pytest -q -rs
+        env:
+          PG_BIN: /usr/lib/postgresql/16/bin
+          REQUIRE_PG_TESTS: '1'

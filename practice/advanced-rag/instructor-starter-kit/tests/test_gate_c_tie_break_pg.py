@@ -6,11 +6,14 @@ it listens on 127.0.0.1 only with a random port, and it is deleted at the end of
 
 Needs PostgreSQL binaries (initdb, pg_ctl, pg_config) with the pgvector extension: PG_BIN, or
 C:\\Program Files\\PostgreSQL\\*\\bin, or /usr/lib/postgresql/<n>/bin. Without them every test here is SKIPPED (NOT_RUN),
-never passed.
+never passed. With REQUIRE_PG_TESTS=1 (set in CI, where pgvector is installed) a missing binary is a FAILURE instead.
 
 tests/conftest.py blocks psycopg.connect for every test (no real database). This module keeps its own reference to
-the real function, taken at import, and `_connect` refuses any host other than the 127.0.0.1 port of the cluster it
-started, so the session-wide guard still applies to every other test and to any other target.
+the real function, taken at import, and uses it only in Cluster.connect: the connection string pins
+hostaddr=127.0.0.1 and the port of the cluster this module started, libpq PG* environment variables are removed for
+the whole module, and after connecting the server address, port and data directory are checked to be that temporary
+cluster. The session-wide guard still applies to every other test. The cluster uses trust authentication on
+127.0.0.1 (acceptable for a throw-away cluster that only holds synthetic rows).
 
 Layout (two databases in one cluster):
   existing  schema.sql + 002 + 003 + 003 + 004 applied, data loaded, THEN 005 applied (an install that already runs)
@@ -53,8 +56,13 @@ def find_bin() -> Path | None:
     candidates += sorted(glob.glob(r"C:\Program Files\PostgreSQL\*\bin"), reverse=True)
     candidates += sorted(glob.glob("/usr/lib/postgresql/*/bin"), reverse=True) + ["/usr/local/bin", "/usr/bin"]
     for c in candidates:
-        if c and (Path(c) / ("initdb.exe" if os.name == "nt" else "initdb")).exists():
-            share = subprocess.run([str(Path(c) / "pg_config"), "--sharedir"], capture_output=True, text=True)
+        exe = ".exe" if os.name == "nt" else ""
+        if c and (Path(c) / f"initdb{exe}").exists() and (Path(c) / f"pg_config{exe}").exists():
+            try:
+                share = subprocess.run([str(Path(c) / "pg_config"), "--sharedir"], capture_output=True, text=True,
+                                       timeout=30)
+            except (OSError, subprocess.SubprocessError):
+                continue
             if share.returncode == 0 and (Path(share.stdout.strip()) / "extension" / "vector.control").exists():
                 return Path(c)
     return None
@@ -62,7 +70,8 @@ def find_bin() -> Path | None:
 
 BIN = find_bin() if psycopg is not None else None
 NOT_RUN = "PostgreSQL + pgvector binaries or psycopg not found (NOT_RUN)"
-pytestmark = pytest.mark.skipif(BIN is None, reason=NOT_RUN)
+REQUIRED = os.environ.get("REQUIRE_PG_TESTS") == "1"
+pytestmark = pytest.mark.skipif(BIN is None and not REQUIRED, reason=NOT_RUN)
 
 
 def vec(**weights: float) -> str:
@@ -88,6 +97,9 @@ LEGACY_NEAR_QF = "legacy:qf"            # Gate B row (document_id NULL), exactly
 LEGACY_TIED = "legacy:tied"             # Gate B row at distance 1.0 from Q: ties with TIED
 SUPERSEDED_IDS = [f"{V1}:00", f"{V1}:01"]   # v1, identical to Q / QF: would be first if it leaked in
 DRAFT_IDS = [f"{DRAFT}:00"]                  # PROCESSING (never activated), identical to Q
+# A chunk flagged is_active = true whose document is NOT ACTIVE (PROCESSING). The kit's functions never produce it;
+# it is inserted directly so that the `d.state = 'ACTIVE'` condition itself is tested, not only `c.is_active`.
+DRAFT_FLAGGED = f"{DRAFT}:flagged"
 
 
 def _free_port() -> int:
@@ -101,16 +113,30 @@ class Cluster:
         self.bin, self.dir, self.port = bin_dir, Path(tempfile.mkdtemp(prefix="gatec_pg_")), _free_port()
 
     def connect(self, db: str, autocommit: bool = True):
-        dsn = f"host=127.0.0.1 port={self.port} dbname={db} user=admin connect_timeout=5"
-        assert "host=127.0.0.1 " in dsn and f"port={self.port} " in dsn   # only this temporary cluster
-        return _REAL_CONNECT(dsn, autocommit=autocommit)
+        dsn = f"host=127.0.0.1 hostaddr=127.0.0.1 port={self.port} dbname={db} user=admin connect_timeout=5"
+        conn = _REAL_CONNECT(dsn, autocommit=autocommit)
+        try:
+            data_dir = conn.execute("select current_setting('data_directory')").fetchone()[0]
+            if conn.autocommit is False:
+                conn.rollback()
+            same_dir = os.path.normcase(os.path.realpath(data_dir)) == os.path.normcase(os.path.realpath(self.dir / "data"))
+            if not (conn.info.hostaddr == "127.0.0.1" and conn.info.port == self.port and same_dir):
+                raise RuntimeError("connected server is not this module's temporary cluster")
+        except BaseException:
+            conn.close()
+            raise
+        return conn
 
     def start(self) -> "Cluster":
         data = self.dir / "data"
+        if BIN is None:
+            pytest.fail("REQUIRE_PG_TESTS=1 but PostgreSQL + pgvector binaries were not found")
+        # Unix: keep the socket inside the temp folder (the default /var/run/postgresql may not be writable).
+        sock = "" if os.name == "nt" else f" -c unix_socket_directories={self.dir}"
         subprocess.run([str(self.bin / "initdb"), "-D", str(data), "-U", "admin", "--auth=trust", "-E", "UTF8",
                         "--locale=C"], check=True, capture_output=True)
         # The server inherits pipes on Windows, so its output is discarded (waiting on it would never end).
-        subprocess.run([str(self.bin / "pg_ctl"), "-D", str(data), "-o", f"-p {self.port} -c listen_addresses=127.0.0.1",
+        subprocess.run([str(self.bin / "pg_ctl"), "-D", str(data), "-o", f"-p {self.port} -c listen_addresses=127.0.0.1{sock}",
                         "-l", str(self.dir / "log.txt"), "-w", "-t", "60", "start"], check=True,
                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
         with self.connect("postgres") as c:
@@ -128,8 +154,9 @@ class Cluster:
         return self
 
     def stop(self) -> None:
-        subprocess.run([str(self.bin / "pg_ctl"), "-D", str(self.dir / "data"), "-m", "immediate", "-w", "stop"],
-                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        if (self.dir / "data" / "postmaster.pid").exists():
+            subprocess.run([str(self.bin / "pg_ctl"), "-D", str(self.dir / "data"), "-m", "immediate", "-w", "stop"],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
@@ -170,6 +197,18 @@ def load_data(conn) -> None:
     draft = conn.execute("select public.poc_register_document('draft', %s, 'draft.pdf', 100, 'local', 'run_t')",
                          (DRAFT,)).fetchone()[0]["document"]["doc_id"]
     conn.execute("select public.poc_store_chunks(%s, %s)", (draft, rows([(DRAFT_IDS[0], Q)])))
+    conn.execute("insert into public.poc_chunks (id, source, page, content, embedding, document_id, is_active) "
+                 "values (%s, 'draft.pdf', 1, 'flagged', %s::vector, %s, true)", (DRAFT_FLAGGED, Q, draft))
+
+
+ROWS_SNAPSHOT = ("select md5(coalesce(string_agg(t::text, '|' order by t.id), '')) from public.poc_chunks t",
+                 "select md5(coalesce(string_agg(t::text, '|' order by t.doc_id), '')) from public.poc_documents t",
+                 "select md5(coalesce(string_agg(t::text, '|' order by t.upload_id), '')) from public.poc_uploads t")
+
+
+def snapshot(conn) -> tuple:
+    """Every column of every row (including 003/004 columns) of the Gate B/C tables."""
+    return tuple(conn.execute(q).fetchone()[0] for q in ROWS_SNAPSHOT)
 
 
 def match(conn, query: str, *args):
@@ -193,37 +232,49 @@ def func_facts(conn) -> dict:
     return dict(zip(keys, row))
 
 
+def build(cluster) -> dict:
+    """existing: 002..004, data, then 005 (rows and function facts recorded around it); fresh: 002..005, then data."""
+    facts = {}
+    with cluster.connect("existing") as c:
+        for f in BEFORE_005:
+            apply(c, f)
+        load_data(c)
+        facts["existing_before"] = func_facts(c)
+        facts["before_rows"] = {
+            "q_tie": match(c, Q, 4)[0], "q_default": match(c, Q)[0], "q_10": match(c, Q, 10)[0],
+            "q_10_sims": sims(c, Q, 10), "qf_no_legacy_sims": sims(c, QF, 10, False),
+            "qf_legacy": match(c, QF, 10, True)[0], "qf_no_legacy": match(c, QF, 10, False)[0],
+            "count": {n: len(match(c, Q, n)[0]) for n in (-5, 0, 1, 4, 10, 11, 1000)},
+            "null_count": len(match(c, Q, None)[0]),
+        }
+        facts["rows_before_005"] = snapshot(c)
+        apply(c, M005)
+        facts["rows_after_005"] = snapshot(c)
+        facts["existing_after"] = func_facts(c)
+    with cluster.connect("fresh") as c:
+        for f in BEFORE_005 + [M005]:
+            apply(c, f)
+        facts["fresh_after"] = func_facts(c)
+        load_data(c)
+    return facts
+
+
 @pytest.fixture(scope="module")
 def pg():
-    cluster = Cluster(BIN).start()
-    facts = {}
-    try:
-        with cluster.connect("existing") as c:
-            for f in BEFORE_005:
-                apply(c, f)
-            load_data(c)
-            facts["existing_before"] = func_facts(c)
-            facts["before_rows"] = {
-                "q_tie": match(c, Q, 4)[0], "q_default": match(c, Q)[0], "q_10": match(c, Q, 10)[0],
-                "q_10_sims": sims(c, Q, 10), "qf_no_legacy_sims": sims(c, QF, 10, False),
-                "qf_legacy": match(c, QF, 10, True)[0], "qf_no_legacy": match(c, QF, 10, False)[0],
-                "count": {n: len(match(c, Q, n)[0]) for n in (-5, 0, 1, 4, 10, 11, 1000)},
-                "null_count": len(match(c, Q, None)[0]),
-            }
-            apply(c, M005)
-            facts["existing_after"] = func_facts(c)
-        with cluster.connect("fresh") as c:
-            for f in BEFORE_005 + [M005]:
-                apply(c, f)
-            facts["fresh_after"] = func_facts(c)
-            load_data(c)
-        yield cluster, facts
-    finally:
-        cluster.stop()
+    with pytest.MonkeyPatch.context() as mp:
+        for key in [k for k in os.environ if k.startswith("PG") and k != "PG_BIN"]:
+            mp.delenv(key)   # libpq PGHOST/PGHOSTADDR/PGSERVICE/PGOPTIONS... must not redirect the connection
+        cluster = Cluster(BIN)
+        try:
+            cluster.start()
+            yield cluster, build(cluster)
+        finally:
+            cluster.stop()
 
 
 def expected_q(k: int) -> list[str]:
-    """Q ranking: NEAR, then FAR by distance, then every chunk at distance 1.0 in id order (C collation)."""
+    """Q ranking: NEAR, then FAR by distance, then every chunk at distance 1.0 in id order. Python's sorted() equals
+    the database order only because the cluster is created with --locale=C (byte order)."""
     far = [i for i, _ in sorted(FAR, key=lambda x: -x[1])]
     tied = sorted(TIED + [LEGACY_TIED, V2_FILTER, LEGACY_NEAR_QF])   # all orthogonal to Q
     return ([NEAR] + far + tied)[:k]
@@ -273,7 +324,10 @@ def test_repeated_calls_and_new_sessions_return_the_same_rows(pg, db):
 
 def test_rows_inside_a_tie_were_not_already_in_id_order_before_005(pg):
     """Discrimination check: before 005 the same data did not come back in id order inside the tie, so the
-    tie-break tests above would fail against the 002 definition (the rollback is checked the same way below)."""
+    tie-break tests above would fail against the 002 definition (the rollback is checked the same way below).
+    The 002 order inside a tie is whatever PostgreSQL's top-N heapsort returns for this insert order; on another
+    PostgreSQL version it could happen to be id order. That would make this test fail (a false failure), never
+    let a missing tie-break pass."""
     _, facts = pg
     assert facts["before_rows"]["q_10"][:4] == expected_q(4)          # distinct distances: unchanged
     assert facts["before_rows"]["q_10"] != expected_q(10)             # tie: not id order
@@ -291,7 +345,8 @@ def test_only_active_versions_are_searched_superseded_and_processing_excluded(pg
             for legacy in (True, False):
                 returned |= set(match(c, q, 10, legacy)[0])
     assert states == {"kb@v1": "SUPERSEDED", "kb@v2": "ACTIVE", "draft@v1": "PROCESSING"}
-    assert not returned & set(SUPERSEDED_IDS + DRAFT_IDS)   # identical to the query vector, still never returned
+    # identical to the query vector, still never returned; DRAFT_FLAGGED is excluded only by d.state = 'ACTIVE'
+    assert not returned & set(SUPERSEDED_IDS + DRAFT_IDS + [DRAFT_FLAGGED])
 
 
 @pytest.mark.parametrize("db", ["existing", "fresh"])
@@ -384,12 +439,11 @@ def test_rollback_restores_the_002_definition_and_005_can_be_reapplied(pg):
 
 
 def test_005_touches_no_rows(pg):
-    cluster, _ = pg
+    """Every column of every row, from right before 005 on the existing install to right after it, and again for a
+    re-apply."""
+    cluster, facts = pg
+    assert facts["rows_after_005"] == facts["rows_before_005"]
     with cluster.connect("existing") as c:
-        snapshot = lambda: (c.execute("select count(*), md5(string_agg(id || coalesce(is_active::text, 'null') || "  # noqa: E731
-                                      "coalesce(document_id, '-'), ',' order by id)) from public.poc_chunks").fetchone(),
-                            c.execute("select md5(string_agg(doc_id || state, ',' order by doc_id)) "
-                                      "from public.poc_documents").fetchone())
-        before = snapshot()
+        before = snapshot(c)
         apply(c, M005)
-        assert snapshot() == before
+        assert snapshot(c) == before
