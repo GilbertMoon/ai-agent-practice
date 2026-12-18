@@ -743,18 +743,18 @@ def stage04_04():
 def stage04_05():
     f = Fig("ss01_stage04_05_sse_push_vs_polling", "4", "05", "SSE는 push일까, polling일까?",
             "브라우저는 연결 하나로 받기만 하고(push), 서버는 그 뒤에서 run_events를 0.5초마다 조회한다(polling).",
-            "실행 중 개발자 도구 Network 탭에서 stream 요청이 0.5초마다 새로 생기지 않는지 본다.")
+            "Live 실행 중 Network 탭을 stream으로 거르면 요청 1개가 열린 채 남고 새로 생기지 않는다.")
     c = f.color
     ways = [("Polling", None, False, ["브라우저가 몇 초마다 다시 묻는다", "\"새 기록 있어요?\" → \"아직요\" 반복",
                                       ("요청: 계속 새로 · 방향: 묻고 답함", {"color": TEXT2})]),
-            ("SSE", "SafetyMate", True, ["브라우저가 연결을 한 번 열어 둔다", "새 기록이 생기면 서버가 보낸다",
-                                         ("요청: 1번 · 방향: 서버 → 브라우저", {"color": TEXT2})]),
+            ("SSE", "SafetyMate", True, ["브라우저가 연결을 열어 둔다(끊기면 다시)", "새 기록이 생기면 서버가 보낸다",
+                                         ("요청: 연결 1개 · 방향: 서버 → 브라우저", {"color": TEXT2})]),
             ("WebSocket", None, False, ["연결 한 번, 양쪽이 아무 때나 보낸다", "채팅·게임처럼 주고받을 때",
                                         ("요청: 1번 · 방향: 양방향", {"color": TEXT2})])]
     for i, (t, tag, hl, ls) in enumerate(ways):
         f.card(85 + i * 595, 295, 560, 215, t, ls, c if hl else MUTED, ts=30, ls=24, hl=hl, tag=tag)
     f.text(85, 600, "SafetyMate의 실제 구현 · 브라우저 쪽은 push, 서버 안쪽은 DB polling", 26, NAVY, True)
-    boxes = [("Agent 실행", ["runs.py 백그라운드", "emit() → 한 줄씩 기록"], MUTED, False),
+    boxes = [("Agent 실행", ["백엔드(runs.py) 또는 CLI", "emit() → 한 줄씩 기록"], MUTED, False),
              ("PostgreSQL", [("run_events", {"mono": True, "bold": True}), "seq 순서로 쌓임"], STAGES["1"][0], False),
              ("FastAPI stream()", ["새 행 → to_sse", ("TODO 4-2", {"bold": True})], c, True),
              ("브라우저", ["EventSource 1개", ("useRunStream.ts", {"mono": True, "size": 21})], STAGES["1"][0], False)]
