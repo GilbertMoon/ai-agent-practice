@@ -39,10 +39,12 @@ jobs:
       - name: Install pgvector for the local PostgreSQL tests
         run: |
           sudo apt-get update -q
-          # Pinned major (the one docs/gate_c_search_tie_break.md was measured on); fail if the image lacks it.
+          # Pinned major: same major (18) as the local run recorded in docs/gate_c_search_tie_break.md (minor and
+          # pgvector versions may differ; both are printed below). Fails if the image lacks it.
           V=18
           apt-cache show "postgresql-$V-pgvector" > /dev/null
-          # no system cluster on port 5432: the tests start their own throw-away cluster
+          # If postgresql-18 has to be installed here, do not create a main cluster. (A cluster the image already
+          # ships is left alone; the tests use their own cluster on a random port.)
           sudo mkdir -p /etc/postgresql-common/createcluster.d
           echo 'create_main_cluster = false' | sudo tee /etc/postgresql-common/createcluster.d/no-main.conf > /dev/null
           sudo apt-get install -y -q "postgresql-$V" "postgresql-$V-pgvector"

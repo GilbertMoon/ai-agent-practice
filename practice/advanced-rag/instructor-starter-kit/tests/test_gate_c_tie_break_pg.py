@@ -35,6 +35,7 @@ import pytest
 try:
     import psycopg
     from psycopg import errors
+    from psycopg import sql
     from psycopg.types.json import Jsonb
 
     _REAL_CONNECT = psycopg.connect  # taken before conftest's per-test guard replaces it
@@ -144,7 +145,7 @@ class Cluster:
         # Unix: keep the socket inside the temp folder (the default /var/run/postgresql may not be writable).
         sock = "" if os.name == "nt" else f" -c unix_socket_directories={self.dir}"
         init = subprocess.run([str(self.bin / "initdb"), "-D", str(data), "-U", "admin", "--auth=trust", "-E", "UTF8",
-                               "--locale=C"], capture_output=True, text=True)
+                               "--locale=C"], capture_output=True, text=True, errors="replace")
         if init.returncode != 0:
             pytest.fail(f"initdb failed ({init.returncode}): {init.stderr.strip()[-2000:]}")
         # The server inherits pipes on Windows, so its output is discarded (waiting on it would never end).
@@ -221,17 +222,18 @@ SCHEMA_SNAPSHOT = (
     "where c.relnamespace = 'public'::regnamespace and a.attnum > 0 and not a.attisdropped",
     "select md5(string_agg(c.relname || ':' || c.relkind::text || ':' || coalesce(c.relacl::text, '') || ':' "
     "|| c.relrowsecurity, ',' order by c.relname)) from pg_class c where c.relnamespace = 'public'::regnamespace",
-    "select md5(string_agg(conname || ':' || pg_get_constraintdef(oid), ',' order by conname)) from pg_constraint "
-    "where connamespace = 'public'::regnamespace",
+    "select md5(string_agg(conrelid::regclass::text || ':' || conname || ':' || pg_get_constraintdef(oid), ',' "
+    "order by conrelid::regclass::text, conname)) from pg_constraint where connamespace = 'public'::regnamespace",
+    "select md5(coalesce(string_agg(polrelid::regclass::text || ':' || polname, ',' order by 1), '')) from pg_policy",
 )
 
 
 def snapshot(conn) -> tuple:
     """Every column of every row of every table in public (Gate B/C/D, 003/004 columns included), plus the
-    columns, relations, privileges, RLS flags and constraints of the public schema."""
+    columns, relations, privileges, RLS flags, constraints and RLS policies of the public schema."""
     tables = [r[0] for r in conn.execute("select tablename from pg_tables where schemaname = 'public' order by 1")]
-    rows = tuple(conn.execute(f"select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) "
-                              f"from public.{t} t").fetchone()[0] for t in tables)
+    rows = tuple(conn.execute(sql.SQL("select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) "
+                                      "from public.{} t").format(sql.Identifier(t))).fetchone()[0] for t in tables)
     return tuple(tables), rows, tuple(conn.execute(q).fetchone()[0] for q in SCHEMA_SNAPSHOT)
 
 
@@ -457,7 +459,8 @@ def test_rollback_restores_the_002_definition_and_005_can_be_reapplied(pg):
         apply(c, R005)
         try:
             assert func_facts(c) == facts["existing_before"]
-            assert match(c, Q, 10)[0] != expected_q(10)   # restored 002: tie no longer in id order
+            restored = match(c, Q, 10)[0]
+            assert restored == facts["before_rows"]["q_10"] and restored != expected_q(10)   # 002 order again
         finally:
             apply(c, M005)   # leave the shared database on 005 even if an assert above fails
         apply(c, M005)   # idempotent: applying twice gives the same function

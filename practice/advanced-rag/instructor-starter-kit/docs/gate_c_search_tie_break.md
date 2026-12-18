@@ -25,7 +25,7 @@ ID 순서는 DB 정렬 규칙(collation)에 따른 고정된 문자열 순서입
 - `match_count`는 1~10으로 제한되고 기본값은 4입니다.
 - 함수 이름, 인자, 반환 필드, 자료형이 그대로입니다.
 - `LANGUAGE sql STABLE SECURITY INVOKER`와 `search_path = public, extensions` 설정이 그대로입니다.
-- 실행 권한은 `service_role`만 가집니다. `CREATE OR REPLACE`는 기존 권한을 유지하며, 005의 `REVOKE`/`GRANT`는 002와 같은 권한을 다시 적을 뿐 넓히지 않습니다. 단, 002 이후 누군가 `PUBLIC`·`anon`·`authenticated`에 실행 권한을 직접 추가했다면 005가 그 권한을 다시 회수합니다.
+- 실행 권한은 함수 소유자와 `service_role`만 가집니다(PUBLIC·anon·authenticated 없음). `CREATE OR REPLACE`는 기존 권한을 유지하며, 005의 `REVOKE`/`GRANT`는 002와 같은 권한을 다시 적을 뿐 넓히지 않습니다. 단, 002 이후 누군가 `PUBLIC`·`anon`·`authenticated`에 실행 권한을 직접 추가했다면 005가 그 권한을 다시 회수합니다.
 - 테이블과 행을 바꾸지 않습니다. 문서 상태 전이 함수(`poc_register_document`, `poc_store_chunks`, `poc_activate_document`)도 그대로입니다.
 
 다음은 이번 범위에 포함하지 않습니다. 같은 문제가 있는지는 별도 항목으로 검토합니다.
