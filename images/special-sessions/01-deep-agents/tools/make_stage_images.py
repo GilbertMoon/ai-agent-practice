@@ -743,7 +743,7 @@ def stage04_04():
 def stage04_05():
     f = Fig("ss01_stage04_05_sse_push_vs_polling", "4", "05", "SSE는 push일까, polling일까?",
             "브라우저는 연결 하나로 받기만 하고(push), 서버는 그 뒤에서 run_events를 0.5초마다 조회한다(polling).",
-            "Live 실행 중 Network 탭을 stream으로 거르면 요청 1개가 열린 채 남고 새로 생기지 않는다.")
+            "Live 실행 중 Network 탭을 stream으로 거르면 요청 1개가 승인 대기·종료까지 열려 있다.")
     c = f.color
     ways = [("Polling", None, False, ["브라우저가 몇 초마다 다시 묻는다", "\"새 기록 있어요?\" → \"아직요\" 반복",
                                       ("요청: 계속 새로 · 방향: 묻고 답함", {"color": TEXT2})]),
