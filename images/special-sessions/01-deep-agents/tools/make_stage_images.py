@@ -740,6 +740,37 @@ def stage04_04():
     return f
 
 
+def stage04_05():
+    f = Fig("ss01_stage04_05_sse_push_vs_polling", "4", "05", "SSE는 push일까, polling일까?",
+            "브라우저는 연결 하나로 받기만 하고(push), 서버는 그 뒤에서 run_events를 0.5초마다 조회한다(polling).",
+            "Live 실행 중 Network 탭을 stream으로 거르면 요청 1개가 승인 대기·종료까지 열려 있다.")
+    c = f.color
+    ways = [("Polling", None, False, ["브라우저가 몇 초마다 다시 묻는다", "\"새 기록 있어요?\" → \"아직요\" 반복",
+                                      ("요청: 계속 새로 · 방향: 묻고 답함", {"color": TEXT2})]),
+            ("SSE", "SafetyMate", True, ["브라우저가 연결을 열어 둔다(끊기면 다시)", "새 기록이 생기면 서버가 보낸다",
+                                         ("요청: 연결 1개 · 방향: 서버 → 브라우저", {"color": TEXT2})]),
+            ("WebSocket", None, False, ["연결 한 번, 양쪽이 아무 때나 보낸다", "채팅·게임처럼 주고받을 때",
+                                        ("요청: 1번 · 방향: 양방향", {"color": TEXT2})])]
+    for i, (t, tag, hl, ls) in enumerate(ways):
+        f.card(85 + i * 595, 295, 560, 215, t, ls, c if hl else MUTED, ts=30, ls=24, hl=hl, tag=tag)
+    f.text(85, 600, "SafetyMate의 실제 구현 · 브라우저 쪽은 push, 서버 안쪽은 DB polling", 26, NAVY, True)
+    boxes = [("Agent 실행", ["백엔드(runs.py) 또는 CLI", "emit() → 한 줄씩 기록"], MUTED, False),
+             ("PostgreSQL", [("run_events", {"mono": True, "bold": True}), "seq 순서로 쌓임"], STAGES["1"][0], False),
+             ("FastAPI stream()", ["새 행 → to_sse", ("TODO 4-2", {"bold": True})], c, True),
+             ("브라우저", ["EventSource 1개", ("useRunStream.ts", {"mono": True, "size": 21})], STAGES["1"][0], False)]
+    for i, (t, ls, col, hl) in enumerate(boxes):
+        f.card(85 + i * 460, 635, 370, 165, t, ls, col, ts=28, ls=23, hl=hl)
+    f.arrow([(459, 717), (541, 717)], MUTED)                       # Agent → DB 쓰기
+    f.arrow([(1001, 695), (919, 695)], c, dash="10 7")              # FastAPI → DB 조회
+    f.arrow([(919, 740), (1001, 740)], c, dash="10 7")              # DB → FastAPI 새 행
+    f.arrow([(1379, 717), (1461, 717)], c, sw=6)                    # FastAPI → 브라우저 push
+    f.pill(500, 830, "기록(쓰기)", 21, NAVY, "white", stroke=LINE, pad=14, h=42, anchor="middle")
+    f.pill(960, 830, "polling · 0.5초마다 조회", 21, c, "white", stroke=c, pad=14, h=42, anchor="middle")
+    f.pill(1420, 830, "push · 새 행이 생기면 보냄", 21, "white", c, pad=14, h=42, anchor="middle")
+    f.text(1835, 600, "새 행 없음 → 약 15초마다 heartbeat · 연결은 최대 15분", 21, TEXT2, anchor="end")
+    return f
+
+
 def advanced_01():
     f = Fig("ss01_advanced_01_hackathon_architecture", "A", "01", "해커톤 경로: 직접 만든 A → 라이브러리 B",
             "경로 A는 그대로 두고 경로 B를 새 파일로 더한다. 바꾸는 것은 부품이고 정책은 같게 유지한다.",
@@ -910,7 +941,7 @@ def advanced_05():
 FIGS = {"overview": [overview_01],
         "stage02": [stage02_01, stage02_02, stage02_03, stage02_04, stage02_05],
         "stage03": [stage03_01, stage03_02, stage03_03, stage03_04],
-        "stage04": [stage04_01, stage04_02, stage04_03, stage04_04],
+        "stage04": [stage04_01, stage04_02, stage04_03, stage04_04, stage04_05],
         "advanced": [advanced_01, advanced_02, advanced_03, advanced_04, advanced_05]}
 
 

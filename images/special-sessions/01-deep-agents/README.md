@@ -87,6 +87,11 @@ Deep Agent(agent). agent 경로는 `submit_decision`(LLM 제안) → `finalize()
 그림 읽는 법: 왼쪽 두 카드는 같은 입력에서 구조만 다른 두 방식이고, 오른쪽 표는 `compare.ps1` 결과 표의 실제 행 이름이다.
 "측정값" 칸은 학생이 자기 실행 결과로 채운다. 같은 판단이라면 추가 토큰·시간이 무엇을 샀는지 토론한다.
 
+**`stage04/ss01_stage04_05_sse_push_vs_polling`** — SSE는 push인가, polling인가(STAGE 4 이론 "FastAPI와 SSE Streaming"에서 쓴다).
+그림 읽는 법: 위 세 카드는 Polling·SSE·WebSocket의 요청 횟수와 방향을 비교한다. 아래 줄은 SafetyMate의 실제 구현이다.
+Agent 실행이 `run_events`에 기록하고, FastAPI `stream()`이 0.5초마다 새 `seq`를 조회해(서버 안쪽 polling) 새 행을
+`to_sse`(TODO 4-2)로 바꿔 열린 연결로 보낸다(브라우저 쪽 push). 브라우저는 0.5초마다 새 요청을 보내지 않는다.
+
 ### 심화 · 선택
 
 **`advanced/ss01_advanced_01_hackathon_architecture`** — 해커톤 경로 A(직접 구현) vs 경로 B(LangChain·LangGraph).
