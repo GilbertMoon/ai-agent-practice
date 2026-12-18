@@ -83,4 +83,6 @@ def chunk_page(page: PageRecord) -> list[Chunk]:
     #
     # 확인: .\scripts\check-step.ps1 -Step 1 -Todo 1-2
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 1-2] chunker.py의 chunk_page에서 Chunk 목록을 반환하세요.")
+    return [Chunk(chunk_id=f"{page.document_id}-p{page.page:03d}-c{i:02d}", document_id=page.document_id,
+                  page=page.page, ordinal=i, text=t, content_hash=content_hash(t))
+            for i, t in enumerate(chunks)]

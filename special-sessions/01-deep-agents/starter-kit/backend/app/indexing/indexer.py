@@ -52,7 +52,12 @@ def store_chunks(conn, chunks: list[Chunk], vectors: list[list[float]], model_na
     # 참고: v(파이썬 float 목록)는 pgvector 어댑터(db.py의 register_vector)가 vector(1536) 값으로 바꿔 준다.
     # 확인: .\scripts\check-step.ps1 -Step 1 -Todo 1-4
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 1-4] indexer.py의 store_chunks에서 청크와 벡터를 저장하세요.")
+    if len(chunks) != len(vectors):
+        raise ValueError(f"청크 {len(chunks)}개와 벡터 {len(vectors)}개의 수가 다릅니다.")
+    for c, v in zip(chunks, vectors):
+        conn.execute(UPSERT_CHUNK_SQL,
+                     (c.chunk_id, c.document_id, c.page, c.ordinal, c.text, c.content_hash, v, model_name))
+    return len(chunks)
 
 
 def index_documents(doc_ids: list[str] | None, embedder: Embedder | None = None) -> dict:

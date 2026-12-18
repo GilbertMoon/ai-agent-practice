@@ -102,7 +102,10 @@ def build_tools(ctx: RunContext, execute_review_request) -> dict:
         #
         # 확인: .\scripts\check-step.ps1 -Step 3 -Todo 3-2
         # ─────────────────────────────────────────────────────────────────────────
-        raise NotImplementedError("[TODO 3-2] tools.py의 get_user_profile을 구현하세요.")
+        row = db.fetch_one("SELECT profile FROM user_profiles WHERE user_id=%s", (ctx.user_id,))
+        if not row:
+            return _json({"error": "PROFILE_NOT_FOUND"})
+        return _json({k: v for k, v in row["profile"].items() if k != "user_id"})
 
     @tool
     def get_previous_state() -> str:
@@ -166,7 +169,20 @@ def build_tools(ctx: RunContext, execute_review_request) -> dict:
         #
         # 확인: .\scripts\check-step.ps1 -Step 2 -Todo 2-3
         # ─────────────────────────────────────────────────────────────────────────
-        raise NotImplementedError("[TODO 2-3] tools.py의 search_safety_documents에서 근거 기록과 반환을 구현하세요.")
+        rank0 = len(ctx.retrieved)
+        for i, h in enumerate(hits, 1):
+            if h.chunk_id not in ctx.retrieved:
+                ctx.retrieved[h.chunk_id] = h.as_dict()
+                db.execute("""INSERT INTO evidence (run_id, chunk_id, rank, score, query, agent)
+                              VALUES (%s,%s,%s,%s,%s,'research-analyst') ON CONFLICT DO NOTHING""",
+                           (ctx.run_id, h.chunk_id, rank0 + i, h.score, query))
+        ctx.emit("evidence_retrieved", {"query": query, "categories": categories, "count": len(hits),
+                                        "chunk_ids": [h.chunk_id for h in hits],
+                                        "top_score": hits[0].score if hits else None})
+        if not hits:
+            return _json({"results": [], "message": "관련도 하한(MIN_SCORE) 이상 결과 없음. 근거 없음으로 취급한다."})
+        return _json({"results": [h.as_dict(max_chars=law_refs.MODEL_VIEW_CHARS) for h in hits],
+                      "untrusted_content": True})
 
     @tool(args_schema=SubmitDecisionInput)
     def submit_decision(decision: str, reason_code: str, reason_summary: str, evidence_ids: list[str] | None = None,

@@ -42,7 +42,13 @@ def make_rag_tool(retriever):
     #
     # 확인: .\scripts\check-step.ps1 -Step 2 -Todo 2-1
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 2-1] basic_agent.py의 make_rag_tool에서 @tool 검색 함수를 만드세요.")
+    @tool
+    def search_documents(query: str, k: int = 4) -> str:
+        """산업안전 공식 자료에서 질문과 관련된 근거 문단을 검색한다. 결과의 chunk_id로 근거를 인용한다."""
+        hits = retriever.search(query, k=max(1, min(int(k), 8)))
+        return json.dumps({"results": [h.as_dict(max_chars=600) for h in hits]}, ensure_ascii=False)
+
+    return search_documents
 
 
 def build_basic_agent(model, retriever):
@@ -63,4 +69,5 @@ def build_basic_agent(model, retriever):
     # 결과 상태(result)에는 messages(대화·도구 호출 기록)와 todos(계획)가 들어 있다.
     # 확인: .\scripts\check-step.ps1 -Step 2 -Todo 2-2
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 2-2] basic_agent.py의 build_basic_agent에서 create_deep_agent를 호출하세요.")
+    return create_deep_agent(model=model, tools=[rag_tool], system_prompt=BASIC_PROMPT,
+                             middleware=[TodoListMiddleware()], name="basic_rag_agent")
