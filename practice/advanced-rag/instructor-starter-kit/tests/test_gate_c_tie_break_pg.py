@@ -12,7 +12,7 @@ tests/conftest.py blocks psycopg.connect for every test (no real database). This
 the real function, taken at import, and uses it only in Cluster.connect: the connection string pins
 hostaddr=127.0.0.1 and the port of the cluster this module started, libpq PG* environment variables are removed for
 the whole module, and after connecting the server address, port and data directory are checked to be that temporary
-cluster. The session-wide guard still applies to every other test. The cluster uses trust authentication on
+cluster. The per-test guard (offline_isolation) still applies to every other test. The cluster uses trust authentication on
 127.0.0.1 (acceptable for a throw-away cluster that only holds synthetic rows).
 
 Layout (two databases in one cluster):
@@ -51,10 +51,20 @@ FUNC = "public.poc_match_active_chunks(vector, integer, boolean)"
 DIM = 1536
 
 
+def _newest_first(dirs: list[str]) -> list[str]:
+    """.../<major>/bin sorted by numeric major, newest first ("18" before "9.6")."""
+    def major(d: str) -> float:
+        try:
+            return float(Path(d).parent.name)
+        except ValueError:
+            return -1.0
+    return sorted(dirs, key=major, reverse=True)
+
+
 def find_bin() -> Path | None:
     candidates = [os.environ.get("PG_BIN", "")]
-    candidates += sorted(glob.glob(r"C:\Program Files\PostgreSQL\*\bin"), reverse=True)
-    candidates += sorted(glob.glob("/usr/lib/postgresql/*/bin"), reverse=True) + ["/usr/local/bin", "/usr/bin"]
+    candidates += _newest_first(glob.glob(r"C:\Program Files\PostgreSQL\*\bin"))
+    candidates += _newest_first(glob.glob("/usr/lib/postgresql/*/bin")) + ["/usr/local/bin", "/usr/bin"]
     for c in candidates:
         exe = ".exe" if os.name == "nt" else ""
         if c and (Path(c) / f"initdb{exe}").exists() and (Path(c) / f"pg_config{exe}").exists():
@@ -133,8 +143,10 @@ class Cluster:
             pytest.fail("REQUIRE_PG_TESTS=1 but PostgreSQL + pgvector binaries were not found")
         # Unix: keep the socket inside the temp folder (the default /var/run/postgresql may not be writable).
         sock = "" if os.name == "nt" else f" -c unix_socket_directories={self.dir}"
-        subprocess.run([str(self.bin / "initdb"), "-D", str(data), "-U", "admin", "--auth=trust", "-E", "UTF8",
-                        "--locale=C"], check=True, capture_output=True)
+        init = subprocess.run([str(self.bin / "initdb"), "-D", str(data), "-U", "admin", "--auth=trust", "-E", "UTF8",
+                               "--locale=C"], capture_output=True, text=True)
+        if init.returncode != 0:
+            pytest.fail(f"initdb failed ({init.returncode}): {init.stderr.strip()[-2000:]}")
         # The server inherits pipes on Windows, so its output is discarded (waiting on it would never end).
         subprocess.run([str(self.bin / "pg_ctl"), "-D", str(data), "-o", f"-p {self.port} -c listen_addresses=127.0.0.1{sock}",
                         "-l", str(self.dir / "log.txt"), "-w", "-t", "60", "start"], check=True,
@@ -154,10 +166,12 @@ class Cluster:
         return self
 
     def stop(self) -> None:
-        if (self.dir / "data" / "postmaster.pid").exists():
-            subprocess.run([str(self.bin / "pg_ctl"), "-D", str(self.dir / "data"), "-m", "immediate", "-w", "stop"],
-                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
-        shutil.rmtree(self.dir, ignore_errors=True)
+        try:
+            if (self.dir / "data" / "postmaster.pid").exists():
+                subprocess.run([str(self.bin / "pg_ctl"), "-D", str(self.dir / "data"), "-m", "immediate", "-w", "stop"],
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        finally:
+            shutil.rmtree(self.dir, ignore_errors=True)
 
 
 def apply(conn, path: Path) -> None:
@@ -201,14 +215,24 @@ def load_data(conn) -> None:
                  "values (%s, 'draft.pdf', 1, 'flagged', %s::vector, %s, true)", (DRAFT_FLAGGED, Q, draft))
 
 
-ROWS_SNAPSHOT = ("select md5(coalesce(string_agg(t::text, '|' order by t.id), '')) from public.poc_chunks t",
-                 "select md5(coalesce(string_agg(t::text, '|' order by t.doc_id), '')) from public.poc_documents t",
-                 "select md5(coalesce(string_agg(t::text, '|' order by t.upload_id), '')) from public.poc_uploads t")
+SCHEMA_SNAPSHOT = (
+    "select md5(string_agg(c.relname || ':' || a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':' "
+    "|| a.attnotnull, ',' order by c.relname, a.attnum)) from pg_attribute a join pg_class c on c.oid = a.attrelid "
+    "where c.relnamespace = 'public'::regnamespace and a.attnum > 0 and not a.attisdropped",
+    "select md5(string_agg(c.relname || ':' || c.relkind::text || ':' || coalesce(c.relacl::text, '') || ':' "
+    "|| c.relrowsecurity, ',' order by c.relname)) from pg_class c where c.relnamespace = 'public'::regnamespace",
+    "select md5(string_agg(conname || ':' || pg_get_constraintdef(oid), ',' order by conname)) from pg_constraint "
+    "where connamespace = 'public'::regnamespace",
+)
 
 
 def snapshot(conn) -> tuple:
-    """Every column of every row (including 003/004 columns) of the Gate B/C tables."""
-    return tuple(conn.execute(q).fetchone()[0] for q in ROWS_SNAPSHOT)
+    """Every column of every row of every table in public (Gate B/C/D, 003/004 columns included), plus the
+    columns, relations, privileges, RLS flags and constraints of the public schema."""
+    tables = [r[0] for r in conn.execute("select tablename from pg_tables where schemaname = 'public' order by 1")]
+    rows = tuple(conn.execute(f"select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) "
+                              f"from public.{t} t").fetchone()[0] for t in tables)
+    return tuple(tables), rows, tuple(conn.execute(q).fetchone()[0] for q in SCHEMA_SNAPSHOT)
 
 
 def match(conn, query: str, *args):
@@ -431,8 +455,11 @@ def test_rollback_restores_the_002_definition_and_005_can_be_reapplied(pg):
     cluster, facts = pg
     with cluster.connect("existing") as c:
         apply(c, R005)
-        assert func_facts(c) == facts["existing_before"]
-        apply(c, M005)
+        try:
+            assert func_facts(c) == facts["existing_before"]
+            assert match(c, Q, 10)[0] != expected_q(10)   # restored 002: tie no longer in id order
+        finally:
+            apply(c, M005)   # leave the shared database on 005 even if an assert above fails
         apply(c, M005)   # idempotent: applying twice gives the same function
         assert func_facts(c) == facts["existing_after"]
         assert match(c, Q, 10)[0] == expected_q(10)

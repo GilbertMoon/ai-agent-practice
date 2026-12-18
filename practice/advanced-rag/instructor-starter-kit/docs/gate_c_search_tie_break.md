@@ -71,7 +71,7 @@ ID 순서는 DB 정렬 규칙(collation)에 따른 고정된 문자열 순서입
 select (pg_get_functiondef('public.poc_match_active_chunks(vector, integer, boolean)'::regprocedure)
         like '%order by c.embedding <=> query_embedding, c.id%')::int as tie_break_applied;
 
--- 속성·권한: prosecdef = false(SECURITY INVOKER), provolatile = 's'(STABLE), 실행 권한은 service_role만
+-- 속성·권한: prosecdef = false(SECURITY INVOKER), provolatile = 's'(STABLE), 실행 권한은 함수 소유자와 service_role만
 select p.prosecdef, p.provolatile, p.proconfig, p.proacl
 from pg_proc p where p.oid = 'public.poc_match_active_chunks(vector, integer, boolean)'::regprocedure;
 ```
