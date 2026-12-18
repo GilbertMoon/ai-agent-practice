@@ -133,21 +133,10 @@ def _context(user_id: str, event_id: str, version: int, exclude_run_id: str | No
 
 def call_single_model(model, prompt: str):
     """모델을 '한 번만' 호출해 BaselineOutput(판단 + 보고서)을 구조화 출력으로 받는다. (raw 메시지, parsed 객체)를 반환."""
-    # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 4-5] Single-call 비교군: 계획·Subagent·파일·반복 검색 없이 프롬프트 1개 → 모델 1회 호출.
-    #
-    # - with_structured_output(스키마, include_raw=True): 응답을 Pydantic 객체(parsed)로 받고, 토큰 사용량을 볼 수 있게
-    #   원본 메시지(raw)도 함께 받는다. 결과는 {"raw": ..., "parsed": ..., "parsing_error": ...} dict다.
-    #
-    # 아래 raise 줄을 지우고 다음 코드를 쓴다(들여쓰기 4칸).
-    #
-    #     structured = model.with_structured_output(BaselineOutput, include_raw=True)
-    #     out = structured.invoke(prompt)
-    #     return out.get("raw"), out.get("parsed")
-    #
-    # 확인: .\scripts\check-step.ps1 -Step 4 -Todo 4-5
-    # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 4-5] baseline.py의 call_single_model에서 구조화 출력 단일 호출을 구현하세요.")
+    # [TODO 4-5] 완료: 구조화 출력 + 원본 메시지(사용량 확인용)
+    structured = model.with_structured_output(BaselineOutput, include_raw=True)
+    out = structured.invoke(prompt)
+    return out.get("raw"), out.get("parsed")
 
 
 def run(user_id: str, event_id: str, version: int, model, retriever: Retriever | None = None,

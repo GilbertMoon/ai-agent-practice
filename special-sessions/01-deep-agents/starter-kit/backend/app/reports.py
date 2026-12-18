@@ -83,30 +83,20 @@ def sources_section(evidence_rows: list[dict], chunks: dict[str, dict], cited: s
     chunks: chunk_id → {title, publisher, page, text, source_url}
     cited: 보고서 본문에서 [[chunk_id]]로 인용된 chunk_id 집합
     """
-    # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 4-4] 출처 절 만들기. 근거가 없으면 "_검색된 근거 없음_" 한 줄,
-    # 있으면 근거마다 3줄: ① [인용]/[참고] 표시·chunk_id·제목·발행처·쪽·유사도 ② 근거 문장 발췌 ③ 원문 URL.
-    #
-    # 맨 아래 return 줄(자리표시 문구)을 지우고 다음 코드를 쓴다(들여쓰기 4칸).
-    #
-    #     if not evidence_rows:
-    #         return ["_검색된 근거 없음_"]
-    #     lines = []
-    #     for r in evidence_rows:
-    #         c = chunks.get(r["chunk_id"])
-    #         if not c:
-    #             continue
-    #         mark = "인용" if r["chunk_id"] in cited else "참고"
-    #         lines.append(f"- [{mark}] `{r['chunk_id']}` — {c['title']} ({c['publisher']}) p.{c['page']}, "
-    #                      f"유사도 {r['score']:.3f}  ")
-    #         lines.append(f"  근거 문장: \"{_excerpt(c['text'])}\"  ")
-    #         lines.append(f"  원문: {c['source_url']}")
-    #     return lines
-    #
-    # (미구현 상태에서도 서비스가 멈추지 않도록 지금은 자리표시 문구를 돌려준다.)
-    # 확인: .\scripts\check-step.ps1 -Step 4 -Todo 4-4
-    # ─────────────────────────────────────────────────────────────────────────────
-    return ["_(TODO 4-4 미구현: reports.py의 sources_section을 완성하면 이곳에 출처 목록이 나옵니다)_"]
+    # [TODO 4-4] 완료: 이번 실행에서 실제 검색된 근거만, DB 원문 발췌와 원문 URL로
+    if not evidence_rows:
+        return ["_검색된 근거 없음_"]
+    lines = []
+    for r in evidence_rows:
+        c = chunks.get(r["chunk_id"])
+        if not c:
+            continue
+        mark = "인용" if r["chunk_id"] in cited else "참고"
+        lines.append(f"- [{mark}] `{r['chunk_id']}` — {c['title']} ({c['publisher']}) p.{c['page']}, "
+                     f"유사도 {r['score']:.3f}  ")
+        lines.append(f"  근거 문장: \"{_excerpt(c['text'])}\"  ")
+        lines.append(f"  원문: {c['source_url']}")
+    return lines
 
 
 def _hold_body(decision: dict) -> str:

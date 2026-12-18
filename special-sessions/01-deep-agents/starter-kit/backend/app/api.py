@@ -181,22 +181,10 @@ def stream_owner(run_id: str, user: str | None = Query(None, pattern=r"^[a-z0-9\
 
 def to_sse(row: dict) -> ServerSentEvent:
     """run_events 한 행({seq, type, payload, created_at})을 브라우저로 보낼 SSE 메시지 1개로 바꾼다."""
-    # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 4-2] SSE 메시지 만들기
-    #
-    # - id    = 순번(seq)의 문자열 → 연결이 끊기면 브라우저가 마지막 id 다음부터 다시 받는다(재연결·중복 제거)
-    # - event = 이벤트 종류(type) → React(useRunStream.ts)가 addEventListener(type)로 종류별로 받는다
-    # - data  = JSON으로 보낼 내용(dict) → FastAPI가 JSON 문자열로 바꿔 보낸다
-    #
-    # 아래 raise 줄을 지우고 다음 코드를 쓴다(들여쓰기 4칸).
-    #
-    #     return ServerSentEvent(id=str(row["seq"]), event=row["type"],
-    #                            data={"seq": row["seq"], "type": row["type"], "payload": row["payload"],
-    #                                  "created_at": row["created_at"].isoformat()})
-    #
-    # 확인: .\scripts\check-step.ps1 -Step 4 -Todo 4-2
-    # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 4-2] api.py의 to_sse에서 ServerSentEvent를 만드세요.")
+    # [TODO 4-2] 완료: id=seq(재연결 기준), event=type(종류별 구독), data=JSON
+    return ServerSentEvent(id=str(row["seq"]), event=row["type"],
+                           data={"seq": row["seq"], "type": row["type"], "payload": row["payload"],
+                                 "created_at": row["created_at"].isoformat()})
 
 
 @router.get("/runs/{run_id}/stream", response_class=EventSourceResponse)
@@ -430,29 +418,15 @@ def notify_retry(approval_id: str, x_user_id: Annotated[str | None, Header()] = 
 @router.post("/approvals/{approval_id}/approve", status_code=202, dependencies=[Depends(approver_pin)])
 def approve(approval_id: str, body: DecisionIn | None = None, x_user_id: Annotated[str | None, Header()] = None) -> dict:
     """React 승인 패널의 [승인] 버튼이 POST /api/approvals/{id}/approve 로 호출한다(frontend/src/api.ts)."""
-    # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 4-3a] 승인 라우트(직접 작성): 아래 raise 줄을 지우고 return 문 한 줄을 직접 쓴다(들여쓰기 4칸).
-    #
-    # 힌트(검사가 확인하는 것): 위의 _decide 함수를 불러 그 결과를 return한다. 인자는 차례로
-    # 1) approval_id를 _uuid로 검사한 값, 2) x_user_id를 current_user로 확인한 사용자, 3) 승인이므로 True, 4) body.
-    #
-    # _uuid: 잘못된 ID는 404 / current_user: X-User-Id 헤더 확인(다른 사용자의 승인은 404)
-    # _decide: 승인 상태 저장 → 백그라운드에서 Agent 재개(runs.decide_and_resume → TODO 4-1)
-    # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 4-3] api.py의 approve 라우트를 구현하세요.")
+    # [TODO 4-3a] 완료: 소유자 확인 → 승인 저장 → 백그라운드 재개
+    return _decide(_uuid(approval_id), current_user(x_user_id), True, body)
 
 
 @router.post("/approvals/{approval_id}/reject", status_code=202, dependencies=[Depends(approver_pin)])
 def reject(approval_id: str, body: DecisionIn | None = None, x_user_id: Annotated[str | None, Header()] = None) -> dict:
     """React 승인 패널의 [거절] 버튼이 POST /api/approvals/{id}/reject 로 호출한다."""
-    # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 4-3b] 거절 라우트(직접 작성): 아래 raise 줄을 지우고 return 문 한 줄을 직접 쓴다(들여쓰기 4칸).
-    #
-    # 힌트(검사가 확인하는 것): 4-3a와 같은 _decide 호출이다. 다른 곳은 세 번째 인자 하나(거절이므로 False)다.
-    #
-    # 확인: .\scripts\check-step.ps1 -Step 4 -Todo 4-3
-    # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 4-3] api.py의 reject 라우트를 구현하세요.")
+    # [TODO 4-3b] 완료: 거절 저장 → Agent는 발송하지 않고 종료
+    return _decide(_uuid(approval_id), current_user(x_user_id), False, body)
 
 
 def _uuid(v: str) -> str:

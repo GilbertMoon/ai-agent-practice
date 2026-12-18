@@ -818,23 +818,12 @@ def build_resume_payload(approve: bool, comment: str | None, n_requests: int = 1
     형식: {"decisions": [결정1, 결정2, ...]} — 멈춘 Tool 호출(검토 요청) 수(n_requests)만큼 결정이 있어야 한다.
     결정: {"type": "approve"} 또는 {"type": "reject", "message": "<모델에게 전할 거절 사유>"}
     """
-    # ─────────────────────────────────────────────────────────────────────────────
-    # [TODO 4-1] HITL 재개 값 만들기
-    #
-    # - 첫 번째 결정: 승인이면 {"type": "approve"}, 거절이면 reject + 메시지(사유가 있으면 덧붙임)
-    # - 같은 응답에서 검토 요청이 2개 이상 왔다면(n_requests > 1) 나머지는 승인 대상이 아니므로 모두 reject
-    #
-    # 아래 raise 줄을 지우고 다음 코드를 쓴다(들여쓰기 4칸).
-    #
-    #     first = {"type": "approve"} if approve else {
-    #         "type": "reject", "message": "사용자가 발송을 거절했다. 발송하지 말고 추가 도구 호출 없이 종료하라."
-    #                                      + (f" 사유: {comment}" if comment else "")}
-    #     extra = {"type": "reject", "message": "중복 검토 요청은 실행하지 않는다."}
-    #     return {"decisions": [first] + [extra] * (max(1, n_requests) - 1)}
-    #
-    # 확인: .\scripts\check-step.ps1 -Step 4 -Todo 4-1
-    # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 4-1] runs.py의 build_resume_payload에서 승인/거절 재개 값을 만드세요.")
+    # [TODO 4-1] 완료: 첫 요청은 사람의 결정, 같은 응답의 추가 요청은 거절(결정 수 = 요청 수)
+    first = {"type": "approve"} if approve else {
+        "type": "reject", "message": "사용자가 발송을 거절했다. 발송하지 말고 추가 도구 호출 없이 종료하라."
+                                     + (f" 사유: {comment}" if comment else "")}
+    extra = {"type": "reject", "message": "중복 검토 요청은 실행하지 않는다."}
+    return {"decisions": [first] + [extra] * (max(1, n_requests) - 1)}
 
 
 def _resume(run_id: str, approve: bool, comment: str | None) -> None:
