@@ -177,9 +177,9 @@ class Cluster:
 
 def apply(conn, path: Path) -> None:
     """One file = one transaction (003_pdf_source_provenance.sql carries its own BEGIN/COMMIT)."""
-    sql = path.read_text(encoding="utf-8")
-    own_transaction = "\nbegin;\n" in "\n" + sql.lower()
-    conn.execute(sql if own_transaction else f"begin;\n{sql}\ncommit;")
+    script = path.read_text(encoding="utf-8")
+    own_transaction = "\nbegin;\n" in "\n" + script.lower()
+    conn.execute(script if own_transaction else f"begin;\n{script}\ncommit;")
 
 
 def load_data(conn) -> None:
@@ -224,7 +224,10 @@ SCHEMA_SNAPSHOT = (
     "|| c.relrowsecurity, ',' order by c.relname)) from pg_class c where c.relnamespace = 'public'::regnamespace",
     "select md5(string_agg(conrelid::regclass::text || ':' || conname || ':' || pg_get_constraintdef(oid), ',' "
     "order by conrelid::regclass::text, conname)) from pg_constraint where connamespace = 'public'::regnamespace",
-    "select md5(coalesce(string_agg(polrelid::regclass::text || ':' || polname, ',' order by 1), '')) from pg_policy",
+    "select md5(coalesce(string_agg(p.polrelid::regclass::text || ':' || p.polname || ':' || p.polcmd::text || ':' "
+    "|| p.polroles::text || ':' || coalesce(pg_get_expr(p.polqual, p.polrelid), '') || ':' "
+    "|| coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''), ',' order by p.polrelid::regclass::text, p.polname), "
+    "'')) from pg_policy p join pg_class c on c.oid = p.polrelid where c.relnamespace = 'public'::regnamespace",
 )
 
 
@@ -245,8 +248,8 @@ def match(conn, query: str, *args):
 
 def sims(conn, query: str, *args) -> list[float]:
     placeholders = "".join(", %s" for _ in args)
-    sql = f"select similarity from public.poc_match_active_chunks(%s::vector{placeholders})"
-    return [r[0] for r in conn.execute(sql, (query, *args)).fetchall()]
+    query_sql = f"select similarity from public.poc_match_active_chunks(%s::vector{placeholders})"
+    return [r[0] for r in conn.execute(query_sql, (query, *args)).fetchall()]
 
 
 def func_facts(conn) -> dict:
