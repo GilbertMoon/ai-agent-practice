@@ -61,7 +61,10 @@ class Embedder:
                 # 왜 정렬? 응답의 data 순서가 입력 순서와 같다고 가정하지 않고 index로 맞춘다.
                 # 확인: .\scripts\check-step.ps1 -Step 1 -Todo 1-3
                 # ─────────────────────────────────────────────────────────────────────
-                raise NotImplementedError("[TODO 1-3] embedder.py의 Embedder._call에서 임베딩 API를 호출하세요.")
+                r = self.client.embeddings.create(model=self.model, input=texts)
+                self.stats.calls += 1
+                self.stats.prompt_tokens += r.usage.prompt_tokens
+                return [d.embedding for d in sorted(r.data, key=lambda d: d.index)]
             except (RateLimitError, APITimeoutError, APIConnectionError):
                 if attempt == MAX_ATTEMPTS:
                     raise

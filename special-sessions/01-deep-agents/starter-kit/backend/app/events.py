@@ -219,4 +219,22 @@ def pre_gate(conn, user_id: str, reg: Registration, retry_failed: bool = False,
     #
     # 확인: .\scripts\check-step.ps1 -Step 3 -Todo 3-1
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 3-1] events.py의 pre_gate에서 중복·비실질 변경·이전 버전·해결됨 규칙을 구현하세요.")
+    dup = _duplicate_of(conn, user_id, reg)
+    if dup:
+        return GateResult("deterministic", "SILENT", "DUPLICATE_EVENT",
+                          f"동일 내용의 이벤트 {dup['event_id']}를 이미 처리했습니다(재게시로 판단).",
+                          duplicate_of=dup["event_id"])
+    prev = _previous_state(conn, user_id, e)
+    if prev and prev["last_version"] < e.version and prev["material_hash"] == reg.material_hash:
+        return GateResult("deterministic", "SILENT", "NON_MATERIAL_CHANGE",
+                          f"v{prev['last_version']} 대비 판단에 영향을 주는 내용 변경이 없습니다(표기·비고 변경).",
+                          previous=prev)
+    if prev and prev["last_version"] > e.version:
+        return GateResult("deterministic", "SILENT", "STALE_VERSION",
+                          f"이미 더 최신 버전 v{prev['last_version']}을 처리했습니다.", previous=prev)
+    resolved = _resolved_assessment(conn, user_id, e)
+    if resolved:
+        return GateResult("deterministic", "SILENT", "ALREADY_RESOLVED",
+                          f"관련 이슈 '{resolved['title']}'는 이미 해결(RESOLVED) 상태이며 이벤트도 해결 상태입니다.",
+                          previous=prev)
+    return GateResult("agent", previous=prev)

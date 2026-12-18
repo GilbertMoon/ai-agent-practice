@@ -119,7 +119,12 @@ def build_agent(model, ctx: RunContext, tools: dict, budget: Budget, workspace: 
     #
     # 확인: .\scripts\check-step.ps1 -Step 2 -Todo 2-4
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 2-4] builder.py의 build_agent에서 create_deep_agent를 호출하세요.")
+    return create_deep_agent(
+        model=model, tools=main_tools, system_prompt=MAIN_PROMPT,
+        middleware=[TodoListMiddleware(), guard], subagents=subagents, backend=backend,
+        permissions=PERMISSIONS,
+        interrupt_on={HITL_TOOL: {"allowed_decisions": ["approve", "reject"]}},
+        checkpointer=checkpointer, name="safetymate")
 
 
 def make_subagents(model, tools: dict, budget: Budget, ctx: RunContext) -> list[dict]:
@@ -151,4 +156,15 @@ def make_subagents(model, tools: dict, budget: Budget, ctx: RunContext) -> list[
     #
     # 확인: .\scripts\check-step.ps1 -Step 3 -Todo 3-3
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 3-3] builder.py의 make_subagents에서 Subagent 2개를 정의하세요.")
+    return [
+        {"name": "research-analyst",
+         "description": "산업안전 공식 자료 코퍼스에서 이벤트 관련 근거와 유사 사고사례를 검색하고 출처를 정리해 "
+                        "/research.md, /evidence.json에 저장한다.",
+         "system_prompt": RESEARCH_PROMPT, "tools": [tools["search_safety_documents"]], "model": model,
+         "middleware": [GuardMiddleware(budget, "research-analyst", RESEARCH_TOOLS, ctx.emit)]},
+        {"name": "safety-analyst",
+         "description": "담당자의 기존 안전관리 문서와 신규 이벤트·근거를 비교해 관련성·보완 필요성·개선안 초안을 "
+                        "/analysis.md에 작성한다.",
+         "system_prompt": ANALYSIS_PROMPT, "tools": [tools["get_existing_assessment"]], "model": model,
+         "middleware": [GuardMiddleware(budget, "safety-analyst", ANALYSIS_TOOLS, ctx.emit)]},
+    ]

@@ -181,7 +181,22 @@ def apply_action_rules(p: dict, overrides: list[str], retrieved_ids: set[str], b
     #
     # 확인: .\scripts\check-step.ps1 -Step 3 -Todo 3-4
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 3-4] decisions.py의 apply_action_rules에서 ACTION 확정 규칙을 구현하세요.")
+    if not retrieved_ids or not p["evidence_ids"]:
+        overrides.append("ACTION_WITHOUT_EVIDENCE")
+        p.update(decision="HOLD", reason_code="NO_EVIDENCE",
+                 reason_summary="검색된 근거가 없어 조치 권고를 확정할 수 없습니다. " + p["reason_summary"])
+    elif bad_ids or bad_cites:
+        overrides.append(f"INVALID_CITATIONS:{sorted(set(bad_ids) | set(bad_cites))}")
+        p.update(decision="HOLD", reason_code="CITATION_INVALID",
+                 reason_summary="이번 검색 결과에 없는 출처가 인용되어 보고서를 확정하지 않았습니다. 담당자 검토가 필요합니다.")
+    elif not (report_text or "").strip():
+        overrides.append("ACTION_WITHOUT_REPORT")
+        p.update(decision="HOLD", reason_code="AGENT_INCOMPLETE",
+                 reason_summary="조치 권고 보고서가 작성되지 않아 보류합니다. " + p["reason_summary"])
+    elif not cited:
+        overrides.append("REPORT_WITHOUT_CITATIONS")
+        p.update(decision="HOLD", reason_code="CITATION_INVALID",
+                 reason_summary="보고서에 근거 인용이 없어 조치 권고를 확정하지 않았습니다. " + p["reason_summary"])
 
 
 def check_report(report_text: str, chunks: dict[str, dict], require_citations: bool = False) -> dict:

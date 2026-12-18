@@ -87,7 +87,19 @@ def search_sql() -> str:
     # - 안쪽 SELECT가 가까운 순서로 k개만 고르고(ORDER BY … LIMIT), 바깥에서 문서 제목·출처(metadata)를 붙인다.
     # - score = 1 - 거리 → 1에 가까울수록 비슷하다.
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 1-5] retrieval.py의 search_sql에서 pgvector 검색 SQL을 반환하세요.")
+    return """
+    SELECT nn.chunk_id, nn.document_id, d.title, d.publisher, d.category, nn.page, nn.text, d.source_url,
+           1 - nn.dist AS score
+    FROM (
+      SELECT c.chunk_id, c.document_id, c.page, c.content AS text, c.embedding <=> %(q)s::vector AS dist
+      FROM chunks c
+      WHERE c.retired_at IS NULL AND c.embedding IS NOT NULL
+        AND (%(documents)s::text[] IS NULL OR c.document_id = ANY(%(documents)s::text[]))
+      ORDER BY c.embedding <=> %(q)s::vector
+      LIMIT %(k)s
+    ) nn JOIN documents d USING (document_id)
+    ORDER BY nn.dist
+    """
 
 
 def to_evidence(rows: list[dict], min_score: float) -> list[Evidence]:
@@ -104,7 +116,8 @@ def to_evidence(rows: list[dict], min_score: float) -> list[Evidence]:
     # 근거가 없으면 Agent는 HOLD(근거 없음)로 판단한다.
     # 확인: .\scripts\check-step.ps1 -Step 1 -Todo 1-5
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 1-5] retrieval.py의 to_evidence에서 하한 이상 결과만 Evidence로 반환하세요.")
+    return [Evidence(**{**r, "score": round(float(r["score"]), 4)})
+            for r in rows if float(r["score"]) >= min_score]
 
 
 def get_chunks(chunk_ids: list[str]) -> dict[str, dict]:
