@@ -92,5 +92,17 @@ def load_pdf(document_id: str, path: Path) -> LoadedDocument:
     #
     # 확인: .\scripts\check-step.ps1 -Step 1 -Todo 1-1
     # ─────────────────────────────────────────────────────────────────────────────
-    raise NotImplementedError("[TODO 1-1] loader.py의 load_pdf 페이지 반복문을 구현하세요.")
+    for i, page in enumerate(reader.pages, 1):          # 페이지 번호는 1부터
+        try:
+            raw = page.extract_text() or ""
+        except Exception as exc:  # noqa: BLE001 — 손상 페이지는 기록만 하고 건너뛴다
+            doc.error_pages.append({"page": i, "error": type(exc).__name__})
+            continue
+        text, hits = redact(normalize(raw))             # 정규화 → 개인정보 가림
+        for k, v in hits.items():
+            doc.pii_hits[k] = doc.pii_hits.get(k, 0) + v
+        if len(text) < MIN_PAGE_CHARS:                  # 거의 빈 페이지(이미지 전용 등)
+            doc.empty_pages.append(i)
+            continue
+        doc.pages.append(PageRecord(document_id, i, text))
     return doc
