@@ -16,3 +16,6 @@ logs/
 *.pth
 *.ckpt
 *.bin
+runtime.json
+artifacts/
+*.log
