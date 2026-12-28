@@ -174,16 +174,17 @@ def retrieve_student_legacy(question: str, rpc: str) -> dict:
     from psycopg import sql
     from psycopg.rows import dict_row
     from langchain_openai import OpenAIEmbeddings
-    from scripts.student_db import connect_student_db
+    from scripts.student_db import connect_student_db, vector_schema
 
     if rpc != "poc_match_chunks":
         raise ValueError("personal PostgreSQL backend supports only the legacy poc_match_chunks RPC")
     conn, schema = connect_student_db()
+    vector_type = f"{vector_schema()}.vector"  # extensions (Supabase) or public (local development mode)
     sent = {}
     try:
         with conn.cursor() as cur:
             cur.execute("SELECT has_function_privilege(current_user, %s, 'EXECUTE')",
-                        (f"{schema}.poc_match_chunks(extensions.vector,integer)",))
+                        (f"{schema}.poc_match_chunks({vector_type},integer)",))
             if tuple(cur.fetchone() or ()) != (True,):
                 raise PermissionError("personal retrieval function EXECUTE missing")
         conn.commit()
@@ -198,7 +199,7 @@ def retrieve_student_legacy(question: str, rpc: str) -> dict:
                 cur.execute("SET TRANSACTION READ ONLY")
                 cur.execute("SET LOCAL statement_timeout = '15s'")
                 cur.execute(sql.SQL("SELECT id, source, page, content, similarity "
-                                    "FROM {}.poc_match_chunks(%s::extensions.vector, %s)").format(sql.Identifier(schema)),
+                                    f"FROM {{}}.poc_match_chunks(%s::{vector_type}, %s)").format(sql.Identifier(schema)),
                             (json.dumps(vector, allow_nan=False), 4))
                 rows = cur.fetchall()
         if not isinstance(rows, list) or any(not isinstance(r, dict) or not all(k in r for k in ("id", "source", "page", "content")) for r in rows):
