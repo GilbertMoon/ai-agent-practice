@@ -500,3 +500,71 @@ def test_s26_env_is_isolated_from_dotenv_and_real_services():
     assert os.environ["LANGSMITH_TRACING"] == "false" and os.environ["LANGCHAIN_TRACING_V2"] == "false"
     with pytest.raises(AssertionError, match="real database connection attempted"):
         psycopg.connect(host="db.invalid")
+
+
+# ---------------------------------------------------------------- local development mode -----
+LOCAL = {"DB_LOCAL_DEV": "1", "DB_HOST": "127.0.0.1", "DB_PORT": "5432", "DB_USER": "postgres",
+         "DB_SSLMODE": "disable"}
+
+
+def local_conn(**kw):
+    return FakeConn(identity=("postgres", "postgres", SCHEMA), **kw)
+
+
+@pytest.fixture
+def local(monkeypatch, personal):
+    for k, v in LOCAL.items():
+        monkeypatch.setenv(k, v)
+
+
+@pytest.mark.parametrize("key, value", [("DB_LOCAL_DEV", ""), ("DB_LOCAL_DEV", "true"),
+                                        ("DB_HOST", "pooler.db.invalid"), ("DB_HOST", "127.0.0.1.db.invalid")])
+def test_s27_local_relaxations_need_the_flag_and_a_loopback_host(local, monkeypatch, key, value):
+    monkeypatch.setenv(key, value)
+    assert student_db.vector_schema() == "extensions"
+    for user, sslmode, message in (("postgres", "require", "mismatch"),
+                                   (ROLE, "disable", "TLS is required")):
+        monkeypatch.setenv("DB_USER", user)
+        monkeypatch.setenv("DB_SSLMODE", sslmode)
+        connector = Connector(FakeConn())
+        with pytest.raises(ValueError, match=message):
+            student_db.connect_student_db(connect=connector)
+        assert connector.calls == 0
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "localhost"])
+def test_s28_local_connect_sets_and_verifies_schema(local, monkeypatch, host):
+    monkeypatch.setenv("DB_HOST", host)
+    conn = local_conn()
+    student_db.connect_student_db(connect=Connector(conn))
+    assert conn.connect_kwargs["sslmode"] == "disable" and conn.connect_kwargs["hostaddr"] == "127.0.0.1"
+    texts = [t for _, t, _ in conn.log]
+    assert "SET search_path" in texts[0] and SCHEMA in texts[0] and "current_schema()" in texts[1]
+    assert "'public', 'USAGE'" in texts[2] and not any("extensions" in t for t in texts)
+
+
+def test_s29_local_schema_mismatch_still_blocks(local):
+    conn = FakeConn(identity=("postgres", "postgres", "public"))
+    with pytest.raises(PermissionError):
+        student_db.connect_student_db(connect=Connector(conn))
+    assert conn.closed and conn.writes == []
+
+
+def test_s30_local_ingest_uses_public_vector(local, no_socket, ko_pdf):
+    emb, conn = Embeddings(), local_conn()
+    code, rep, _ = load(ko_pdf, emb, conn)
+    assert code == 0, rep.message
+    statement = conn.writes[0][0]
+    assert "::public.vector" in statement and "extensions" not in statement
+
+
+def test_s31_local_live_retrieval_uses_public_vector(upstream, pg, monkeypatch):
+    conn, _ = pg
+    for k, v in LOCAL.items():
+        monkeypatch.setenv(k, v)
+    conn.identity = ("postgres", "postgres", SCHEMA)
+    r = live("안전대 점검")
+    assert r.status_code == 200, r.text
+    assert any(p == (f"{SCHEMA}.poc_match_chunks(public.vector,integer)",) for _, _, p in conn.log)
+    assert any("%s::public.vector" in t for _, t, _ in conn.log)
+    assert not any("extensions" in t for _, t, _ in conn.log)

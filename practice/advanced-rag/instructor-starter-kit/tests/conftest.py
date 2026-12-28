@@ -41,7 +41,8 @@ REMOVED = (
     "LANGSMITH_PROJECT", "LANGCHAIN_PROJECT", "LANGSMITH_AGENT_ID", "LANGSMITH_AGENT_ENVIRONMENT",
     "LANGSMITH_RUNS_ENDPOINTS", "AGENT_TRACING",
     # personal PostgreSQL account (Chapter 01 / CRUD) and backend selector
-    "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_SSLMODE", "DB_SCHEMA", "RAG_DB_BACKEND",
+    "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_SSLMODE", "DB_SCHEMA", "DB_LOCAL_DEV",
+    "RAG_DB_BACKEND",
     "DATABASE_URL", "CRUD_ENABLED", "CRUD_API_TOKEN",
     # real provider credentials (tests use placeholders set by their own fixtures)
     "OPENAI_API_KEY", "OPENAI_BASE_URL", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "POC_TOKEN",
