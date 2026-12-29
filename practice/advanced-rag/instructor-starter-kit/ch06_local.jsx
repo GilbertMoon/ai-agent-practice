@@ -52,7 +52,7 @@ function App(){
     {health&&<pre>{JSON.stringify(health,null,2)}</pre>}
     {error&&<p role="alert" style={{color:'#a00'}}>{error}</p>}
     <section style={section}><h2>1. 문서 등록 및 승인</h2>
-      <p>합성 자료 1건만 사용합니다. 승인 전 Embedding 호출 및 쓰기는 0입니다.</p>
+      <p>합성 자료: A동 안전대 실제 보유 수량 8개, 필요 수량 10개. 승인 전 Embedding 호출 및 쓰기는 0입니다.</p>
       <button disabled={busy||!token||pending} onClick={()=>run(async()=>setJob(await json('index',{})))}>등록 요청</button>{' '}
       <button disabled={busy||!pending} onClick={()=>run(()=>decide(true))}>승인</button>{' '}
       <button disabled={busy||!pending} onClick={()=>run(()=>decide(false))}>거절</button>
