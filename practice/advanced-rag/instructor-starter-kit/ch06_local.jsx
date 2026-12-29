@@ -23,25 +23,25 @@ function App(){
     setNodes([]);setResult(null);
     const r=await fetch('/api/ch06/query',{method:'POST',headers:headers(),body:JSON.stringify({thread_id:thread,question})});
     if(!r.ok||!r.body)throw Error('Query HTTP '+r.status);
-    const reader=r.body.getReader(),decoder=new TextDecoder();let pending='';
+    const reader=r.body.getReader(),decoder=new TextDecoder();let pending='', completed=false;
     function event(line){
       if(!line.trim())return;
       const item=JSON.parse(line);
       if(item.node)setNodes(prev=>[...prev,item.node]);
-      if(item.result)setResult({...item.result,provider_attempts:item.provider_attempts});
+      if(item.result){completed=true;setResult({...item.result,provider_attempts:item.provider_attempts});}
       if(item.error)throw Error(item.error);
     }
     try{
       while(true){const {value,done}=await reader.read();
         pending+=decoder.decode(value,{stream:!done});
         const lines=pending.split('\n');pending=lines.pop();for(const line of lines)event(line);
-        if(done){event(pending);break;}
+        if(done){event(pending);if(!completed)throw Error('실행 결과 없이 연결이 종료되었습니다. 서버 상태를 확인하세요.');break;}
       }
     }finally{reader.releaseLock();}
   }
   const pending=job?.status==='WAITING_APPROVAL'&&job?.next?.length>0;
-  async function decide(approve){setJob(await json('resume',{thread_id:job.thread_id,request_id:job.request_id,
-    fingerprint:job.fingerprint,approve}));}
+  async function decide(approve){try{setJob(await json('resume',{thread_id:job.thread_id,request_id:job.request_id,
+    fingerprint:job.fingerprint,approve}));}catch(e){setJob(null);throw Error(e.message+' — 연결 확인 후 등록 상태를 확인하세요.');}}
   const section={border:'1px solid #ccc',borderRadius:10,padding:18,margin:'16px 0'};
   return <main style={{fontFamily:'system-ui',maxWidth:850,margin:'30px auto',padding:16,lineHeight:1.6}}>
     <h1>Chapter 06 · 로컬 웹 통합 실습</h1>
