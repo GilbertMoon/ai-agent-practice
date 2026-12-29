@@ -19,9 +19,10 @@ Set-Location practice/advanced-rag/instructor-starter-kit
 .\.venv\Scripts\Activate.ps1
 python -m pip check
 npm ci
+python -m pytest -q test_ch06_local_web.py
 ```
 
-로컬 변경·분기 때문에 fast-forward가 불가능하면 파일을 지우거나 강제 reset하지 말고 별도 작업 브랜치에서 합친다. 기존 가상환경이 없다면 Starter Kit README의 준비 절차를 사용한다. 새 파일 `ch06_local_api.py`, `ch06_local.jsx`, `ch06-local.html`을 그대로 실행하거나 개인 브랜치에서 수정한다. 기존 `api/index.py`, `src.jsx`, Vite 설정은 변경하지 않는다.
+로컬 변경·분기 때문에 fast-forward가 불가능하면 파일을 지우거나 강제 reset하지 말고 별도 작업 브랜치에서 합친다. 기존 가상환경이 없다면 Starter Kit README의 준비 절차를 사용한다. 오프라인 API 테스트는 실제 FastAPI/LangGraph와 모의 DB·LLM을 이용하며, 브라우저와 실제 PostgreSQL·LLM 연동 검증을 대신하지 않는다. 새 파일 `ch06_local_api.py`, `ch06_local.jsx`, `ch06-local.html`을 그대로 실행하거나 개인 브랜치에서 수정한다. 기존 `api/index.py`, `src.jsx`, Vite 설정은 변경하지 않는다.
 
 ## C02. 서버 실행
 
@@ -72,4 +73,4 @@ npm run dev -- --host 127.0.0.1
 
 서버 종료 후 Checkpoint와 승인 대기는 사라지고 PostgreSQL에 저장된 문서는 남는다. 이 부록의 Checkpoint는 InMemorySaver이며 PostgreSQL 영속 Checkpoint는 별도 B1 범위다. 단일 사용자 로컬용으로 실제 로그인·권한 분리·다중 서버·범용 검색/검증·PDF 등록·배포는 범위 밖이다. 한 개의 합성 문서와 고정 질문만 검증하며, 실제 서비스 품질 평가는 아니다. 기존 PostgreSQL의 개인 스키마 연결 정책과 데이터는 그대로 유지한다.
 
-두 터미널에서 Ctrl+C로 종료한다. API 활성화를 끄려면 `Remove-Item Env:CH06_LOCAL_ENABLED -ErrorAction SilentlyContinue`를 실행한다. 실행 결과는 비밀값 없이 기록한다. 본 예제는 제공 시점에 실제 PostgreSQL·LLM·브라우저 통합 실행을 검증하지 않았으므로 첫 실행에서 C01~C03을 직접 확인해야 한다.
+두 터미널에서 Ctrl+C로 종료한다. API 활성화를 끄려면 `Remove-Item Env:CH06_LOCAL_ENABLED -ErrorAction SilentlyContinue`를 실행한다. 실행 결과는 비밀값 없이 기록한다. 본 예제는 제공 시점에 오프라인 API 테스트 및 실제 PostgreSQL·LLM·브라우저 통합 실행을 검증하지 않았으므로 첫 실행에서 C01~C03을 직접 확인해야 한다.
