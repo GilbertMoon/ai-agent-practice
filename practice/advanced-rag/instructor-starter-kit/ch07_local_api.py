@@ -293,7 +293,10 @@ def run_agent(lane, question, case, budget):
         if lane == "parser" and not allowed:
             return {"nodes": nodes, "pending": {}, "reason": "BUDGET_OR_TOOLS_EXHAUSTED"}
         # Last model call may answer but cannot request additional tools.
-        message = model_call(s["messages"], allowed)
+        try:
+            message = model_call(s["messages"], allowed)
+        except Exception:
+            return {"nodes": nodes, "pending": {}, "reason": "MODEL_ERROR"}
         calls = list(getattr(message, "tool_calls", []))
         if getattr(message, "invalid_tool_calls", []) or len(calls) > 1:
             return {"nodes": nodes, "pending": {}, "reason": "INVALID_TOOL_REQUEST"}
@@ -351,13 +354,13 @@ def run_agent(lane, question, case, budget):
             return {"nodes": nodes, "status": "ABSTAINED", "reason": "EVIDENCE_OR_OUTPUT_MISMATCH",
                     "answer": "근거 부족 또는 검증 실패로 보류", "sources": []}
         return {"nodes": nodes, "status": "COMPLETED", "reason": "EVIDENCE_COMPLETE",
-                "answer": " / ".join(expected.values()),
+                "answer": " / ".join(answers[label] for label in expected),
                 "sources": [{k:s["hits"][label][k] for k in ("id","chunk_id","source","page")} for label in expected]}
 
     def stop(s):
         reason = s["reason"] or "UNSUPPORTED"
         return {"nodes": s["nodes"] + ["stop"], "status": "ERROR" if reason in
-                ("TOOL_ERROR","INVALID_ARGS","INVALID_TOOL_REQUEST","TOOL_NOT_ALLOWED") else "ABSTAINED",
+                ("TOOL_ERROR","MODEL_ERROR","INVALID_ARGS","INVALID_TOOL_REQUEST","TOOL_NOT_ALLOWED") else "ABSTAINED",
                 "reason": reason, "answer": "실행 제한 또는 근거 부족으로 보류", "sources": []}
 
     def after_plan(s):
