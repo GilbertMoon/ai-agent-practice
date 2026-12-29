@@ -35,7 +35,7 @@ VERSIONS = {
     "v1": set(c7.DOCS),
     "v2": {"FALL-01", "FALL-02"},  # logical removal of MGMT-01 only; no DB row deletion
 }
-FAULTS = ("none", "transient", "permanent", "timeout", "conflict", "citation", "worker")
+FAULTS = ("none", "transient", "permanent", "timeout", "fallback", "conflict", "citation", "worker")
 ROLE_IDS = {"fall": {"FALL-01", "FALL-02"}, "management": {"MGMT-01"}}
 
 
@@ -148,7 +148,8 @@ def harness(question, budget, deadline, fault, active_ids=None):
                 return outcome("ABSTAINED", "DEADLINE_EXCEEDED", trace, calls)
             calls += 1
             error = None
-            injected = (calls == 1 and fault in ("transient", "timeout")) or fault == "permanent"
+            injected = ((calls == 1 and fault in ("transient", "timeout")) or fault == "permanent"
+                        or (fault == "fallback" and len(used) == 1))
             if injected:
                 if fault == "timeout":
                     async def timeout_demo():
@@ -158,7 +159,7 @@ def harness(question, budget, deadline, fault, active_ids=None):
                     except TimeoutError:
                         error = "INJECTED_TIMEOUT"
                 else:
-                    error = "INJECTED_TRANSIENT" if fault == "transient" else "INJECTED_PERMANENT"
+                    error = "INJECTED_TRANSIENT" if fault in ("transient", "fallback") else "INJECTED_PERMANENT"
             else:
                 try:
                     data = tools[name].invoke(args)
@@ -352,7 +353,7 @@ class Run(BaseModel):
     question: str=Field(max_length=300)
     budget: int=Field(ge=1,le=3)
     deadline: int=Field(ge=0,le=120)
-    fault: Literal["none","transient","permanent","timeout","conflict","citation","worker"]="none"
+    fault: Literal["none","transient","permanent","timeout","fallback","conflict","citation","worker"]="none"
     strategy: Literal["single","sequential","parallel"]="sequential"
     session_id: str=""
     session_token: str=""
