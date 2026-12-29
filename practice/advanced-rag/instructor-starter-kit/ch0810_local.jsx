@@ -37,7 +37,7 @@ function App(){
  <label>예산 <select disabled={busy} value={budget} onChange={e=>setBudget(Number(e.target.value))}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>{' '}
  <label>전체 시간 <select disabled={busy} value={deadline} onChange={e=>setDeadline(Number(e.target.value))}>{[0,20,60,120].map(n=><option key={n}>{n}</option>)}</select>초</label>
  {chapter!==8&&<label> 전략 <select disabled={busy} value={strategy} onChange={e=>{setStrategy(e.target.value);setFault('none');}}>{(chapter===10?['single','sequential','parallel']:['sequential','parallel']).map(x=><option key={x}>{x}</option>)}</select></label>}
- <p><label>실패 주입(합성) <select disabled={busy} value={fault} onChange={e=>setFault(e.target.value)}>{(chapter===8||strategy==='single'?['none','transient','permanent','timeout','conflict','citation']:['none','worker','conflict','citation']).map(x=><option key={x}>{x}</option>)}</select></label>{' '}
+ <p><label>실패 주입(합성) <select disabled={busy} value={fault} onChange={e=>setFault(e.target.value)}>{(chapter===8||strategy==='single'?['none','transient','permanent','timeout','fallback','conflict','citation']:['none','worker','conflict','citation']).map(x=><option key={x}>{x}</option>)}</select></label>{' '}
  <button disabled={disabled||(chapter===10&&!sessions[user])} onClick={()=>work(async()=>{setResult(null);setResult(await api('run',request()));})}>LIVE 실행</button></p></section>
  {result&&<section style={section}><h2>실행 결과</h2><h3>{result.status} / {result.reason}</h3><p>{result.answer}</p>
  <p>Trace ID: {result.trace_id} · 버전 {result.version} · {result.elapsed_ms} ms · 도구/역할 실행 {result.tool_calls}</p>
