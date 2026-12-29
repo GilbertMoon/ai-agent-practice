@@ -316,7 +316,7 @@ def start(authorization: str = Header(default="")):
         cfg = config(thread)
         before = CALLS
         try:
-            INDEX.invoke({}, cfg)
+            INDEX.invoke({"status": "RUNNING", "writes": 0}, cfg)
             result = index_result(cfg, before)
             if result["next"]:
                 JOBS.add(str(thread))
