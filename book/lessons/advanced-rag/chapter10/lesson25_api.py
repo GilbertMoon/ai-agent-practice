@@ -77,6 +77,8 @@ def query(body:Query,user:str=Depends(principal)):
         log.warning("trace=%s status=INVALID_CITATION",trace_id)
         raise HTTPException(503,"fixture citation verification failed")
     state["turns"]+=1
-    log.warning("trace=%s mode=FIXTURE strategy=%s status=%s calls=%d elapsed_ms=%.3f",
-                trace_id,body.strategy,r["status"],r["calls"],r["elapsed_ms"])
-    return {**r,"trace_id":trace_id}
+    # Correlate each specialist audit event with this request without logging raw text or secrets.
+    evidence_trace=[{**item,"trace_id":trace_id} for item in r.get("evidence_trace",[])]
+    log.warning("trace=%s mode=FIXTURE strategy=%s status=%s calls=%d evidence_steps=%d elapsed_ms=%.3f",
+                trace_id,body.strategy,r["status"],r["calls"],len(evidence_trace),r["elapsed_ms"])
+    return {**r,"evidence_trace":evidence_trace,"trace_id":trace_id}

@@ -40,7 +40,17 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(self.query(self.a,question="날씨").json()["abstained"])
     def test_multi(self):
         r=self.query(self.a,question="안전대 실제 수량과 관리 절차",strategy="parallel").json()
-        self.assertEqual({x["document_id"] for x in r["sources"]},{"FALL-01","MGMT-01"})
+        self.assertEqual({x["document_id"] for x in r["sources"]},{"FALL-01","MGMT-01"})    def test_api_trace_id_is_attached_to_specialist_events(self):
+        r=self.query(self.a,question="안전대 실제 수량과 관리 절차",strategy="parallel")
+        self.assertEqual(r.status_code,200)
+        data=r.json()
+        self.assertTrue(data["trace_id"])
+        self.assertEqual(len(data["evidence_trace"]),2)
+        self.assertTrue(all(x["trace_id"]==data["trace_id"] for x in data["evidence_trace"]))
+        self.assertEqual({s["document_id"] for x in data["evidence_trace"] for s in x["sources"]},
+                         {"FALL-01","MGMT-01"})
+        self.assertTrue(all("text" not in s for x in data["evidence_trace"] for s in x["sources"]))
+
 class LabTests(unittest.TestCase):
     def test_adapters(self):
         for s in ("single","sequential","parallel"):
@@ -66,6 +76,20 @@ class LabTests(unittest.TestCase):
         self.assertEqual(g.active,"fixture-v1")
     def test_release_rollback(self):
         self.assertEqual(release_demo()["rollback"],"fixture-v1")
+
+    def test_multi_trace_correlates_request_and_specialist_sources(self):
+        r=execute("안전대 실제 수량과 관리 절차","parallel")
+        trace=r["evidence_trace"]
+        self.assertEqual([x["role"] for x in trace],["fall","management"])
+        self.assertTrue(all(x["call_id"]==x["task_id"] for x in trace))
+        self.assertTrue(all(x["tool"] in {"search_fall","search_management"} for x in trace))
+        docs={s["document_id"] for item in trace for s in item["sources"]}
+        self.assertEqual(docs,{"FALL-01","MGMT-01"})
+        self.assertTrue(all("text" not in s for item in trace for s in item["sources"]))
+
+    def test_single_harness_has_no_specialist_trace(self):
+        self.assertEqual(execute("안전대 실제 수량","single")["evidence_trace"],[])
+
 
 class ProvenanceBoundaryTests(unittest.TestCase):
     def test_valid_fixture_source(self):
