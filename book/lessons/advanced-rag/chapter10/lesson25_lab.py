@@ -14,7 +14,10 @@ STRATEGIES=("single","sequential","parallel")
 def execute(question,strategy="single"):
     if strategy not in STRATEGIES: raise ValueError("invalid strategy")
     r=L24.L23.run(question,budget=2) if strategy=="single" else L24.run(question,strategy,budget=2)
-    return {k:r[k] for k in ("mode","answer","sources","abstained","status","reason","calls","elapsed_ms","model_api_calls")}
+    result={k:r[k] for k in ("mode","answer","sources","abstained","status","reason","calls","elapsed_ms","model_api_calls")}
+    # Chapter 09 specialist audit trace is metadata-only; single Harness has no specialist trace.
+    result["evidence_trace"]=r.get("evidence_trace",[])
+    return result
 
 def evaluate():
     return L24.evaluate()
