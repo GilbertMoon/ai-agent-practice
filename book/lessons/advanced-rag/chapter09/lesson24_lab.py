@@ -59,7 +59,7 @@ def worker_graph(role):
             r={"error":"INJECTED_FAILURE","hits":[],"calls":1}
         else:
             r=dispatch(role,PERMISSIONS[role],{"query":t["query"]})
-        return {"result":{"task_id":t["task_id"],"role":role,
+        return {"result":{"task_id":t["task_id"],"role":role,"tool":PERMISSIONS.get(role,""),
                  "status":"ERROR" if r.get("error") else "OK",**r}}
     g=StateGraph(WorkerState)
     g.add_node("search",search)
@@ -71,6 +71,7 @@ WORKERS={r:worker_graph(r) for r in PERMISSIONS}
 def worker(task,fault):
     try: return WORKERS[task["role"]].invoke({"task":task,"fault":fault})["result"]
     except Exception: return {"task_id":task["task_id"],"role":task["role"],
+                              "tool":PERMISSIONS.get(task["role"],""),
                               "status":"ERROR","error":"WORKER_FAILED","hits":[],"calls":1}
 
 class State(TypedDict,total=False):
@@ -80,6 +81,7 @@ class State(TypedDict,total=False):
     fault:str
     tasks:list[dict]
     results:list[dict]
+    evidence_trace:list[dict]
     hits:list[dict]
     calls:int
     answer:str
@@ -97,6 +99,19 @@ def supervisor(s):
     if len(tasks)>s["budget"]: return {"tasks":tasks,**stopped("BUDGET_EXHAUSTED")}
     return {"tasks":tasks,"status":"PLANNED"}
 def route(s): return "execute" if s["status"]=="PLANNED" else END
+def make_trace(row):
+    source_fields=("document_id","chunk_id","page","version","source")
+    return {
+        "call_id":row["task_id"],
+        "task_id":row["task_id"],
+        "attempt":1,
+        "role":row["role"],
+        "tool":row.get("tool",PERMISSIONS.get(row["role"],"")),
+        "status":row["status"],
+        "error":row.get("error",""),
+        "calls":row.get("calls",0),
+        "sources":[{k:h[k] for k in source_fields if k in h} for h in row.get("hits",[])],
+    }
 def execute(s):
     tasks=s["tasks"]
     if s["strategy"]=="parallel":
@@ -104,32 +119,37 @@ def execute(s):
             futures=[pool.submit(worker,t,s["fault"]) for t in tasks]
             rows=[f.result() for f in futures]
     else: rows=[worker(t,s["fault"]) for t in tasks]
-    return {"results":rows,"calls":sum(r["calls"] for r in rows)}
+    return {"results":rows,"calls":sum(r["calls"] for r in rows),
+            "evidence_trace":[make_trace(r) for r in rows]}
 def merge(s):
     planned={t["task_id"]:t["role"] for t in s["tasks"]}
     rows=s["results"]
+    trace=s.get("evidence_trace",[])
+    def hold(reason,hits=None):
+        return {**stopped(reason),"hits":hits or [],"evidence_trace":trace}
     if len(rows)!=len(planned) or {r["task_id"]:r["role"] for r in rows}!=planned:
-        return stopped("TASK_MISMATCH")
-    if any(r["status"]!="OK" for r in rows): return stopped("PARTIAL_FAILURE")
+        return hold("TASK_MISMATCH")
+    if any(r["status"]!="OK" for r in rows): return hold("PARTIAL_FAILURE")
     hits={}
     for r in rows:
         for h in r["hits"]:
-            if h["document_id"] not in IDS[r["role"]]: return stopped("FORBIDDEN_EVIDENCE")
+            if h["document_id"] not in IDS[r["role"]]: return hold("FORBIDDEN_EVIDENCE",list(hits.values()))
             key=h["chunk_id"]
             if key in hits and any(h[k]!=hits[key][k] for k in ("text","page","version","document_id","source")):
-                return stopped("EVIDENCE_CONFLICT")
+                return hold("EVIDENCE_CONFLICT",list(hits.values()))
             hits.setdefault(key,h)
     state={"question":s["question"],"search_question":L19.rewrite(s["question"]),"hits":list(hits.values())}
     if s["fault"]=="conflict" and L23.conflict([{"fact_id":"count","value":8},{"fact_id":"count","value":9}]):
-        return {**state,"reason":"EVIDENCE_CONFLICT",**stopped("EVIDENCE_CONFLICT")}
+        return {**state,**hold("EVIDENCE_CONFLICT",state["hits"])}
     expected=L20.expected(state)
-    if expected["abstained"]: return {"hits":state["hits"],**stopped("INSUFFICIENT_EVIDENCE")}
+    if expected["abstained"]: return hold("INSUFFICIENT_EVIDENCE",state["hits"])
     sources=[dict(x) for x in expected["sources"]]
     if s["fault"]=="citation" and sources: sources[0]["page"]=999
     checked=L20.validate({**state,"answer":expected["answer"],"sources":sources,"abstained":False,"status":"GENERATED"})
-    if checked.get("status")!="COMPLETED": return {"hits":state["hits"],**stopped("EVIDENCE_MISMATCH")}
+    if checked.get("status")!="COMPLETED": return hold("EVIDENCE_MISMATCH",state["hits"])
     return {"hits":state["hits"],"answer":expected["answer"],"sources":sources,
-            "status":"COMPLETED","reason":"EVIDENCE_COMPLETE","abstained":False}
+            "status":"COMPLETED","reason":"EVIDENCE_COMPLETE","abstained":False,
+            "evidence_trace":trace}
 
 def build():
     g=StateGraph(State)
@@ -147,7 +167,7 @@ def run(q="안전대 실제 수량",strategy="sequential",budget=2,fault="none")
     if fault not in ("none","fall","management","citation","conflict"): raise ValueError("invalid fault")
     start=perf_counter()
     s=GRAPH.invoke({"question":q,"strategy":strategy,"budget":budget,"fault":fault,
-                    "calls":0,"hits":[],"results":[],"sources":[]})
+                    "calls":0,"hits":[],"results":[],"sources":[],"evidence_trace":[]})
     return {**s,"mode":"FIXTURE","model_api_calls":0,"elapsed_ms":(perf_counter()-start)*1000}
 
 def evaluate():

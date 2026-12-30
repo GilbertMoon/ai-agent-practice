@@ -51,3 +51,30 @@ class Lesson24Tests(unittest.TestCase):
         self.assertEqual(len(optimize()),5)
     def test_diagram(self):
         self.assertIn("supervisor",GRAPH.get_graph().draw_mermaid())
+
+    def test_evidence_trace_records_specialist_sources(self):
+        r=run(Q)
+        trace=r["evidence_trace"]
+        self.assertEqual([x["task_id"] for x in trace],["fall-1","management-1"])
+        self.assertEqual([(x["role"],x["tool"]) for x in trace],
+                         [("fall","search_fall"),("management","search_management")])
+        self.assertTrue(all(x["status"]=="OK" and x["attempt"]==1 for x in trace))
+        found={s["document_id"] for row in trace for s in row["sources"]}
+        self.assertEqual(found,{"FALL-01","MGMT-01"})
+        self.assertEqual({s["document_id"] for s in r["sources"]},found)
+        self.assertTrue(all("text" not in s for row in trace for s in row["sources"]))
+
+    def test_partial_failure_preserves_trace_not_final_citations(self):
+        r=run(Q,"parallel",fault="management")
+        trace={x["role"]:x for x in r["evidence_trace"]}
+        self.assertEqual(trace["fall"]["status"],"OK")
+        self.assertTrue(trace["fall"]["sources"])
+        self.assertEqual(trace["management"]["status"],"ERROR")
+        self.assertEqual(trace["management"]["error"],"INJECTED_FAILURE")
+        self.assertEqual(trace["management"]["sources"],[])
+        self.assertEqual(r["sources"],[])
+
+    def test_budget_hold_has_no_worker_trace(self):
+        r=run(Q,budget=1)
+        self.assertEqual(r["calls"],0)
+        self.assertEqual(r["evidence_trace"],[])
