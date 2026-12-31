@@ -109,7 +109,7 @@ def main() -> int:
         # 권한 오류를 먼저 본다('permission denied to create extension "vector"'를 미설치로 잘못 안내하지 않게).
         if "vector" in msg and "permission denied" not in msg and "권한" not in msg and (
                 "extension" in msg or "control file" in msg or "확장" in msg):
-            print("INIT-DB: FAIL — pgvector 확장이 설치되지 않은 PostgreSQL입니다. 옵션 B(Docker pgvector)를 쓰거나 pgvector를 설치하세요.")
+            print("INIT-DB: FAIL — pgvector 확장이 설치되지 않은 PostgreSQL입니다. pgvector를 설치하세요.")
         elif "permission denied" in msg or "권한" in msg:
             print(f"INIT-DB: FAIL — 권한 부족({type(exc).__name__}). DB 생성(CREATEDB)·확장 생성 권한이 있는 계정을 쓰거나, "
                   "관리자가 DB와 vector 확장을 먼저 만들어 주세요.")
@@ -121,8 +121,7 @@ def main() -> int:
     print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
     if not pgvector_ok(out["pgvector"]):
         print(f"INIT-DB: FAIL — pgvector {out['pgvector']}은 너무 낮습니다. 0.8 이상이 필요합니다(문서 필터 검색의 "
-              "hnsw.iterative_scan). 옵션 A는 pgvector를 0.8 이상으로 올린 뒤 DB에서 'ALTER EXTENSION vector UPDATE;'를 "
-              "실행하고, 어렵다면 옵션 B(Docker)를 쓰세요.")
+              "hnsw.iterative_scan). pgvector를 0.8 이상으로 올린 뒤 DB에서 'ALTER EXTENSION vector UPDATE;'를 실행하세요.")
         return 1
     print(f"INIT-DB: PASS — DB {out['database']} (pgvector {out['pgvector']}), 활성 청크 {out['active_chunks']}개, "
           f"프로필 {out['seed']['profiles']}명")

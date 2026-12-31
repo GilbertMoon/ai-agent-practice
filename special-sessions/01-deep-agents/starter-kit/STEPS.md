@@ -3,6 +3,8 @@
 이 문서는 강의 자료와 Starter Kit이 **같은 단계 번호·파일·명령·통과 기준**을 쓰도록 정한 계약서다.
 강의 슬라이드·실습 안내는 이 표의 Step ID와 TODO ID를 그대로 인용한다. Kit을 바꾸면 이 문서도 함께 고친다.
 
+> **Deep Agent 특강(Special Session 01, 240분) 진행 시:** 이 문서의 Step ID·TODO ID는 원래의 전체 분량 커리큘럼(및 자동 검사·체크포인트·CI)을 기준으로 한 계약이며 바꾸지 않는다. 240분 특강의 실제 진행 순서·시간·추가 실습(`student_subagent.py`로 Subagent 직접 정의, `mission.py` 기반 목표 입력 Autonomous Mission, 개인 Subagent Mission)은 강의안 저장소의 `special-sessions/01-deep-agents/lecture/student/SS01_DETAILED_LECTURE_PLAN.md`가 우선한다. 그 문서의 S2-6(Autonomous Mission)·S4-6(개인 Subagent Mission)은 이 표의 TODO 계약 위에 추가된 새 실습이며, 아래 표의 기존 S2-3·S2-4·S4-6(TODO 2-3·2-4·4-5)을 대체하지 않는다.
+
 ## 공통 규칙
 
 - 작업 위치(이하 `<kit>`): 저장소의 `special-sessions\01-deep-agents\starter-kit` 폴더. 모든 명령은 Windows 10/11의 **Windows PowerShell 5.1**에서 `<kit>`를 현재 폴더로 두고 실행한다.
@@ -59,7 +61,7 @@ STEP 시간에는 짧은 설명·코드 작성·실행·모델/Embedding 대기�
 | Period | Step ID | 목표 | 학생 파일 · TODO | 명령(작업 위치 `<kit>`) | 기대 출력 | PASS 기준 | 체크포인트 |
 |---|---|---|---|---|---|---|---|
 | 0 준비 | S0-1 | 설치 | 없음 | `.\scripts\setup.ps1` | `OK 백엔드 패키지 설치`, `OK pip check`, `OK npm 패키지 설치`, `OK .env 생성` | 마지막 줄 `SETUP: PASS` | — |
-| 0 준비 | S0-2 | DB 준비(A 기본, B 대안) | 없음 | A(기본) `.env`의 `SS01_DATABASE_URL`을 내 PC의 PostgreSQL(pgvector 0.8 이상 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B(로컬 PostgreSQL이 없을 때) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql", "004_retry_failed.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
+| 0 준비 | S0-2 | DB 준비(로컬 PostgreSQL, Docker 사용 안 함) | 없음 | `.env`의 `SS01_DATABASE_URL`을 내 PC의 PostgreSQL(pgvector 0.8 이상 설치됨)로 수정 후 `.\scripts\init-db.ps1` | DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql", "004_retry_failed.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
 | 0 준비 | S0-3 | 환경 점검 | 없음 | `.\scripts\check-env.ps1` | 항목별 PASS/FAIL/INFO 표(키 값은 set/missing만) | 마지막 줄 `CHECK-ENV: PASS` | — |
 | 0 준비 | S0-4 | Live 점검(키·LangSmith) | 없음(`.env`에 `OPENAI_API_KEY`, `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `SS01_LANGSMITH_PROJECT=<본인 프로젝트>`) | **Live(필수)** `.\scripts\check-env.ps1 -Live` (화면의 단계 표시는 `[S0-3]`으로 나온다) | S0-3 표에 `LLM 호출`, `Embedding 호출`(`dim 1536`), `LangSmith(선택)`(`project <이름>`) 줄이 더해진다 | `CHECK-ENV (Live): PASS`와 `LLM 호출`·`Embedding 호출` 줄 PASS. `LangSmith(선택)` 줄도 PASS여야 한다(LangSmith는 필수. 줄 이름의 '선택'은 이 줄이 FAIL이어도 마지막 줄 판정에 들어가지 않는다는 뜻이므로 PASS인지 직접 확인). 이 줄은 `LANGSMITH_TRACING=true` 여부는 보지 않는다(S2-2 ask 출력의 LangSmith 줄로 확인) | — |
 | 1 Build the Knowledge | S1-1 | 공공 PDF 원문 받기(재배포 대신 공식 출처에서 직접) | 없음 | `.\scripts\fetch-corpus.ps1 -Sample` | 문서별 `DOWNLOADED`/`EXISTS`와 `sha256 OK`(SHA-256이 없는 수동 문서 D18만 `sha256 미등록 — 대조 생략`) | 7개 문서 모두 `sha256 OK`, 마지막 줄 `FETCH: PASS` | — |

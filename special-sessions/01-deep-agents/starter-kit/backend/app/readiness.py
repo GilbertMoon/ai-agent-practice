@@ -16,7 +16,7 @@ from __future__ import annotations
 
 FIX_INDEX = ".\\scripts\\fetch-corpus.ps1 -Sample → .\\scripts\\index-corpus.ps1 -Sample 순서로"
 HINTS = {
-    "DB_UNREACHABLE": "DB에 연결할 수 없습니다. Docker Desktop(또는 PostgreSQL 서비스)이 켜져 있는지 보고 "
+    "DB_UNREACHABLE": "DB에 연결할 수 없습니다. 로컬 PostgreSQL 서비스가 켜져 있는지 보고 "
                       ".\\scripts\\check-env.ps1 의 'DB 연결' 줄을 확인하세요.",
     "PGVECTOR_MISSING": "pgvector 확장이 없습니다. .\\scripts\\init-db.ps1 을 실행하세요.",
     "SCHEMA_MISSING": "SafetyMate 테이블이 없습니다. .\\scripts\\init-db.ps1 을 실행하세요.",

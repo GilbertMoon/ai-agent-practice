@@ -153,7 +153,7 @@ def main() -> int:
         from app.cli.prepare_db import pgvector_ok
         vec = d.get("vector_installed") or d.get("vector_available")
         if vec and not pgvector_ok(vec):
-            rows.append(("pgvector", "FAIL", f"{vec} → 0.8 이상 필요(hnsw.iterative_scan). pgvector를 올리거나 옵션 B(Docker)"))
+            rows.append(("pgvector", "FAIL", f"{vec} → 0.8 이상 필요(hnsw.iterative_scan). pgvector 확장을 0.8 이상으로 올리세요."))
         else:
             rows.append(("pgvector", "PASS" if vec else "FAIL",
                          f"설치됨 {d['vector_installed']}" if d.get("vector_installed") else
@@ -181,7 +181,7 @@ def main() -> int:
     if required:
         print("  실패 항목: " + ", ".join(r[0] for r in required))
     if not args.live and any(r[0] == "DB 연결" and r[1] == "FAIL" for r in rows):
-        print("  힌트: DB가 아직 없다면 .\\scripts\\init-db.ps1 을 먼저 실행하세요(옵션 B는 start-db-docker.ps1 먼저).")
+        print("  힌트: DB가 아직 없다면 .\\scripts\\init-db.ps1 을 먼저 실행하세요(로컬 PostgreSQL 서비스가 켜져 있어야 합니다).")
     print(f"CHECK-ENV{' (Live)' if args.live else ''}: {'PASS' if not required else 'FAIL'}")
     return 1 if required else 0
 
