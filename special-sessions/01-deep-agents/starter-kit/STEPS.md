@@ -25,8 +25,8 @@
 - 체크포인트 복구: `.\scripts\restore-checkpoint.ps1 -Checkpoint cp0N` 은 **무엇이 바뀌는지만 보여 준다**(변경 없음).
   실제 복구는 `-Apply`를 붙인다. 복구 전 현재 파일을 `<kit>\backups\<시각>-before-cp0N\`에 백업하고 바꾼 파일 목록을 출력한다.
 - TODO 표기: 학생 파일 안에 `[TODO 1-1]` 같은 ID가 있다. 각 TODO 블록 주석에 "무엇을, 어떤 코드로" 쓸지 적혀 있다.
-  단, **직접 작성 블록 6개**(1-5b `to_evidence`, 2-1 `make_rag_tool`, 2-2 `build_basic_agent`, 3-2 `get_user_profile`,
-  4-3a `approve`, 4-3b `reject`)의 주석에는 정답 코드 없이 **힌트(검사가 확인하는 것)만** 있다.
+  단, **직접 작성 TODO 블록 6개**(1-5b `to_evidence`, 2-1 `make_rag_tool`, 2-2 `build_basic_agent`, 3-2 `get_user_profile`,
+  4-3a `approve`, 4-3b `reject`)의 주석에는 정답 코드 없이 **힌트(검사가 확인하는 것)만** 있다. 이 코드와 Subagent 설정의 완성본은 상세 강의안에 전체 코드 블록으로 제공한다. `student_subagent.py`는 별도의 학생 직접 작성 설정 파일이며 TODO 개수에는 포함하지 않는다.
   아직 구현하지 않은 상태에서는 `NotImplementedError("[TODO 1-1] ...")`가 발생한다(단, TODO 4-4는 보고서에 자리표시 문구를 낸다).
 - 오프라인(키 없음) 모드와 Live 모드는 DB가 분리된다: Live = `ss01_student`(실제 임베딩), 오프라인 = `ss01_student_offline`(합성 교육용 텍스트 + 키워드 검색 + 대본 모델, **실제 판단 아님**).
 - **기본 경로는 Live다.** 아래 표에서 **Live(필수)** 로 표시한 명령이 각 단계의 완료 기준이다. `-Offline` 명령은 대체·반복 경로이며,
@@ -34,23 +34,22 @@
 - 실습 상태 표기: `LIVE_PASS`(실제 출력으로 PASS 확인) · `OFFLINE_PASS`(Offline으로 흐름만 확인) · `LIVE_PENDING`(키·한도·네트워크 문제로 Live 미완료, 수업 후 재검증) ·
   `FAIL`(기준 미충족) · `BLOCKED`(환경 문제로 실행 불가) · `NOT_RUN`(미실행). 자동 검사(`check-step.ps1`, `-Live` 없이) 결과는 Live도 Offline도 아니므로 "자동 검사 PASS"로 따로 적는다.
   에이전트 판단 `HOLD`는 업무 판단 결과이지 실습 상태가 아니다.
-- **필수 Live STEP 7개**(학생 직접 수행): S0-4 · S1-5 · S1-6 · S2-2 · S3-4 · S4-5 · S4-6. 판정은 모델 출력 문장이 아니라
-  구조(출력 형식·필드), 실제 실행 여부(모드 `Live`), 검색 근거, 상태 변화로 한다. **Offline 결과로는 `LIVE_PASS`가 될 수 없다.**
+- **필수 Live STEP 8개**(학생 직접 수행): S0-4 · S1-5 · S1-6 · S2-2 · S2-6 · S3-4 · S4-3 · S4-6. S4-5 Playwright 기본 E2E는 로컬 DB·Fixture Agent를 사용하는 필수 브라우저 점검이며 모델 Live와 구분한다. 판정은 모델 출력 문장이 아니라 구조(계획·Tool·Subagent·파일), 실제 실행 여부(모드 `Live`), 검색 근거, 상태 변화로 한다. **Offline 결과로는 `LIVE_PASS`가 될 수 없다.**
 - 학생 최종 완료 상태(STEP 라벨·에이전트 판단·승인 상태와 별개): `COMPLETE_LIVE`(필수 Live·로컬 실습 모두 완료) · `COMPLETE_OFFLINE`(Offline으로 과정은 끝냈으나 필수 Live 미완료) ·
   `PARTIAL`(필수 일부 미완료) · `BLOCKED`(환경 문제로 진행 불가) · `NOT_RUN`. 진행 상황은 Slack 스레드에 빈 양식으로 올린다(키·비밀번호·개인정보·비공개 Trace 링크 금지, README §3).
-- Live CLI와 Live 백엔드는 같은 메인 DB를 쓴다. 3교시 S3-4의 E01 승인 대기 건을 4교시 S4-5에서 승인하고, S4-6 비교가 그 기록을 읽는다.
-  그래서 Live에서는 `replay-event.ps1 -Reset`과 `init-db.ps1 -ResetRuntime`을 `-Offline` 없이 쓰지 않는다(메인 DB 실행 이력 삭제, 색인·프로필은 유지).
+- Live CLI와 Live 백엔드는 같은 메인 DB를 쓴다. S2-6 Autonomous Mission은 같은 로컬 PostgreSQL+pgvector를 읽기 전용으로 검색하고 실행별 Workspace에만 파일을 쓴다(이벤트·승인 이력은 만들지 않음). 3교시 S3-4의 E01 승인 대기 건을 4교시 S4-3에서 승인·재개한다. S4-6은 학생 개인 Subagent를 별도 Workspace에서 실행한다.
+  그래서 Live에서는 `replay-event.ps1 -Reset`과 `init-db.ps1 -ResetRuntime`을 `-Offline` 없이 쓰지 않는다(메인 DB 실행 이력 삭제, 색인·프로필은 유지). E08 정정·거절과 `compare.ps1`은 수업 후 선택 실습이다.
   초기화는 오류 복구의 첫 방법이 아니다. 복구 순서·전체 초기화 조건은 README §3 "문제가 생겼을 때"를 따른다. 실행 1건만 초기화하는 기능은 없다.
 
 ## 수업 시간(240분, 휴식 10분×3 포함)
 
 | 교시 | 이론 | 실습 | 휴식 | STEP별 실습 시간(분) |
 |---|---|---|---|---|
-| 1 Knowledge Base | 16 | 37 | 10 | S1-1 3 · S1-2 5 · S1-3 4 · S1-4 4 · S1-5 9 · S1-6 12 |
-| 2 Deep Agents | 16 | 37 | 10 | S2-1 8 · S2-2 17 · S2-3 4 · S2-4 8 |
-| 3 Personal Agent | 15 | 37 | 10 | S3-1 7 · S3-2 7 · S3-3 6 · S3-4 17(선택 Offline 7건 제외) |
-| 4 Product & Live E2E | 16 | 36 | 0 | S4-1 3 · S4-2 4 · S4-3 6 · S4-4 3 · S4-5 14 · S4-6 6 (최종 정리 3분은 4교시 이론 16분에 포함, 03:57~04:00) |
-| 합계 | 63 | 147 | 30 | 240분(휴식 제외 210분 = 이론 30% · 실습 70%) |
+| 1 Knowledge Base | 15 | 38 | 10 | S1-1 3 · S1-2 5 · S1-3 4 · S1-4 4 · S1-5 9 · S1-6 13 |
+| 2 Deep Agents | 12 | 41 | 10 | S2-1 6 · S2-2 7 · S2-3 8 · S2-4 4 · S2-5 6 · S2-6 10 |
+| 3 Personal Agent | 15 | 37 | 10 | S3-1 5 · S3-2 5 · S3-3 7 · S3-4 10 · S3-5 5 · S3-6 5 |
+| 4 Web · Approval · Personal Mission | 10 | 42 | 0 | S4-1 1 · S4-2 3 · S4-3 4 · S4-4 2 · S4-5 5 · S4-6 22 · S4-7 5 |
+| 합계 | 52 | 158 | 30 | 240분(휴식 제외 210분 = 이론 약 25% · 실습 약 75%) |
 
 STEP 시간에는 짧은 설명·코드 작성·실행·모델/Embedding 대기·결과 확인·브라우저 조작·Trace 확인·간단한 장애 대응이 들어 있다. 교시별 상대 시각은 README §3.
 
@@ -59,7 +58,7 @@ STEP 시간에는 짧은 설명·코드 작성·실행·모델/Embedding 대기�
 | Period | Step ID | 목표 | 학생 파일 · TODO | 명령(작업 위치 `<kit>`) | 기대 출력 | PASS 기준 | 체크포인트 |
 |---|---|---|---|---|---|---|---|
 | 0 준비 | S0-1 | 설치 | 없음 | `.\scripts\setup.ps1` | `OK 백엔드 패키지 설치`, `OK pip check`, `OK npm 패키지 설치`, `OK .env 생성` | 마지막 줄 `SETUP: PASS` | — |
-| 0 준비 | S0-2 | DB 준비(A 기본, B 대안) | 없음 | A(기본) `.env`의 `SS01_DATABASE_URL`을 내 PC의 PostgreSQL(pgvector 0.8 이상 설치됨)로 수정 후 `.\scripts\init-db.ps1`  B(로컬 PostgreSQL이 없을 때) `.\scripts\start-db-docker.ps1` 후 `.\scripts\init-db.ps1` | (B만) `start-db-docker.ps1`: `OK  DB 준비됨`, `DB-DOCKER: PASS`. `init-db.ps1`(A·B 공통): DB별 JSON(`"migrations": ["001_init.sql", "002_reports_body.sql", "003_chunk_retire.sql", "004_retry_failed.sql"]`, `"seed": {"profiles": 3, "assessments": 7}`)과 `INIT-DB: PASS — DB <이름> (pgvector …), 활성 청크 0개, 프로필 3명`, `INIT-DB: PASS — DB <이름>_offline (pgvector …), 활성 청크 6개, 프로필 3명` | 마지막 줄 `INIT-DB: PASS` | — |
+| 0 준비 | S0-2 | 로컬 PostgreSQL + pgvector 준비(Docker 사용 안 함) | 없음 | `.env`의 `SS01_DATABASE_URL`을 로컬 PostgreSQL 주소·계정·비밀번호로 수정 후 ` .\\scripts\\init-db.ps1` | DB별 마이그레이션·합성 프로필·점검 기록 준비, 메인 DB와 Offline DB 각각 `INIT-DB: PASS` | 마지막 줄 `INIT-DB: PASS` | — |
 | 0 준비 | S0-3 | 환경 점검 | 없음 | `.\scripts\check-env.ps1` | 항목별 PASS/FAIL/INFO 표(키 값은 set/missing만) | 마지막 줄 `CHECK-ENV: PASS` | — |
 | 0 준비 | S0-4 | Live 점검(키·LangSmith) | 없음(`.env`에 `OPENAI_API_KEY`, `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `SS01_LANGSMITH_PROJECT=<본인 프로젝트>`) | **Live(필수)** `.\scripts\check-env.ps1 -Live` (화면의 단계 표시는 `[S0-3]`으로 나온다) | S0-3 표에 `LLM 호출`, `Embedding 호출`(`dim 1536`), `LangSmith(선택)`(`project <이름>`) 줄이 더해진다 | `CHECK-ENV (Live): PASS`와 `LLM 호출`·`Embedding 호출` 줄 PASS. `LangSmith(선택)` 줄도 PASS여야 한다(LangSmith는 필수. 줄 이름의 '선택'은 이 줄이 FAIL이어도 마지막 줄 판정에 들어가지 않는다는 뜻이므로 PASS인지 직접 확인). 이 줄은 `LANGSMITH_TRACING=true` 여부는 보지 않는다(S2-2 ask 출력의 LangSmith 줄로 확인) | — |
 | 1 Build the Knowledge | S1-1 | 공공 PDF 원문 받기(재배포 대신 공식 출처에서 직접) | 없음 | `.\scripts\fetch-corpus.ps1 -Sample` | 문서별 `DOWNLOADED`/`EXISTS`와 `sha256 OK`(SHA-256이 없는 수동 문서 D18만 `sha256 미등록 — 대조 생략`) | 7개 문서 모두 `sha256 OK`, 마지막 줄 `FETCH: PASS` | — |
@@ -80,8 +79,9 @@ STEP 시간에는 짧은 설명·코드 작성·실행·모델/Embedding 대기�
 | 4 | S4-2 | SSE 스트리밍 | `backend\app\api.py` · TODO 4-2 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-2` | — | `TODO 4-2 PASS` | — |
 | 4 | S4-3 | 승인/거절 API(React 승인 버튼과 연결) | `backend\app\api.py` · TODO 4-3 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-3` | — | `TODO 4-3 PASS` | — |
 | 4 | S4-4 | Markdown 보고서 출처 절 | `backend\app\reports.py` · TODO 4-4 | `.\scripts\check-step.ps1 -Step 4 -Todo 4-4` | — | `TODO 4-4 PASS` | — |
-| 4 | S4-5 | 통합 서비스 실행(FastAPI + React) | 없음 | **Live(필수)** 창 1 `.\scripts\start-backend.ps1`(초기화 없음, 메인 DB) 창 2 `.\scripts\start-frontend.ps1` → 브라우저 `http://127.0.0.1:5173` → 프로필 `건설현장 안전관리자 (합성)` → `처리 이력` 또는 `승인함`의 `실행 열기`로 **S3-4의 E01 실행**을 연다 → 승인 → 이어서 수신함 `EVT-SCF-001 v2` 행의 `수신`(E08 실질 정정) → 승인 대기 → `거절`. 대체: `.\scripts\init-db.ps1 -ResetRuntime -Offline` 다음 `.\scripts\start-backend.ps1 -Offline` → `OFFLINE_PASS`. 시작 스크립트 안내: `FRONTEND: ALREADY_RUNNING`이면 출력된 주소를 그대로 연다. `PORT_IN_USE`이면 출력된 `빈 포트로 시작:` 명령을 그대로 실행한다(예: 창 1 `.\scripts\start-backend.ps1 -Port 8002`, 창 2 `.\scripts\start-frontend.ps1 -Port 5174 -BackendPort 8002`, 브라우저 `http://127.0.0.1:5174`). 화면에 `HTTP_502`면 백엔드가 꺼졌거나 `-BackendPort`가 다르다 (수업 후·선택: 서버를 끈 뒤 Offline 자동 점검 `.\scripts\check-ui.ps1`, 처음 실행 때 Chromium 약 150MB 받기) | E01: 모드 배지 `Live LLM` → 보고서·근거 탭 → 승인 탭 `검토 의견(선택, 500자 이내)` → `승인하고 발송(Mock)` → 재개 → `승인함`의 Mock Outbox 1건 → 보고서 `Markdown 다운로드` → 새로고침(F5) 후 유지. E08: SSE 타임라인 실시간 갱신 → 승인 대기 → `거절` → Outbox 변화 없음 | E01 승인 후 상태 메시지 `승인 후 검토 요청을 Mock Outbox에 기록했습니다(실제 발송 없음).`, E08 거절 후 Outbox 증가 0. E01이 ACTION이 아니었으면 E08로 승인 흐름을 확인하고, E08도 ACTION이 아니면 `LIVE_PENDING` + Offline 화면으로 `OFFLINE_PASS`(수업 후 자동 점검을 했다면 `UI-CHECK: PASS`, Offline 전용) | — |
-| 4 | S4-6 | Deep Agent vs Single-call 비교 | `backend\app\baseline.py` · TODO 4-5 | `.\scripts\check-step.ps1 -Step 4` 그리고 **Live(필수)** `.\scripts\compare.ps1 -Event E01_scaffold_fall_v1.json` (S3-4·S4-5의 같은 사용자 E01 기록과 그 실행이 시작할 때 남긴 입력 스냅샷을 읽고 Single-call만 1회 새로 실행) | `== EVT-SCF-001 v1 / 사용자 u-construction` 아래 `[1] 입력 조건` 표(Agent 실행 시점 · 비교 시점 · 판정 `같음`/`다름`/`정보`)와 `[2] 결과` 표의 `판단`, `사유 코드`, `모델 호출`, `도구 호출`, `검색 근거 수`, `총 토큰`, `처리 시간(초, 승인 대기 제외)` 행(Deep Agent 쪽은 최초 실행 + 승인 후 재개 합계) | `STEP 4: PASS`, `COMPARE: PASS — 같은 입력 조건(Agent 실행 시작 시점 기록)으로 비교했습니다.`(종료 코드 0. 정답이라는 뜻이 아니다). `COMPARE: LIMITED`(종료 코드 3)는 입력 조건이 달라 판단 차이를 해석하지 않는다는 뜻 — 비교표에 `다름` 행을 함께 적는다. E01 Live 기록이 없으면 `COMPARE: FAIL — 이 사용자의 Deep Agent 실행 기록이 없습니다…` → `LIVE_PENDING`. E01이 `FAILED`면 `.\scripts\compare.ps1 -Event E08_scaffold_fall_v2_material_correction.json`으로 비교한다(S4-5에서 E08을 받은 뒤라 E01 재시도는 `STALE_VERSION`으로 끝나 비교 대상이 되지 않는다). E08을 받은 뒤에도 Single-call은 스냅샷(Agent 시작 시점의 이전 상태)을 쓰므로 같은 입력으로 비교된다. 검색 횟수 차이는 설계상 차이다 | **cp04** |
+| 4 | S4-5 | 통합 서비스 실행(FastAPI + React) + Playwright 기본 E2E | 없음 | 창 1 ` .\\scripts\\start-backend.ps1` · 창 2 ` .\\scripts\\start-frontend.ps1` → 브라우저 `http://127.0.0.1:5173` → S3-4 E01 실행 열기 → 승인·재개 → ` .\\scripts\\check-ui.ps1` | E01 승인 후 Mock Outbox 1건, Markdown 보고서 다운로드, 새로고침 후 유지, `UI-CHECK: PASS` | 실제 E01 승인·재개와 브라우저 기본 E2E 3개 통과. Playwright는 Fixture Agent를 쓰므로 모델 Live와 구분 | — |
+| 4 | S4-6 | 학생 개인 Subagent Mission(Live) | `backend\\app\\agents\\student_subagent.py` | **Live(필수)** ` .\\scripts\\personal-mission.ps1 -Goal "내가 맡은 안전관리 업무에서 점검 기록과 관련 기준의 누락·충돌을 찾아 개선안을 정리해 줘."` | 학생 Subagent 위임, `student_specialist.md`, `final_report.md`, Trace | `MISSION: PASS`; 학생 Subagent가 실제 호출됐고 보고서·근거 검증·예산 확인 | — |
+| 4 | S4-7 | 개인 Subagent 짝 검토·설명 | 없음 | 짝에게 역할·호출 조건·입력·Tool·출력·실패 처리 설명 | 설계표와 Trace | Subagent가 필요한 업무/필요 없는 업무를 각각 하나씩 설명 | — || 4 | S4-6 | Deep Agent vs Single-call 비교 | `backend\app\baseline.py` · TODO 4-5 | `.\scripts\check-step.ps1 -Step 4` 그리고 **Live(필수)** `.\scripts\compare.ps1 -Event E01_scaffold_fall_v1.json` (S3-4·S4-5의 같은 사용자 E01 기록과 그 실행이 시작할 때 남긴 입력 스냅샷을 읽고 Single-call만 1회 새로 실행) | `== EVT-SCF-001 v1 / 사용자 u-construction` 아래 `[1] 입력 조건` 표(Agent 실행 시점 · 비교 시점 · 판정 `같음`/`다름`/`정보`)와 `[2] 결과` 표의 `판단`, `사유 코드`, `모델 호출`, `도구 호출`, `검색 근거 수`, `총 토큰`, `처리 시간(초, 승인 대기 제외)` 행(Deep Agent 쪽은 최초 실행 + 승인 후 재개 합계) | `STEP 4: PASS`, `COMPARE: PASS — 같은 입력 조건(Agent 실행 시작 시점 기록)으로 비교했습니다.`(종료 코드 0. 정답이라는 뜻이 아니다). `COMPARE: LIMITED`(종료 코드 3)는 입력 조건이 달라 판단 차이를 해석하지 않는다는 뜻 — 비교표에 `다름` 행을 함께 적는다. E01 Live 기록이 없으면 `COMPARE: FAIL — 이 사용자의 Deep Agent 실행 기록이 없습니다…` → `LIVE_PENDING`. E01이 `FAILED`면 `.\scripts\compare.ps1 -Event E08_scaffold_fall_v2_material_correction.json`으로 비교한다(S4-5에서 E08을 받은 뒤라 E01 재시도는 `STALE_VERSION`으로 끝나 비교 대상이 되지 않는다). E08을 받은 뒤에도 Single-call은 스냅샷(Agent 시작 시점의 이전 상태)을 쓰므로 같은 입력으로 비교된다. 검색 횟수 차이는 설계상 차이다 | **cp04** |
 
 ## Live 기본 경로 주의
 
@@ -95,7 +95,7 @@ STEP 시간에는 짧은 설명·코드 작성·실행·모델/Embedding 대기�
 | S4-5 E08 수신 | E01 승인을 끝낸 뒤 수신한다. E01이 승인 대기인 채로 E08이 도착하면 E01 승인 요청은 `SUPERSEDED`(대체됨)가 된다 |
 | S4-5 보고서 | S3-4에서 만든 승인 대기 보고서의 9절(출처)은 TODO 4-4 자리표시일 수 있다. 승인 후 완료될 때 다시 작성된다 |
 | 학생 화면에 없는 값 | 입력/출력 토큰 분리, Tool 호출별 상세는 LangSmith Trace, API `/api/runs/{id}`의 `usage`, DB `runs.usage`에서 확인한다 |
-| 비용 | 토큰으로만 기록한다(금액 미기재). Starter Kit E01 실측 약 12.1만~12.7만(Reference App은 약 14.3만~15.6만), E08 Kit 실측 약 10.5만~17만, E08 거절 처리는 모델 호출 1회 약 7천~8천. 1인 1회 완주 약 26만~38만 토큰(추정, 이 중 Embedding 약 1.9만). 에이전트 재실행 1회마다 약 10만~17만 추가. 보장값 아님. 개인 키 한도에 따라 `429`가 날 수 있다(README §4) |
+| 비용 | S2-6 Autonomous Mission과 S4-6 Personal Mission은 각각 최대 60,000 토큰·12회 모델 호출·24회 Tool·4회 검색·4회 Subagent·180초로 제한한다(상한, 예상량 아님). 기존 E01/E08/compare의 26만~38만 토큰 추정에는 신규 Mission 2회가 포함되지 않으므로 총량은 배포 전 교수자 Live 리허설 후 재측정한다. 실제 사용량은 터미널 예산과 LangSmith에서 확인한다(README §4). |
 
 ## TODO 목록(파일별)
 
