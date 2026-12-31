@@ -20,7 +20,7 @@
 | 운영체제 · 셸 | Windows 10/11, **Windows PowerShell 5.1**(Windows 기본 셸) | `$PSVersionTable.PSVersion` |
 | Python | **3.12** | `py -3.12 --version` |
 | Node.js | **22.13 이상(22.x) 또는 24 LTS**(npm 포함). 최소 20.19(화면 실행만 가능, 프런트엔드 단위 시험은 22.13+/24 필요). 20.19 미만이면 `check-env.ps1`이 FAIL | `node --version` |
-| PostgreSQL + pgvector | 옵션 A(기본): 내 PC의 PostgreSQL 16/17에 pgvector **0.8 이상**(검색이 `hnsw.iterative_scan`을 씀) · 옵션 B(로컬 PostgreSQL이 없을 때): Docker Desktop | 아래 1-2 참고 |
+| PostgreSQL + pgvector | Windows 로컬 PostgreSQL 16~18 + pgvector **0.8 이상**(검색이 `hnsw.iterative_scan`을 씀) | 아래 1-2 참고 |
 | OpenAI API 키 | **필수(Live 기본 경로)**. 각자 본인 키(비용 본인 부담, 1인 예상 사용량은 §4). 수업 전에 준비하지 못했으면 Offline으로 흐름만 따라가고 `LIVE_PENDING`으로 기록한다 | `.\scripts\check-env.ps1 -Live` |
 | LangSmith API 키 | **필수(Live 기본 경로)**. 2·3·4교시에 Trace를 직접 연다. 각자 본인 LangSmith 계정의 키와 본인 프로젝트. 점검 줄 이름의 `(선택)`은 "마지막 줄 판정에 들어가지 않는다"는 뜻이지 수업에서 빼도 된다는 뜻이 아니다 | `.\scripts\check-env.ps1 -Live`의 `LangSmith(선택)` 줄 |
 
@@ -30,10 +30,9 @@
 |---|---|---|
 | Python 3.12 | https://www.python.org/downloads/windows/ | 설치 화면에서 `py` launcher를 함께 설치한다(`py -3.12 --version`으로 확인) |
 | Node.js | https://nodejs.org/en/download | 22.x(22.13 이상) 또는 24 LTS |
-| Docker Desktop(옵션 B) | https://www.docker.com/products/docker-desktop/ · WSL2 안내 https://learn.microsoft.com/windows/wsl/install | WSL2를 켜고 재부팅한 뒤 Docker Desktop을 실행해 둔다 |
 | PostgreSQL(옵션 A) | https://www.postgresql.org/download/windows/ · pgvector https://github.com/pgvector/pgvector | Windows에서 pgvector 0.8 이상은 설치가 까다롭다(빌드가 필요할 수 있다) |
 
-DB 기본은 옵션 A(이미 PostgreSQL + pgvector 0.8 이상이 있는 PC)다. **PostgreSQL을 이번에 처음 설치한다면 옵션 B(Docker)를 권한다**(pgvector가 들어 있는 이미지를 쓰므로 확장을 따로 설치하지 않는다). 옵션은 1-2에서 고른다.
+이 수업은 **Docker를 사용하지 않는다.** 학생 PC의 로컬 PostgreSQL 서비스와 pgvector 0.8 이상을 직접 사용한다. 이미 설치된 PostgreSQL을 재사용하고, 새로 설치하는 경우에도 Windows 서비스로 설치한다.
 
 저장소는 **짧은 경로**(예: `C:\dev\ss01`)에 clone한다. 경로가 길면 `npm ci`·`pip install`이 Windows 경로 길이 제한(260자)에 걸려
 실패할 수 있다(`setup.ps1`은 Kit 경로가 90자를 넘고 Windows 긴 경로 설정이 꺼져 있으면 경고만 낸다. 설정은 바꾸지 않는다).
@@ -87,8 +86,8 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 ## 1. 설치(수업 전에 끝내 두기)
 
 사전 준비 S0-1~S0-4(설치, DB 준비, `check-env.ps1`, `check-env.ps1 -Live`)는 **수업 시간(240분) 밖**에서 끝낸다.
-Python·Node.js·PostgreSQL+pgvector(또는 Docker) 설치, OpenAI API 키 발급, LangSmith 계정, 프로젝트 받기도 여기에 들어간다.
-S0-4(`check-env.ps1 -Live`)는 필수 Live STEP 7개 중 첫 번째다(§2).
+Python·Node.js·로컬 PostgreSQL+pgvector 설치, OpenAI API 키 발급, LangSmith 계정, 프로젝트 받기도 여기에 들어간다.
+S0-4(`check-env.ps1 -Live`)는 필수 Live STEP 8개 중 첫 번째다(§2).
 
 ### 1-1. 패키지 설치
 
@@ -103,35 +102,59 @@ S0-4(`check-env.ps1 -Live`)는 필수 Live STEP 7개 중 첫 번째다(§2).
 
 마지막 줄에 `SETUP: PASS`가 나오면 된다.
 
-### 1-2. DB 준비: 옵션 A(기본) 또는 B
+### 1-2. 로컬 PostgreSQL + pgvector 준비(Docker 사용 안 함)
 
-**옵션 A(기본): 내 PC에 설치한 PostgreSQL + pgvector(Docker 불필요)**
-1. pgvector 확장(**0.8 이상**)을 설치한다. Windows에서는 PostgreSQL 설치 관리자(Stack Builder)나 pgvector 릴리스를 쓴다.
-   확장을 만들 권한(CREATE EXTENSION)이 있는 계정이거나, 관리자가 DB에 `vector` 확장을 미리 만들어 두어야 한다.
-   0.8 미만이면 `init-db.ps1`과 `check-env.ps1`이 FAIL로 알려 준다. `vector`가 없거나 0.8 미만인데 올리기 어렵다면 옵션 B(Docker)를 쓴다.
-2. `.env`의 `SS01_DATABASE_URL`을 내 서버에 맞게 고친다. `setup.ps1`이 만든 `.env`의 기본값은 옵션 B(Docker, 포트 **5433**)를 가리키므로
-   옵션 A에서는 반드시 바꾼다. 아래는 `.env` 한 줄의 **설명용 틀**이다(실행 명령이 아니다. `<...>`를 내 값으로 바꿔 `.env`에 적는다).
-   ```template
-   SS01_DATABASE_URL=postgresql://postgres:<내 DB 비밀번호>@127.0.0.1:5432/ss01_student
-   ```
-   - DB 이름은 `ss01_` 로 시작하고, 소문자·숫자·밑줄만 쓴다.
-   - DB가 없으면 `init-db.ps1`이 만든다(계정에 CREATEDB 권한 필요).
-3. `.\scripts\init-db.ps1`
+이 수업은 학생 PC에 설치된 PostgreSQL을 직접 사용한다. Docker Desktop, 컨테이너, 포트 5433은 사용하지 않는다.
 
-**옵션 B: 로컬 PostgreSQL이 없을 때 Docker**(`.env`의 DB 줄은 setup.ps1이 만든 그대로 둔다)
+**1단계. PostgreSQL 서비스 확인**
+
 ```powershell
-.\scripts\start-db-docker.ps1      # pgvector/pgvector:pg17 컨테이너(digest 고정, pgvector 1.0.0), 127.0.0.1:5433
-.\scripts\init-db.ps1
+Get-Service postgresql*
 ```
 
-`init-db.ps1`은 DB **2개**(`<이름>`, `<이름>_offline`)를 만들고 준비한다. 둘 다 `INIT-DB: PASS`가 나와야 한다.
-세 번째 DB `<이름>_test`는 `init-db.ps1`이 아니라 자동 검사(`check-step.ps1`)가 처음 실행될 때 만든다.
+서비스 상태가 `Running`이어야 한다. 중지 상태라면 Windows 서비스 관리자 또는 관리자 PowerShell에서 PostgreSQL 서비스를 시작한다.
 
-| DB | 용도 | 내용 | 만드는 명령 |
-|---|---|---|---|
-| `<이름>` | Live용 | 실제 임베딩을 넣을 곳 | `init-db.ps1` |
-| `<이름>_offline` | 오프라인 데모용 | 합성 교육용 문서 | `init-db.ps1` |
-| `<이름>_test` | 자동 검사용 | 합성 시험 코퍼스 | `check-step.ps1`(검사 때 자동 생성) |
+**2단계. pgvector 확인**
+
+pgAdmin에서 로컬 서버에 접속하고 `postgres` 데이터베이스의 Query Tool에서 실행한다.
+
+```sql
+SELECT version();
+SHOW port;
+SELECT name, default_version
+FROM pg_available_extensions
+WHERE name = 'vector';
+```
+
+- PostgreSQL 16~18을 사용한다.
+- pgvector 0.8 이상이 설치되어 있어야 한다.
+- `vector`가 조회되지 않으면 현재 PostgreSQL 버전에 맞는 pgvector를 설치한다.
+- 실습 DB마다 `CREATE EXTENSION vector`가 필요하며 `init-db.ps1`이 이를 준비한다.
+
+**3단계. .env 연결 주소 설정**
+
+`.env.example`을 복사해 생성된 `.env`에서 본인 로컬 계정과 비밀번호로 수정한다.
+
+```dotenv
+SS01_DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@127.0.0.1:5432/ss01_student
+```
+
+비밀번호에 `@`, `#`, `/`, `:` 등이 포함되면 URL 인코딩한다. 실제 포트가 5432가 아니면 연결 주소도 함께 수정한다.
+
+**4단계. 실습 DB 초기화**
+
+```powershell
+.\scripts\init-db.ps1
+.\scripts\check-env.ps1
+```
+
+`INIT-DB: PASS`와 DB 연결·pgvector 확인을 통과해야 한다. 기본 DB와 Offline DB는 별도로 생성된다. 자동 검사용 DB는 검사 스크립트가 별도로 준비한다.
+
+**권한 오류가 발생하면**
+
+- PostgreSQL 계정에 데이터베이스 생성 권한(`CREATEDB`)이 있는지 확인한다.
+- 권한이 없다면 관리자 계정으로 안내된 `CREATE DATABASE` 문을 실행하거나 권한을 부여받는다.
+- 기존 데이터베이스나 다른 수업 DB를 삭제·초기화하지 않는다.
 
 ### 1-3. 환경 점검
 
@@ -203,29 +226,51 @@ SS01_LANGSMITH_PROJECT=<내 LangSmith 프로젝트 이름>
 
 에이전트가 내는 `HOLD`(근거 부족으로 보류)는 **업무 판단 결과**이지 실습 상태가 아니다. Live 재생 결과가 HOLD여도 PASS 기준을 채웠다면 `LIVE_PASS`다.
 
-### 필수 Live STEP 7개(학생이 직접 수행)
+### 필수 Live STEP 8개(학생이 직접 수행)
 
 | STEP | 내용 |
 |---|---|
 | S0-4 | Live 환경 확인(`check-env.ps1 -Live`, 수업 전) |
-| S1-5 | 실제 Embedding·pgvector 색인 |
+| S1-5 | 실제 Embedding·로컬 pgvector 색인 |
 | S1-6 | 실제 Query Embedding·Vector 검색 |
-| S2-2 | 실제 Deep Agent ask·LangSmith Trace |
-| S3-4 | 실제 Live E01 재생·승인 대기 |
-| S4-5 | FastAPI+React에서 Live 승인·재개, E08 정정·거절, 보고서 다운로드 |
-| S4-6 | Single-call vs Deep Agent 실제 비교 |
+| S2-2 | 기본 Deep Agent 실행 및 LangSmith Trace |
+| S2-6 | 목표만 입력하는 Autonomous Mission(실제 Subagent 포함) |
+| S3-4 | 실제 Live SafetyMate 이벤트 실행·승인 대기 |
+| S4-3 | FastAPI+React에서 승인·재개 |
+| S4-6 | 학생이 정의한 개인 Subagent Mission |
 
-- 판정은 **모델이 쓴 문장이 아니라** 구조(표·필드·출력 형식), 실제 실행 여부(모드 `Live`), 검색 근거, 상태 변화(승인 대기 → 승인·재개, Outbox 증감 등)로 한다. 모델 답변 문구가 강의 예시와 달라도 된다.
+S4-5 Playwright 기본 E2E는 로컬 PostgreSQL과 Fixture Agent를 사용하는 브라우저 통합 점검이다. 실제 모델 품질 검증과 구분한다. `compare.ps1`, E08 정정·거절, 확장 E2E는 수업 후 선택 실습으로 이동한다.
+
+#### 목표 기반 Autonomous Mission(S2-6)
+
+학생은 작업 순서나 검색어를 지정하지 않고 목표만 입력한다. `mission.py`와 PowerShell 래퍼는 Starter Kit에 미리 제공된다.
+
+```powershell
+.\scripts\autonomous-mission.ps1 -Goal "A동 비계 작업의 안전 상태를 조사하고 관련 기준·점검 기록을 비교해 위험요인과 개선대책을 보고해 줘."
+```
+
+Agent는 로컬 PostgreSQL + pgvector를 읽고 계획·검색·Subagent 위임·근거 검증·필요한 추가 조사를 수행한다. 결과 파일은 실행별 Workspace에 저장한다. 외부 발송이나 DB 변경은 하지 않는다. 실제 모델 호출 비용이 발생하며, 실행 결과에 `MISSION: PASS`가 표시되는지 확인한다.
+
+#### 학생 개인 Subagent Mission(S4-6)
+
+먼저 `backend\app\agents\student_subagent.py`의 `name`, `description`, `system_prompt`, `tool_names`를 직접 수정한다. 이후 다음 명령으로 실행한다.
+
+```powershell
+.\scripts\personal-mission.ps1 -Goal "내가 맡은 안전관리 업무에서 점검 기록과 관련 기준의 누락·충돌을 찾아 개선안을 정리해 줘."
+```
+
+Coordinator가 학생 Subagent에 위임했는지, Subagent가 생성한 `student_specialist.md`와 최종 보고서가 있는지, LangSmith Trace에서 위임문·Tool 호출·반환 결과가 보이는지 확인한다. 제공된 Tool은 안전 문서 검색과 합성 점검 기록 조회다. 다른 도메인 데이터를 사용하려면 그 도메인에 맞는 읽기 전용 Tool을 추가해야 한다.
+
+- 판정은 **모델이 쓴 문장이 아니라** 구조(계획·Tool·Subagent·파일), 실제 실행 여부(모드 `Live`), 검색 근거, 상태 변화로 한다.
 - **Offline 결과로는 `LIVE_PASS`가 될 수 없다.**
-
 ### 학생 최종 완료 상태
 
 STEP 판정 라벨(위 표), 에이전트 판단(`ACTION`/`SILENT`/`HOLD`), 승인 상태(`PENDING_APPROVAL`/`APPROVED`/`REJECTED`/`SUPERSEDED` 등)와 **다른 값**이다. 수업이 끝날 때 하나만 고른다.
 
 | 완료 상태 | 뜻 |
 |---|---|
-| `COMPLETE_LIVE` | 모든 필수 항목 완료: A(필수 Live STEP 7개) 전부 `LIVE_PASS` + B(필수 로컬 실습·자동 검사) 전부 PASS + C(필수 개념) 확인 |
-| `COMPLETE_OFFLINE` | B·C는 완료했고 과정 흐름은 Offline으로 끝냈지만, A(필수 Live) 중 `LIVE_PENDING`이 남아 있다. Offline 대체가 있는 A 항목은 `OFFLINE_PASS`, Offline 대체가 없는 A 항목(S0-4·S1-5·S1-6·S4-6)은 `LIVE_PENDING`이어도 `COMPLETE_OFFLINE`이 될 수 있다. 수업 후 Live 재검증이 필요하다 |
+| `COMPLETE_LIVE` | 모든 필수 항목 완료: A(필수 Live STEP 8개) 전부 `LIVE_PASS` + B(필수 로컬 실습·자동 검사) 전부 PASS + C(필수 개념) 확인 |
+| `COMPLETE_OFFLINE` | B·C는 완료했고 과정 흐름은 Offline으로 끝냈지만, A(필수 Live) 중 `LIVE_PENDING`이 남아 있다. Offline 대체가 있는 A 항목은 `OFFLINE_PASS`, Offline 대체가 없는 A 항목(S0-4·S1-5·S1-6·S2-6·S4-6)은 `LIVE_PENDING`이어도 `COMPLETE_OFFLINE`이 될 수 있다. 수업 후 Live 재검증이 필요하다 |
 | `PARTIAL` | 필수 STEP 일부를 하지 못함 |
 | `BLOCKED` | 환경 문제로 진행 불가 |
 | `NOT_RUN` | 실습을 시작하지 않음 |
@@ -238,20 +283,20 @@ STEP 판정 라벨(위 표), 에이전트 판단(`ACTION`/`SILENT`/`HOLD`), 승�
 
 | 교시 | 주제 | 이론 | 실습 | 휴식 | 상대 시각 |
 |---|---|---|---|---|---|
-| 1 | Knowledge Base | 16 | 37 | 10 | 00:00 이론 → 00:16 실습 → 00:53 휴식 → 01:03 |
-| 2 | Deep Agents | 16 | 37 | 10 | 01:03 이론 → 01:19 실습 → 01:56 휴식 → 02:06 |
+| 1 | Knowledge Base | 15 | 38 | 10 | 00:00 이론 → 00:15 실습 → 00:53 휴식 → 01:03 |
+| 2 | Deep Agents | 12 | 41 | 10 | 01:03 이론 → 01:15 실습 → 01:56 휴식 → 02:06 |
 | 3 | Personal Agent | 15 | 37 | 10 | 02:06 이론 → 02:21 실습 → 02:58 휴식 → 03:08 |
-| 4 | Product & Live E2E | 16 | 36 | 0 | 03:08 이론(13) → 03:21 실습 → 03:57 최종 정리(3, 4교시 이론에 포함) → 04:00 |
-| 합계 | | 63 | 147 | 30 | 240분(휴식 제외 210분 = 이론 30% · 실습 70%) |
+| 4 | Web · Approval · Personal Mission | 10 | 42 | 0 | 03:08 이론 → 03:18 실습 → 04:00 종료 |
+| 합계 | | 52 | 158 | 30 | 240분(휴식 제외 210분 = 이론 약 25% · 실습 약 75%) |
 
 STEP별 실습 시간(분). 교수자 짧은 설명·코드 작성·실행·모델/Embedding 대기·결과 확인·브라우저 조작·Trace 확인·간단한 장애 대응을 포함한다.
 
 | 교시 | STEP별 시간 |
 |---|---|
-| 1 (37) | S1-1 3 · S1-2 5 · S1-3 4 · S1-4 4 · S1-5 9 · S1-6 12 |
-| 2 (37) | S2-1 8 · S2-2 17 · S2-3 4 · S2-4 8 |
-| 3 (37) | S3-1 7 · S3-2 7 · S3-3 6 · S3-4 17(선택 Offline 7건 재생은 이 시간에 들어 있지 않다) |
-| 4 (36) | S4-1 3 · S4-2 4 · S4-3 6 · S4-4 3 · S4-5 14 · S4-6 6 |
+| 1 (38) | S1-1 3 · S1-2 5 · S1-3 4 · S1-4 4 · S1-5 9 · S1-6 13 |
+| 2 (41) | S2-1 6 · S2-2 7 · S2-3 8 · S2-4 4 · S2-5 6 · S2-6 10 |
+| 3 (37) | S3-1 5 · S3-2 5 · S3-3 7 · S3-4 10 · S3-5 5 · S3-6 5 |
+| 4 (42) | S4-1 1 · S4-2 3 · S4-3 4 · S4-4 2 · S4-5 5 · S4-6 22 · S4-7 5 |
 
 사전 준비 S0-1~S0-4는 수업 시간 밖이다(§1).
 
@@ -263,6 +308,9 @@ API 키, DB 비밀번호, 개인정보, 비공개 LangSmith Trace 링크는 올�
 ### 진행 흐름
 
 각 단계의 정확한 명령, 기대 출력, PASS 기준은 [STEPS.md](STEPS.md)에 있다. 공통 흐름은 다음과 같다.
+
+**코드 제공 원칙:** 학생이 직접 작성하는 TODO와 Subagent 설정은 상세 강의안의 해당 단계에 **완성된 전체 코드 블록**으로 제공한다. 먼저 2~3분 직접 작성하고, 막히면 해당 블록을 그대로 복사해 붙여 넣은 뒤 실행한다. 복사 자체를 이해도 PASS로 보지 않는다. 마지막으로 `description`, `system_prompt`, Tool 하나를 바꾸고 Trace에서 차이를 설명한다. 서버·DB·React의 반복 보일러플레이트와 Mission 실행기는 공개 Starter Kit에 미리 제공한다.
+
 
 1. 학생 파일의 `[TODO x-y]` 블록 주석을 읽고, 안내된 코드를 쓴다. 대부분의 블록 주석에는 쓸 코드가 그대로 적혀 있지만,
    **직접 작성 블록 6개**(1-5b, 2-1, 2-2, 3-2, 4-3a, 4-3b)의 주석에는 정답 코드 없이 **힌트(검사가 확인하는 것)만** 있다.
@@ -364,30 +412,6 @@ Deep Agent가 검색을 여러 번, Single-call이 한 번 하는 것은 설계�
 옵션 B(Docker) 백업과 복구. `-U ss01`·`-d ss01_student`는 `docker-compose.yml`의 `POSTGRES_USER`·`POSTGRES_DB` 값(옵션 B 기본)이다. `.env`의 `SS01_DATABASE_URL`에서 DB 이름을 바꿨다면 `-d` 값을 그 이름으로 바꾼다.
 
 ```powershell
-# 옵션 B 백업 — 실행 검증 안 됨
-if (Test-Path .\scripts\check-env.ps1) {
-    New-Item -ItemType Directory -Force backups\db | Out-Null
-    docker exec ss01-student-pgvector pg_dump -U ss01 -d ss01_student -Fc -n ss01_safetymate -n ss01_checkpoints -f /tmp/ss01_backup.dump
-    docker cp ss01-student-pgvector:/tmp/ss01_backup.dump backups\db\ss01_backup.dump
-    Copy-Item -Recurse -Force outputs\workspaces, outputs\outbox backups\db\ -ErrorAction SilentlyContinue
-} else { Write-Host "Kit 폴더가 아닙니다. §0 표의 Set-Location 줄로 Kit 폴더로 이동한 뒤 다시 실행하세요. 백업하지 않았습니다." -ForegroundColor Red }
-```
-
-```powershell
-# 옵션 B 복구 — 실행 검증 안 됨
-if ((Test-Path .\scripts\check-env.ps1) -and (Test-Path backups\db\ss01_backup.dump)) {
-    docker cp backups\db\ss01_backup.dump ss01-student-pgvector:/tmp/ss01_backup.dump
-    docker exec ss01-student-pgvector pg_restore -U ss01 -d ss01_student --clean --if-exists --single-transaction /tmp/ss01_backup.dump
-    if ($LASTEXITCODE -eq 0) {
-        Remove-Item -Recurse -Force outputs\workspaces, outputs\outbox -ErrorAction SilentlyContinue
-        Copy-Item -Recurse -Force backups\db\workspaces, backups\db\outbox outputs\ -ErrorAction SilentlyContinue
-    } else { Write-Host "pg_restore가 실패했습니다. 작업 폴더(outputs)는 바꾸지 않았습니다. 강사에게 알립니다." -ForegroundColor Red }
-} else { Write-Host "Kit 폴더가 아니거나 backups\db\ss01_backup.dump 가 없습니다. 복구하지 않았습니다." -ForegroundColor Red }
-```
-
-옵션 A(내 PC PostgreSQL) 백업과 복구. DB 주소는 `.env`의 `SS01_DATABASE_URL`에서 읽고, `pg_dump.exe`·`pg_restore.exe`는 설치된 PostgreSQL 버전 폴더에서 찾는다. 주소에 비밀번호가 들어 있으므로 `$u`를 화면에 출력하거나 공유하지 않는다.
-
-```powershell
 # 옵션 A 백업 — 실행 검증 안 됨
 $m = $null; if ((Test-Path .\scripts\check-env.ps1) -and (Test-Path .env)) { $m = Select-String -Path .env -Pattern '^\s*SS01_DATABASE_URL\s*=\s*(.+)$' | Select-Object -First 1 }
 $pgbin = (Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\pg_dump.exe' -ErrorAction SilentlyContinue | Sort-Object { [int]($_.Directory.Parent.Name -replace '\D.*','') } -Descending | Select-Object -First 1).DirectoryName
@@ -413,7 +437,6 @@ if ($m -and $pgbin -and (Test-Path backups\db\ss01_backup.dump)) {
 } else { Write-Host "Kit 폴더의 .env에서 SS01_DATABASE_URL 줄, pg_restore.exe 또는 backups\db\ss01_backup.dump 를 찾지 못했습니다. 복구하지 않았습니다." -ForegroundColor Red }
 ```
 
-- PowerShell 5.1에서 `docker exec … pg_dump > 파일`처럼 `>`로 받지 않는다(덤프 파일이 깨진다). 위처럼 컨테이너 안에 쓰고 `docker cp`로 꺼낸다.
 - `.env`의 `SS01_DATABASE_URL` 값은 한 줄로 쓰고 줄 끝에 주석(`# …`)을 붙이지 않는다(위 블록은 앞뒤 따옴표만 벗긴다).
 - 복구(`--clean`)는 두 스키마를 백업 시점으로 통째로 되돌린다(그 시점의 청크·Embedding·프로필 포함). 파일도 백업 시점과 같게 하려고, `pg_restore`가 성공(`$LASTEXITCODE`가 0)했을 때만 현재 `outputs\workspaces`·`outputs\outbox`를 먼저 지운 뒤 백업 사본을 복사한다. 그래서 백업 뒤에 생긴 실행 기록·작업 폴더는 사라진다. 백업할 때 없던 폴더(예: E01 승인 전이라 `outbox`가 없음)는 건너뛴다. `pg_restore`가 실패하면 작업 폴더는 그대로 두고 빨간 줄을 출력한다.
 - 각 블록은 여러 줄을 한 번에 붙여 넣어도 되도록 `if`로 묶었다. Kit 폴더가 아니거나 `.env`·백업 파일·`pg_dump.exe`/`pg_restore.exe`를 찾지 못하면 아무것도 바꾸지 않고 빨간 줄만 출력한다. 여러 PostgreSQL 버전이 있으면 폴더 이름의 숫자가 가장 큰 버전(예: 17)을 쓴다.
@@ -443,6 +466,9 @@ if ($m -and $pgbin -and (Test-Path backups\db\ss01_backup.dump)) {
 체크포인트는 정답이기도 하다. 먼저 스스로 해 보고, 막히거나 시간이 부족할 때 쓴다.
 
 ## 4. 비용과 시간(검증 환경 측정값)
+
+> **추가 Live Mission 비용:** S2-6 Autonomous Mission과 S4-6 Personal Mission은 각각 별도의 실제 모델 실행이다. Starter Kit의 실행별 제한은 최대 12회 모델 호출·24회 Tool 호출·4회 검색·4회 Subagent·60,000 토큰·180초이며, 이는 상한이지 예상 사용량이 아니다. 기존 E01/E08/compare 기준의 26만~38만 토큰 추정에는 이 두 Mission 실행이 포함되지 않는다. 교수자는 배포 전에 각 Mission을 최소 1회 리허설하고 실제 사용량을 다시 측정한다. 학생은 터미널의 실행 예산과 LangSmith Trace를 확인한다.
+
 
 검증 환경은 Windows 10, PowerShell 5.1, Python 3.12, 로컬 pgvector, 국내 유선망이다.
 
@@ -496,7 +522,6 @@ Live 결과(판단·토큰·시간)는 실행마다 달라진다. 위 값은 참
 starter-kit/
 ├─ STEPS.md, README.md, DATA.md
 ├─ .env.example              # 자리표시 값만 있음. setup.ps1이 .env로 복사
-├─ docker-compose.yml        # 옵션 B DB
 ├─ scripts/                  # PowerShell 5.1 스크립트(모두 이 폴더 기준 상대 경로)
 ├─ backend/
 │  ├─ app/                   # FastAPI 앱. TODO가 있는 학생 파일 14개 포함
@@ -529,14 +554,13 @@ starter-kit/
 | 증상 | 조치 |
 |---|---|
 | `스크립트를 실행할 수 없습니다` | 새 창마다 `Set-ExecutionPolicy -Scope Process Bypass -Force` |
-| `INIT-DB: FAIL`, `vector` 확장 오류 | 옵션 A: pgvector 미설치. 옵션 B로 바꾸거나 확장을 설치한다. |
-| `INIT-DB: FAIL — pgvector 0.x은 너무 낮습니다` | 옵션 A: pgvector를 0.8 이상으로 올리고 DB에서 `ALTER EXTENSION vector UPDATE;`. 어렵다면 옵션 B. |
-| `INIT-DB: FAIL`, 접속 오류 | 옵션 B: `.\scripts\start-db-docker.ps1`을 다시 실행한다. 옵션 A: `.env`의 주소·계정·포트를 확인한다. |
-| `INIT-DB: FAIL — DB 서버에 닿지 않습니다` | 옵션 A: Windows 서비스 `postgresql-x64-버전`을 시작한다(`Get-Service postgresql*`로 확인). 옵션 B: `.\scripts\start-db-docker.ps1`. `.env`의 호스트·포트도 확인한다. |
+| `INIT-DB: FAIL`, `vector` 확장 오류 | 로컬 PostgreSQL 서버 버전에 맞는 pgvector 0.8 이상을 설치한 뒤 다시 실행한다. |
+| `INIT-DB: FAIL — pgvector 0.x은 너무 낮습니다` | pgvector를 0.8 이상으로 올리고 해당 DB에서 `ALTER EXTENSION vector UPDATE;`를 실행한다. |
+| `INIT-DB: FAIL`, 접속 오류 | `.env`의 주소·계정·비밀번호·포트를 확인하고 Windows PostgreSQL 서비스가 실행 중인지 확인한다. |
+| `INIT-DB: FAIL — DB 서버에 닿지 않습니다` | Windows 서비스 `postgresql-x64-버전`을 시작한다(`Get-Service postgresql*`로 확인). `.env`의 호스트·포트도 확인한다. |
 | `INIT-DB: FAIL — DB 서버는 켜져 있지만 접속이 거부됐습니다` | `.env`의 `SS01_DATABASE_URL` 사용자·비밀번호가 PostgreSQL 설치 때 정한 값과 같은지 확인한다. 비밀번호에 `@` `:` `/` `#`가 있으면 URL 인코딩이 필요하다. |
 | `INIT-DB: FAIL — … DB를 만들 권한(CREATEDB)이 없습니다` | 관리자 계정으로 psql에서 안내된 `CREATE DATABASE` 문을 실행하거나, 계정에 `CREATEDB` 권한을 받은 뒤 다시 실행한다. DB가 없기만 하면 `init-db.ps1`이 서버 언어(한국어·영어)와 상관없이 직접 만든다. |
-| 옵션 B에서 `.env`를 지우고 `setup.ps1`을 다시 실행한 뒤 접속 오류(비밀번호 인증 실패) | DB 비밀번호는 Docker 볼륨을 처음 만들 때 정해진다. 새 `.env`의 비밀번호는 기존 볼륨과 다르다(`setup.ps1`이 경고를 낸다). 먼저 이전 `.env`를 되살린다. 그래도 안 되면 `docker compose down -v`는 DB 데이터(색인·실행 기록)를 모두 지우므로, §3 복구 순서대로 필요한 데이터를 백업하고 **강사 확인과 본인 동의가 있을 때만** Kit 폴더에서 `docker compose down -v` → `.\scripts\start-db-docker.ps1` → `.\scripts\init-db.ps1`. |
-| 포트 5433이 이미 사용 중 | `.env`의 `SS01_PG_PORT`와 `SS01_DATABASE_URL` 포트를 같이 바꾼다. |
+| 로컬 PostgreSQL 포트 충돌 | `Get-Service postgresql*`과 pgAdmin의 서버 연결 설정을 확인하고 `.env`의 포트를 실제 서버 포트와 일치시킨다. |
 | `FETCH`에서 `MISMATCH` | 기관이 파일을 바꿨다. DATA.md 1절을 참고한다. |
 | `FETCH`에서 `sha256 미등록 — 대조 생략` | 수동 받기 문서(D18)는 SHA-256이 등록되지 않아 같은 파일인지 확인하지 않는다. 실습 표본 7종과는 무관하다. |
 | 전체 `pytest` 결과 표에 `선택 심화 검사` 줄이 FAIL | 선택 확장 기능 검사다. 기본 TODO 1-1~4-5가 모두 PASS가 되기 전에는 실패하는 것이 정상이고, 기본 실습 통과 조건이 아니다. `check-step.ps1`에는 나오지 않는다. |
@@ -589,7 +613,7 @@ starter-kit/
 | 포트폴리오 활용 | 개인 저장소에 옮겨 공개해도 된다 |
 | 해커톤 프로젝트 확장 | 이 Kit을 출발점으로 쓸 수 있다. 제출물에는 제공받은 부분과 직접 만든 부분을 구분해 적는다(`../hackathon/07-assets-vs-own-work.md`) |
 | 고지 유지 | 복사·재배포할 때 `LICENSE`의 저작권 고지와 허가 문구를 함께 둔다 |
-| 제3자 자료 | `setup.ps1`이 설치하는 pip·npm 패키지, Docker 이미지(`pgvector/pgvector`)는 각자의 라이선스를 따른다. 공공기관 PDF는 저장소에 없고 각 게시 페이지의 이용 조건을 따른다. PDF로 만든 청크·임베딩·보고서도 원문의 조건을 따른다(`DATA.md`). `data/corpus/manifest.json`의 문서 제목·주소는 각 기관의 것이다 |
+| 제3자 자료 | `setup.ps1`이 설치하는 pip·npm 패키지는 각자의 라이선스를 따른다. 공공기관 PDF는 저장소에 없고 각 게시 페이지의 이용 조건을 따른다. PDF로 만든 청크·임베딩·보고서도 원문의 조건을 따른다(`DATA.md`). `data/corpus/manifest.json`의 문서 제목·주소는 각 기관의 것이다 |
 | 제공 코드와 학생 구현 | Kit이 제공한 코드(체크포인트의 정답 블록 포함)는 MIT 고지 대상이다. 학생이 `[TODO x-y]` 자리에 직접 쓴 코드는 학생의 것이다. 정답 블록이나 체크포인트를 복구해 쓴 부분은 제공 코드로 표시한다 |
 | 해커톤 자료 | 같은 저장소의 `../hackathon/` 문서는 이 LICENSE의 적용 대상이 아니다(교육용 안내 자료). 공식 대회 요건은 주최 측 페이지가 기준이다 |
 
