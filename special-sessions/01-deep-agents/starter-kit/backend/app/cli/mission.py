@@ -244,9 +244,11 @@ def run_mission(goal: str, personal: bool = False) -> int:
             student_agent_name = student_agent["name"]
             subagents.append(student_agent)
             coordinator_prompt += (
-                "\nA student-designed specialist is also available. In this personal mission, "
-                "delegate one focused subtask to that specialist when the user's goal matches "
-                "its description. Do not call it for unrelated work."
+                f"\nA student-designed specialist named '{student_agent_name}' is available. "
+                "In this personal mission, delegate one focused subtask to it when the user's goal "
+                "matches its description. After it returns, read /student_specialist.md and include "
+                "its useful findings. Verify any cited chunk IDs with verify_evidence. Do not call "
+                "the specialist for unrelated work."
             )
 
         allowed_subagents = frozenset(sa["name"] for sa in subagents)
