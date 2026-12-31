@@ -9,6 +9,7 @@
 - 학생은 **에이전트의 핵심부**(지식 베이스 → Deep Agent → 개인 에이전트 → 서비스 연결)를 **TODO 18개**(ID 기준: 1교시 5, 2교시 4, 3교시 4, 4교시 5)로 채운다.
   TODO 1-5와 4-3은 코드 블록이 두 곳(1-5a·1-5b, 4-3a·4-3b)이라, 학생 파일 안의 TODO 코드 블록은 모두 20개다.
 - 단계·파일·명령·통과 기준의 정본은 [STEPS.md](STEPS.md), 데이터 라이선스와 완성 코드 공개 정책은 [DATA.md](DATA.md), 코드 라이선스(MIT, 이 폴더 한정)는 [LICENSE](LICENSE)와 §8에 있다.
+- **Deep Agent 특강(Special Session 01, 240분) 진행 시:** 이 문서와 `STEPS.md`의 Step ID·TODO 18개는 원래 분량의 커리큘럼(자동 검사·체크포인트·CI 기준) 그대로 유지한다. 목표만 입력하는 Autonomous Mission(`backend/app/cli/mission.py`, `scripts/autonomous-mission.ps1`)과 직접 정의하는 Subagent(`backend/app/agents/student_subagent.py`), 개인 Subagent Mission(`scripts/personal-mission.ps1`)은 강의안 저장소의 `SS01_DETAILED_LECTURE_PLAN.md`가 정하는 **추가 실습**이며, 이 표의 기존 TODO 2-3·2-4·4-5(S4-6 Single-call 비교)를 대체하지 않는다.
 - **기본 경로는 Live다.** 각자 본인 OpenAI 키로 실제 임베딩·pgvector 검색·Deep Agent·Tool Calling·Subagent를 실행하고,
   본인 LangSmith 프로젝트에서 Trace를 보고, 브라우저에서 승인·재개하고, 실제 Single-call과 비교한다.
   Offline(`-Offline`)은 키 미준비·한도 초과·네트워크 장애 때의 대체 경로이자 예외 시나리오 반복용이다. **Offline만으로 Live 실습을 완료 처리하지 않는다**(§2).
@@ -20,7 +21,7 @@
 | 운영체제 · 셸 | Windows 10/11, **Windows PowerShell 5.1**(Windows 기본 셸) | `$PSVersionTable.PSVersion` |
 | Python | **3.12** | `py -3.12 --version` |
 | Node.js | **22.13 이상(22.x) 또는 24 LTS**(npm 포함). 최소 20.19(화면 실행만 가능, 프런트엔드 단위 시험은 22.13+/24 필요). 20.19 미만이면 `check-env.ps1`이 FAIL | `node --version` |
-| PostgreSQL + pgvector | 옵션 A(기본): 내 PC의 PostgreSQL 16/17에 pgvector **0.8 이상**(검색이 `hnsw.iterative_scan`을 씀) · 옵션 B(로컬 PostgreSQL이 없을 때): Docker Desktop | 아래 1-2 참고 |
+| PostgreSQL + pgvector | 내 PC에 설치한 PostgreSQL 16/17 + pgvector **0.8 이상**(검색이 `hnsw.iterative_scan`을 씀). Docker는 사용하지 않는다 | 아래 1-2 참고 |
 | OpenAI API 키 | **필수(Live 기본 경로)**. 각자 본인 키(비용 본인 부담, 1인 예상 사용량은 §4). 수업 전에 준비하지 못했으면 Offline으로 흐름만 따라가고 `LIVE_PENDING`으로 기록한다 | `.\scripts\check-env.ps1 -Live` |
 | LangSmith API 키 | **필수(Live 기본 경로)**. 2·3·4교시에 Trace를 직접 연다. 각자 본인 LangSmith 계정의 키와 본인 프로젝트. 점검 줄 이름의 `(선택)`은 "마지막 줄 판정에 들어가지 않는다"는 뜻이지 수업에서 빼도 된다는 뜻이 아니다 | `.\scripts\check-env.ps1 -Live`의 `LangSmith(선택)` 줄 |
 
@@ -30,10 +31,9 @@
 |---|---|---|
 | Python 3.12 | https://www.python.org/downloads/windows/ | 설치 화면에서 `py` launcher를 함께 설치한다(`py -3.12 --version`으로 확인) |
 | Node.js | https://nodejs.org/en/download | 22.x(22.13 이상) 또는 24 LTS |
-| Docker Desktop(옵션 B) | https://www.docker.com/products/docker-desktop/ · WSL2 안내 https://learn.microsoft.com/windows/wsl/install | WSL2를 켜고 재부팅한 뒤 Docker Desktop을 실행해 둔다 |
-| PostgreSQL(옵션 A) | https://www.postgresql.org/download/windows/ · pgvector https://github.com/pgvector/pgvector | Windows에서 pgvector 0.8 이상은 설치가 까다롭다(빌드가 필요할 수 있다) |
+| PostgreSQL | https://www.postgresql.org/download/windows/ · pgvector https://github.com/pgvector/pgvector | Windows에서 pgvector 0.8 이상은 설치가 까다롭다(빌드가 필요할 수 있다) |
 
-DB 기본은 옵션 A(이미 PostgreSQL + pgvector 0.8 이상이 있는 PC)다. **PostgreSQL을 이번에 처음 설치한다면 옵션 B(Docker)를 권한다**(pgvector가 들어 있는 이미지를 쓰므로 확장을 따로 설치하지 않는다). 옵션은 1-2에서 고른다.
+DB는 내 PC에 설치한 로컬 PostgreSQL + pgvector를 쓴다(Docker는 사용하지 않는다). 설치·설정은 1-2를 따른다.
 
 저장소는 **짧은 경로**(예: `C:\ss01` 또는 `D:\ss01`)에 clone한다. 경로가 길면 `npm ci`·`pip install`이 Windows 경로 길이 제한(260자)에 걸려
 실패할 수 있다(`setup.ps1`은 Kit 경로가 90자를 넘고 Windows 긴 경로 설정이 꺼져 있으면 경고만 낸다. 설정은 바꾸지 않는다).
@@ -87,7 +87,7 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 ## 1. 설치(수업 전에 끝내 두기)
 
 사전 준비 S0-1~S0-4(설치, DB 준비, `check-env.ps1`, `check-env.ps1 -Live`)는 **수업 시간(240분) 밖**에서 끝낸다.
-Python·Node.js·PostgreSQL+pgvector(또는 Docker) 설치, OpenAI API 키 발급, LangSmith 계정, 프로젝트 받기도 여기에 들어간다.
+Python·Node.js·PostgreSQL+pgvector 설치(Docker는 쓰지 않는다), OpenAI API 키 발급, LangSmith 계정, 프로젝트 받기도 여기에 들어간다.
 S0-4(`check-env.ps1 -Live`)는 필수 Live STEP 7개 중 첫 번째다(§2).
 
 ### 1-1. 패키지 설치
@@ -99,30 +99,22 @@ S0-4(`check-env.ps1 -Live`)는 필수 Live STEP 7개 중 첫 번째다(§2).
 이 스크립트는 다음을 한다.
 - Python 가상환경(`.venv`)을 만들고, 버전을 고정한 패키지를 설치한 뒤 `pip check`를 돌린다.
 - 프런트엔드에서 `npm ci`를 실행한다.
-- `.env`가 없으면 `.env.example`을 복사해 만들고, DB 비밀번호만 무작위 값으로 채운다.
+- `.env`가 없으면 `.env.example`을 그대로 복사해 만든다(비밀번호를 자동으로 채우지 않는다 — 내 PC의 기존 PostgreSQL 계정 정보를 직접 넣는다).
 
 마지막 줄에 `SETUP: PASS`가 나오면 된다.
 
-### 1-2. DB 준비: 옵션 A(기본) 또는 B
+### 1-2. DB 준비: 내 PC의 로컬 PostgreSQL(Docker 사용 안 함)
 
-**옵션 A(기본): 내 PC에 설치한 PostgreSQL + pgvector(Docker 불필요)**
 1. pgvector 확장(**0.8 이상**)을 설치한다. Windows에서는 PostgreSQL 설치 관리자(Stack Builder)나 pgvector 릴리스를 쓴다.
    확장을 만들 권한(CREATE EXTENSION)이 있는 계정이거나, 관리자가 DB에 `vector` 확장을 미리 만들어 두어야 한다.
-   0.8 미만이면 `init-db.ps1`과 `check-env.ps1`이 FAIL로 알려 준다. `vector`가 없거나 0.8 미만인데 올리기 어렵다면 옵션 B(Docker)를 쓴다.
-2. `.env`의 `SS01_DATABASE_URL`을 내 서버에 맞게 고친다. `setup.ps1`이 만든 `.env`의 기본값은 옵션 B(Docker, 포트 **5433**)를 가리키므로
-   옵션 A에서는 반드시 바꾼다. 아래는 `.env` 한 줄의 **설명용 틀**이다(실행 명령이 아니다. `<...>`를 내 값으로 바꿔 `.env`에 적는다).
+   0.8 미만이면 `init-db.ps1`과 `check-env.ps1`이 FAIL로 알려 준다.
+2. `.env`의 `SS01_DATABASE_URL`을 내 로컬 PostgreSQL 서버 값으로 고친다. 아래는 `.env` 한 줄의 **설명용 틀**이다(실행 명령이 아니다. `<...>`를 내 값으로 바꿔 `.env`에 적는다).
    ```template
    SS01_DATABASE_URL=postgresql://postgres:<내 DB 비밀번호>@127.0.0.1:5432/ss01_student
    ```
    - DB 이름은 `ss01_` 로 시작하고, 소문자·숫자·밑줄만 쓴다.
    - DB가 없으면 `init-db.ps1`이 만든다(계정에 CREATEDB 권한 필요).
 3. `.\scripts\init-db.ps1`
-
-**옵션 B: 로컬 PostgreSQL이 없을 때 Docker**(`.env`의 DB 줄은 setup.ps1이 만든 그대로 둔다)
-```powershell
-.\scripts\start-db-docker.ps1      # pgvector/pgvector:pg17 컨테이너(digest 고정, pgvector 1.0.0), 127.0.0.1:5433
-.\scripts\init-db.ps1
-```
 
 `init-db.ps1`은 DB **2개**(`<이름>`, `<이름>_offline`)를 만들고 준비한다. 둘 다 `INIT-DB: PASS`가 나와야 한다.
 세 번째 DB `<이름>_test`는 `init-db.ps1`이 아니라 자동 검사(`check-step.ps1`)가 처음 실행될 때 만든다.
@@ -361,34 +353,10 @@ Deep Agent가 검색을 여러 번, Single-call이 한 번 하는 것은 설계�
 
 초기화 전에 지킬 기록이 있으면 백업한다. 아래 백업·복구 명령은 **검증 환경에서 실행해 보지 않은 참고 명령**이다. 백엔드와 CLI를 모두 끈 뒤 Kit 폴더(§0 표의 `Set-Location` 줄로 이동한 창)에서 실행한다.
 
-옵션 B(Docker) 백업과 복구. `-U ss01`·`-d ss01_student`는 `docker-compose.yml`의 `POSTGRES_USER`·`POSTGRES_DB` 값(옵션 B 기본)이다. `.env`의 `SS01_DATABASE_URL`에서 DB 이름을 바꿨다면 `-d` 값을 그 이름으로 바꾼다.
+내 PC PostgreSQL 백업과 복구(Docker는 사용하지 않는다). DB 주소는 `.env`의 `SS01_DATABASE_URL`에서 읽고, `pg_dump.exe`·`pg_restore.exe`는 설치된 PostgreSQL 버전 폴더에서 찾는다. 주소에 비밀번호가 들어 있으므로 `$u`를 화면에 출력하거나 공유하지 않는다.
 
 ```powershell
-# 옵션 B 백업 — 실행 검증 안 됨
-if (Test-Path .\scripts\check-env.ps1) {
-    New-Item -ItemType Directory -Force backups\db | Out-Null
-    docker exec ss01-student-pgvector pg_dump -U ss01 -d ss01_student -Fc -n ss01_safetymate -n ss01_checkpoints -f /tmp/ss01_backup.dump
-    docker cp ss01-student-pgvector:/tmp/ss01_backup.dump backups\db\ss01_backup.dump
-    Copy-Item -Recurse -Force outputs\workspaces, outputs\outbox backups\db\ -ErrorAction SilentlyContinue
-} else { Write-Host "Kit 폴더가 아닙니다. §0 표의 Set-Location 줄로 Kit 폴더로 이동한 뒤 다시 실행하세요. 백업하지 않았습니다." -ForegroundColor Red }
-```
-
-```powershell
-# 옵션 B 복구 — 실행 검증 안 됨
-if ((Test-Path .\scripts\check-env.ps1) -and (Test-Path backups\db\ss01_backup.dump)) {
-    docker cp backups\db\ss01_backup.dump ss01-student-pgvector:/tmp/ss01_backup.dump
-    docker exec ss01-student-pgvector pg_restore -U ss01 -d ss01_student --clean --if-exists --single-transaction /tmp/ss01_backup.dump
-    if ($LASTEXITCODE -eq 0) {
-        Remove-Item -Recurse -Force outputs\workspaces, outputs\outbox -ErrorAction SilentlyContinue
-        Copy-Item -Recurse -Force backups\db\workspaces, backups\db\outbox outputs\ -ErrorAction SilentlyContinue
-    } else { Write-Host "pg_restore가 실패했습니다. 작업 폴더(outputs)는 바꾸지 않았습니다. 강사에게 알립니다." -ForegroundColor Red }
-} else { Write-Host "Kit 폴더가 아니거나 backups\db\ss01_backup.dump 가 없습니다. 복구하지 않았습니다." -ForegroundColor Red }
-```
-
-옵션 A(내 PC PostgreSQL) 백업과 복구. DB 주소는 `.env`의 `SS01_DATABASE_URL`에서 읽고, `pg_dump.exe`·`pg_restore.exe`는 설치된 PostgreSQL 버전 폴더에서 찾는다. 주소에 비밀번호가 들어 있으므로 `$u`를 화면에 출력하거나 공유하지 않는다.
-
-```powershell
-# 옵션 A 백업 — 실행 검증 안 됨
+# 백업 — 실행 검증 안 됨
 $m = $null; if ((Test-Path .\scripts\check-env.ps1) -and (Test-Path .env)) { $m = Select-String -Path .env -Pattern '^\s*SS01_DATABASE_URL\s*=\s*(.+)$' | Select-Object -First 1 }
 $pgbin = (Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\pg_dump.exe' -ErrorAction SilentlyContinue | Sort-Object { [int]($_.Directory.Parent.Name -replace '\D.*','') } -Descending | Select-Object -First 1).DirectoryName
 if ($m -and $pgbin) {
@@ -400,7 +368,7 @@ if ($m -and $pgbin) {
 ```
 
 ```powershell
-# 옵션 A 복구 — 실행 검증 안 됨
+# 복구 — 실행 검증 안 됨
 $m = $null; if ((Test-Path .\scripts\check-env.ps1) -and (Test-Path .env)) { $m = Select-String -Path .env -Pattern '^\s*SS01_DATABASE_URL\s*=\s*(.+)$' | Select-Object -First 1 }
 $pgbin = (Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\pg_restore.exe' -ErrorAction SilentlyContinue | Sort-Object { [int]($_.Directory.Parent.Name -replace '\D.*','') } -Descending | Select-Object -First 1).DirectoryName
 if ($m -and $pgbin -and (Test-Path backups\db\ss01_backup.dump)) {
@@ -413,7 +381,6 @@ if ($m -and $pgbin -and (Test-Path backups\db\ss01_backup.dump)) {
 } else { Write-Host "Kit 폴더의 .env에서 SS01_DATABASE_URL 줄, pg_restore.exe 또는 backups\db\ss01_backup.dump 를 찾지 못했습니다. 복구하지 않았습니다." -ForegroundColor Red }
 ```
 
-- PowerShell 5.1에서 `docker exec … pg_dump > 파일`처럼 `>`로 받지 않는다(덤프 파일이 깨진다). 위처럼 컨테이너 안에 쓰고 `docker cp`로 꺼낸다.
 - `.env`의 `SS01_DATABASE_URL` 값은 한 줄로 쓰고 줄 끝에 주석(`# …`)을 붙이지 않는다(위 블록은 앞뒤 따옴표만 벗긴다).
 - 복구(`--clean`)는 두 스키마를 백업 시점으로 통째로 되돌린다(그 시점의 청크·Embedding·프로필 포함). 파일도 백업 시점과 같게 하려고, `pg_restore`가 성공(`$LASTEXITCODE`가 0)했을 때만 현재 `outputs\workspaces`·`outputs\outbox`를 먼저 지운 뒤 백업 사본을 복사한다. 그래서 백업 뒤에 생긴 실행 기록·작업 폴더는 사라진다. 백업할 때 없던 폴더(예: E01 승인 전이라 `outbox`가 없음)는 건너뛴다. `pg_restore`가 실패하면 작업 폴더는 그대로 두고 빨간 줄을 출력한다.
 - 각 블록은 여러 줄을 한 번에 붙여 넣어도 되도록 `if`로 묶었다. Kit 폴더가 아니거나 `.env`·백업 파일·`pg_dump.exe`/`pg_restore.exe`를 찾지 못하면 아무것도 바꾸지 않고 빨간 줄만 출력한다. 여러 PostgreSQL 버전이 있으면 폴더 이름의 숫자가 가장 큰 버전(예: 17)을 쓴다.
@@ -496,7 +463,6 @@ Live 결과(판단·토큰·시간)는 실행마다 달라진다. 위 값은 참
 starter-kit/
 ├─ STEPS.md, README.md, DATA.md
 ├─ .env.example              # 자리표시 값만 있음. setup.ps1이 .env로 복사
-├─ docker-compose.yml        # 옵션 B DB
 ├─ scripts/                  # PowerShell 5.1 스크립트(모두 이 폴더 기준 상대 경로)
 ├─ backend/
 │  ├─ app/                   # FastAPI 앱. TODO가 있는 학생 파일 14개 포함
@@ -529,11 +495,9 @@ starter-kit/
 | 증상 | 조치 |
 |---|---|
 | `스크립트를 실행할 수 없습니다` | 새 창마다 `Set-ExecutionPolicy -Scope Process Bypass -Force` |
-| `INIT-DB: FAIL`, `vector` 확장 오류 | 옵션 A: pgvector 미설치. 옵션 B로 바꾸거나 확장을 설치한다. |
-| `INIT-DB: FAIL — pgvector 0.x은 너무 낮습니다` | 옵션 A: pgvector를 0.8 이상으로 올리고 DB에서 `ALTER EXTENSION vector UPDATE;`. 어렵다면 옵션 B. |
-| `INIT-DB: FAIL`, 접속 오류 | 옵션 B: `.\scripts\start-db-docker.ps1`을 다시 실행한다. 옵션 A: `.env`의 주소·계정·포트를 확인한다. |
-| 옵션 B에서 `.env`를 지우고 `setup.ps1`을 다시 실행한 뒤 접속 오류(비밀번호 인증 실패) | DB 비밀번호는 Docker 볼륨을 처음 만들 때 정해진다. 새 `.env`의 비밀번호는 기존 볼륨과 다르다(`setup.ps1`이 경고를 낸다). 먼저 이전 `.env`를 되살린다. 그래도 안 되면 `docker compose down -v`는 DB 데이터(색인·실행 기록)를 모두 지우므로, §3 복구 순서대로 필요한 데이터를 백업하고 **강사 확인과 본인 동의가 있을 때만** Kit 폴더에서 `docker compose down -v` → `.\scripts\start-db-docker.ps1` → `.\scripts\init-db.ps1`. |
-| 포트 5433이 이미 사용 중 | `.env`의 `SS01_PG_PORT`와 `SS01_DATABASE_URL` 포트를 같이 바꾼다. |
+| `INIT-DB: FAIL`, `vector` 확장 오류 | pgvector 확장을 설치한다(0.8 이상). |
+| `INIT-DB: FAIL — pgvector 0.x은 너무 낮습니다` | pgvector를 0.8 이상으로 올리고 DB에서 `ALTER EXTENSION vector UPDATE;`. |
+| `INIT-DB: FAIL`, 접속 오류 | `.env`의 `SS01_DATABASE_URL` 주소·계정·포트를 확인하고, 로컬 PostgreSQL 서비스가 켜져 있는지 `Get-Service *postgres*`로 확인한다. |
 | `FETCH`에서 `MISMATCH` | 기관이 파일을 바꿨다. DATA.md 1절을 참고한다. |
 | `FETCH`에서 `sha256 미등록 — 대조 생략` | 수동 받기 문서(D18)는 SHA-256이 등록되지 않아 같은 파일인지 확인하지 않는다. 실습 표본 7종과는 무관하다. |
 | 전체 `pytest` 결과 표에 `선택 심화 검사` 줄이 FAIL | 선택 확장 기능 검사다. 기본 TODO 1-1~4-5가 모두 PASS가 되기 전에는 실패하는 것이 정상이고, 기본 실습 통과 조건이 아니다. `check-step.ps1`에는 나오지 않는다. |
@@ -585,7 +549,7 @@ starter-kit/
 | 포트폴리오 활용 | 개인 저장소에 옮겨 공개해도 된다 |
 | 해커톤 프로젝트 확장 | 이 Kit을 출발점으로 쓸 수 있다. 제출물에는 제공받은 부분과 직접 만든 부분을 구분해 적는다(`../hackathon/07-assets-vs-own-work.md`) |
 | 고지 유지 | 복사·재배포할 때 `LICENSE`의 저작권 고지와 허가 문구를 함께 둔다 |
-| 제3자 자료 | `setup.ps1`이 설치하는 pip·npm 패키지, Docker 이미지(`pgvector/pgvector`)는 각자의 라이선스를 따른다. 공공기관 PDF는 저장소에 없고 각 게시 페이지의 이용 조건을 따른다. PDF로 만든 청크·임베딩·보고서도 원문의 조건을 따른다(`DATA.md`). `data/corpus/manifest.json`의 문서 제목·주소는 각 기관의 것이다 |
+| 제3자 자료 | `setup.ps1`이 설치하는 pip·npm 패키지는 각자의 라이선스를 따른다. 공공기관 PDF는 저장소에 없고 각 게시 페이지의 이용 조건을 따른다. PDF로 만든 청크·임베딩·보고서도 원문의 조건을 따른다(`DATA.md`). `data/corpus/manifest.json`의 문서 제목·주소는 각 기관의 것이다 |
 | 제공 코드와 학생 구현 | Kit이 제공한 코드(체크포인트의 정답 블록 포함)는 MIT 고지 대상이다. 학생이 `[TODO x-y]` 자리에 직접 쓴 코드는 학생의 것이다. 정답 블록이나 체크포인트를 복구해 쓴 부분은 제공 코드로 표시한다 |
 | 해커톤 자료 | 같은 저장소의 `../hackathon/` 문서는 이 LICENSE의 적용 대상이 아니다(교육용 안내 자료). 공식 대회 요건은 주최 측 페이지가 기준이다 |
 

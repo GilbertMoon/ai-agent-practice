@@ -54,8 +54,8 @@ def test_database():
     try:
         prepare(fixture_corpus=True)
     except psycopg.OperationalError as exc:
-        pytest.exit(f"시험 DB에 연결할 수 없습니다({type(exc).__name__}). DB가 실행 중인지 확인하세요"
-                    "(옵션 B: .\\scripts\\start-db-docker.ps1).", returncode=2)
+        pytest.exit(f"시험 DB에 연결할 수 없습니다({type(exc).__name__}). 로컬 PostgreSQL 서비스가 실행 중인지 확인하세요.",
+                    returncode=2)
     yield
     from app import db, runs
     runs.shutdown()
