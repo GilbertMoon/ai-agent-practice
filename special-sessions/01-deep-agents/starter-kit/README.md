@@ -324,22 +324,22 @@ API 키, DB 비밀번호, 개인정보, 비공개 LangSmith Trace 링크는 올�
 | 교시 | 주제 | TODO | 핵심 확인(Live 기본 경로) | Offline 대체·반복 |
 |---|---|---|---|---|
 | 1 Build the Knowledge | 로딩 → 청킹·메타데이터 → 임베딩 → pgvector 저장 → 유사도 검색 → 검색 확인 | 1-1 ~ 1-5 | `fetch-corpus.ps1 -Sample` → `index-corpus.ps1 -Sample` → `knowledge.ps1 -Search "..."` → `check-step.ps1 -Step 1 -Live` | 없음(임베딩 실습은 Live로만). 키가 없으면 `LIVE_PENDING` |
-| 2 Build the Deep Agent | RAG Tool, Tool calling, `create_deep_agent`, write_todos, LangSmith Trace | 2-1 ~ 2-4 | `ask.ps1 -Question "..."` → 본인 LangSmith 프로젝트에서 `ss01_basic_agent` Trace 확인 | `ask.ps1 -Offline -Question "..."` |
-| 3 Build the Personal Agent | 이벤트 흐름, 프로필, 이전 판단, Subagent, 파일시스템, ACTION/SILENT/HOLD, 중복·정정 | 3-1 ~ 3-4 | `replay-event.ps1 -Event E01_scaffold_fall_v1.json`(`-Reset` 없이). 승인 대기 건을 4교시까지 그대로 둔다 | **선택 실습**: `replay-event.ps1 -Offline -Reset -All`(예외 시나리오 7건, Offline DB만 사용, `OFFLINE_PASS`, Live 대체 아님, 수업 중 필수 완료 조건 아님). ACTION·SILENT·HOLD·승인·거절·중복·정정 **개념**은 3교시 이론에서 필수로 다룬다 |
-| 4 Build the Product | FastAPI+React 연결, SSE, 승인/거절(HITL), Markdown 보고서, Deep Agent vs Single-call | 4-1 ~ 4-5 | `start-backend.ps1` + `start-frontend.ps1` → 3교시 E01 실행을 열어 승인 → E08 수신·거절 → `compare.ps1 -Event E01_scaffold_fall_v1.json` | `init-db.ps1 -ResetRuntime -Offline` → `start-backend.ps1 -Offline`, `check-ui.ps1`(수업 후·선택) |
+| 2 Build the Deep Agent | RAG Tool, `create_deep_agent`, Todo, Subagent 정의·위임, 목표 기반 자율 실행 | 2-1 ~ 2-5 + S2-6 | `ask.ps1 -Question "..."` 및 `autonomous-mission.ps1 -Goal "..."` → LangSmith Trace와 Workspace 확인 | `ask.ps1 -Offline -Question "..."`(기본 Agent 흐름만 확인) |
+| 3 Build the Personal Agent | 이벤트 흐름, 프로필, 이전 판단, Subagent, 파일시스템, ACTION/SILENT/HOLD, 중복·정정 | 3-1 ~ 3-4 | `replay-event.ps1 -Event E01_scaffold_fall_v1.json`(`-Reset` 없이). 승인 대기 건을 4교시까지 그대로 둔다 | 선택: `replay-event.ps1 -Offline -Reset -All`(예외 시나리오 7건, Offline DB만 사용) |
+| 4 Web · Approval · Personal Mission | FastAPI+React, SSE, 승인·재개, Playwright 기본 E2E, 개인 Subagent | S4-1 ~ S4-7 | `start-backend.ps1` + `start-frontend.ps1` → E01 승인·재개 → `check-ui.ps1` → `personal-mission.ps1 -Goal "..."` | E08 정정·거절, `compare.ps1`, 확장 E2E는 수업 후 선택 |
 
 ### Live 기본 경로: 교시 사이에 이어지는 실행 상태
 
-CLI(`replay-event.ps1`, `compare.ps1`)와 백엔드(`start-backend.ps1`)는 Live에서 **같은 메인 DB**(`<이름>`)를 쓴다.
-그래서 3교시에 만든 승인 대기 건을 4교시 화면에서 열어 승인하고, 4교시 비교가 그 기록을 읽는다.
+CLI(`replay-event.ps1`, `compare.ps1`, `autonomous-mission.ps1`)와 백엔드(`start-backend.ps1`)는 Live에서 **같은 메인 DB**(`<이름>`)를 쓴다. Autonomous Mission은 읽기 전용 검색과 실행별 Workspace를 사용하고, 이벤트·승인 이력은 만들지 않는다.
+그래서 3교시에 만든 승인 대기 건을 4교시 화면에서 열어 승인·재개한다. E08 정정·거절과 `compare.ps1`은 수업 후 선택 실습이다.
 
 | 시점 | 명령·화면 | 다음 교시로 넘기는 것 |
 |---|---|---|
 | 수업 전 | `check-env.ps1 -Live` → `CHECK-ENV (Live): PASS` | 동작하는 키·LangSmith 프로젝트 |
 | 1교시 | `index-corpus.ps1 -Sample` → `INDEX: PASS`, `check-step.ps1 -Step 1 -Live` → `STEP 1 LIVE: PASS` | 메인 DB의 실제 임베딩 색인 |
-| 2교시 | `ask.ps1 -Question "비계 작업발판 추락을 막으려면?"` → `ASK: PASS` | Trace 읽는 법 |
+| 2교시 | `ask.ps1 -Question "비계 작업발판 추락을 막으려면?"` → `ASK: PASS`, 이어서 `autonomous-mission.ps1 -Goal "A동 비계 작업 안전 상태를 조사해 줘."` | 계획·검색·Subagent·근거 검증 Trace와 Workspace |
 | 3교시 | `replay-event.ps1 -Event E01_scaffold_fall_v1.json` → 대개 `WAITING_APPROVAL`·`PENDING_APPROVAL` | **E01 승인 대기 건**(사용자 `u-construction`) |
-| 4교시 | 화면에서 프로필 `건설현장 안전관리자 (합성)` → E01 실행 열기 → 승인 → E08 `수신` → 거절 → `compare.ps1 -Event E01_scaffold_fall_v1.json` | 비교표, 실행 기록 |
+| 4교시 | 화면에서 프로필 `건설현장 안전관리자 (합성)` → E01 실행 열기 → 승인·재개 → `check-ui.ps1` → `personal-mission.ps1 -Goal "..."` | 승인 상태, E2E 결과, 학생 Subagent 위임 Trace |
 
 **이 연결을 끊는 행동(하지 않는다)**
 - Live에서 `replay-event.ps1 -Reset`(`-Offline` 없이) 또는 `init-db.ps1 -ResetRuntime`(`-Offline` 없이)을 실행하면 메인 DB의 실행 이력이 모두 지워진다.
@@ -409,7 +409,6 @@ Deep Agent가 검색을 여러 번, Single-call이 한 번 하는 것은 설계�
 
 초기화 전에 지킬 기록이 있으면 백업한다. 아래 백업·복구 명령은 **검증 환경에서 실행해 보지 않은 참고 명령**이다. 백엔드와 CLI를 모두 끈 뒤 Kit 폴더(§0 표의 `Set-Location` 줄로 이동한 창)에서 실행한다.
 
-옵션 B(Docker) 백업과 복구. `-U ss01`·`-d ss01_student`는 `docker-compose.yml`의 `POSTGRES_USER`·`POSTGRES_DB` 값(옵션 B 기본)이다. `.env`의 `SS01_DATABASE_URL`에서 DB 이름을 바꿨다면 `-d` 값을 그 이름으로 바꾼다.
 
 ```powershell
 # 옵션 A 백업 — 실행 검증 안 됨
@@ -494,27 +493,19 @@ if ($m -and $pgbin -and (Test-Path backups\db\ss01_backup.dump)) {
 비용 차이가 무엇을 사는지가 4교시 분석의 주제다. 계획, 위임, 중간 산출물, 근거 수, 승인 후 재개가 그 후보다.
 Live 결과(판단·토큰·시간)는 실행마다 달라진다. 위 값은 참고값이며 PASS 기준이 아니다.
 
-### 학생 1인 Live 예상 사용량(참고)
+### 학생 1인 Live 사용량(재측정 필요)
 
-비용은 **토큰으로만** 적는다. 단가를 확인하지 않았으므로 금액은 적지 않는다(본인 요금제의 단가로 직접 계산한다).
-
-| 단계 | 사용량 | 근거 |
+| 실행 | 내용 | 상태 |
 |---|---|---|
-| `check-env.ps1 -Live` | 수십 토큰 | Starter Kit 실측 |
-| 1교시 색인 | **Embedding** 약 1.9만 토큰 | Starter Kit 실측 |
-| 1교시 검색·`check-step.ps1 -Step 1 -Live` | 질의 Embedding 소량(수십) | 미측정 |
-| 2교시 ask | 약 2만 토큰 | Starter Kit 실측 |
-| 3교시 E01 재생 + 4교시 승인 후 재개 | 약 10.1만~14.4만 + 약 5천~8천 토큰 | Starter Kit 실측 |
-| 4교시 E08 수신 | 약 10.5만~17만 토큰(Live 에이전트 1회분, 실행마다 다름) | Starter Kit 실측 105,422·117,829·169,645(강사용 Reference App은 약 14.7만) |
-| 4교시 E08 거절 처리 | 약 6천~8천 토큰(모델 호출 1회) | Starter Kit 실측 6,339·9,666 |
-| 4교시 compare | 약 7천 토큰 | Starter Kit 실측 6,609~6,747 |
-| **1회 완주 합계** | **약 26만~38만 토큰(추정)**. 이 중 Embedding은 약 1.9만, 나머지는 Chat 모델 토큰 | 한 번 측정한 예: Chat 300,353 + Embedding 19,133 = 319,486. 다른 날 필수 경로 일부(E01·E08·compare, ask·check-env 제외) Chat 224,332 + Embedding 19,133 |
+| S0-4 | Live 환경·모델 연결 검사 | 기존 측정값 참고 |
+| S1-5 | Sample 문서 Embedding·색인 | 기존 측정값 참고 |
+| S1-6 | Query Embedding·Vector 검색 | 기존 측정값 참고 |
+| S2-2 | 기본 Deep Agent 질문·Trace | 기존 측정값 참고 |
+| S2-6 | Autonomous Mission(최대 60,000 tokens) | 신규 실행기, 배포 전 교수자 리허설 필요 |
+| S3-4 | E01 SafetyMate 실행·승인 대기 | 기존 측정값 참고 |
+| S4-6 | Personal Subagent Mission(최대 60,000 tokens) | 신규 실행기, 배포 전 교수자 리허설 필요 |
 
-- 위 합계는 각 단계를 **한 번씩** 실행했을 때다. 한 번 측정한 값이라 학생마다·실행마다 다르고, 검색 질의 Embedding은 측정하지 않았으며, 토큰 수는 청구 금액과 같지 않다. 에이전트 실행(E01·E08 같은 Live 이벤트 재생, `-RetryFailed` 포함)을 한 번 더 할 때마다 약 10만~17만 토큰이 더 든다. 사용량과 결과는 실행마다 달라지며 보장하지 않는다.
-- 개인 키의 사용 한도(분당 토큰 등)가 낮으면 `429`(rate limit)가 날 수 있다. Kit은 모델 호출을 2회까지 다시 시도한다. 그래도 실패하면 `check-env`·색인·검색·ask·compare는 1~2분 뒤 한 번만 다시 하거나 그 단계를 `LIVE_PENDING`으로 적는다. **E01·E08 이벤트 재생(Live 에이전트 실행)이 실패했으면** 같은 명령은 `REPLAY: FAIL`만 보여 준다. 한도가 풀린 뒤 같은 명령에 `-RetryFailed`를 붙여 한 번만 다시 실행한다(`-Reset` 금지, §3). 한도 초과(`insufficient_quota`)는 기다려도 풀리지 않는다(결제·한도 설정 확인).
-- 같은 Live 에이전트 실행을 여러 번 반복하지 않는다. 예외 시나리오 반복은 Offline(선택)으로 한다.
-- 각자 본인 OpenAI 키와 본인 LangSmith를 쓴다(공용 키 없음).
-- 30명이 동시에 Live를 실행하는 부하는 측정하지 않았다. 동시 실행 성능은 보장하지 않는다. 운영 권장안(실측 아님): 5명 × 6그룹으로 나눠 그룹별 Live 시작을 1분 간격으로 띄운다. 기다리는 동안 Trace 읽기, 코드 해석 질문 정리, DB 확인 SQL을 해 본다.
+이전 문서의 **총 26만~38만 토큰** 추정은 S2-6과 S4-6이 추가되기 전 경로 기준이므로 이번 240분 과정의 총량으로 사용하지 않는다. 신규 Mission은 각각 모델 호출 12회, Tool 24회, 검색 4회, Subagent 4회, 토큰 60,000, 실행 180초로 제한한다. 이는 상한이며 예상 소비량이 아니다. 교수자는 새 Starter Kit에서 두 Mission을 각각 최소 1회 실행해 LangSmith와 터미널 사용량을 기록한 뒤 최종 예산을 공지한다.
 
 ## 5. 폴더 구조
 
