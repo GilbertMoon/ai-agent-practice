@@ -16,6 +16,6 @@ param(
 . "$PSScriptRoot\_common.ps1"
 Invoke-WithEnv (Get-LiveEnv) {
     Write-Step "목표 기반 Autonomous Deep Agent Mission (Live)"
-    Invoke-Py -m app.cli.mission --goal $Goal
+    Invoke-Py -m app.cli.mission --personal --goal $Goal
 }
 exit $LASTEXITCODE
