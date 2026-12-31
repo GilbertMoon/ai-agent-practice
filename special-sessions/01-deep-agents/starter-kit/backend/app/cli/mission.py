@@ -38,8 +38,8 @@ research pass is justified. Do not blindly execute a fixed script.
 
 Work rules:
 1. Start with write_todos. Break the goal into a small plan and update statuses as work completes.
-2. Delegate official-document research to the researcher Subagent. Choose precise Korean search
-   queries from the goal; the researcher can search the local PostgreSQL + pgvector corpus.
+2. Delegate official-document research to the research-analyst Subagent. Choose precise Korean search
+   queries from the goal; the research-analyst can search the local PostgreSQL + pgvector corpus.
 3. Read /research.md and /evidence.json. Collect the cited chunk_id values and call verify_evidence.
    Cite only IDs that verify_evidence confirms were actually retrieved in this run.
 4. If an important question is unanswered, evidence is weak, or sources conflict, decide whether
@@ -102,7 +102,7 @@ def _load_student_subagent(model, tool_map: dict, budget: Budget, emit) -> dict:
     system_prompt = str(STUDENT_SUBAGENT.get("system_prompt", "")).strip()
     tool_names = STUDENT_SUBAGENT.get("tool_names", [])
 
-    if not STUDENT_NAME_RE.fullmatch(name) or name in {"researcher", "safety-analyst", "general-purpose"}:
+    if not STUDENT_NAME_RE.fullmatch(name) or name in {"research-analyst", "safety-analyst", "general-purpose"}:
         raise ValueError("student_subagent.py의 name은 고유한 소문자 kebab-case여야 합니다.")
     if not description or not system_prompt:
         raise ValueError("student_subagent.py의 description과 system_prompt를 작성하세요.")
@@ -221,12 +221,12 @@ def run_mission(goal: str, personal: bool = False) -> int:
         tools = _build_tools(retriever, emit)
 
         researcher = {
-            "name": "researcher",
+            "name": "research-analyst",
             "description": "목표와 관련된 공식 안전 문서·사고사례를 검색하고 실제 출처를 /research.md와 /evidence.json에 정리한다.",
             "system_prompt": RESEARCH_PROMPT,
             "tools": [tools["search_safety_documents"]],
             "model": model,
-            "middleware": [GuardMiddleware(budget, "researcher", {"search_safety_documents"} | FS_READ | FS_WRITE, emit)],
+            "middleware": [GuardMiddleware(budget, "research-analyst", {"search_safety_documents"} | FS_READ | FS_WRITE, emit)],
         }
         safety_analyst = {
             "name": "safety-analyst",
@@ -258,7 +258,7 @@ def run_mission(goal: str, personal: bool = False) -> int:
             {"write_todos", "task", "get_existing_assessment", "verify_evidence"} | FS_READ | FS_WRITE,
             emit,
             allowed_subagents,
-            requires={"safety-analyst": "researcher"},
+            requires={"safety-analyst": "research-analyst"},
         )
 
         workspace = workspace_dir(Path(settings.workspace_root).expanduser(), MISSION_USER, mission_id)
@@ -353,7 +353,7 @@ def run_mission(goal: str, personal: bool = False) -> int:
             for item in events
         )
         report_ok = (workspace / "final_report.md").is_file()
-        required_subagents = {"researcher", "safety-analyst"}
+        required_subagents = {"research-analyst", "safety-analyst"}
         if personal and student_agent_name:
             required_subagents.add(student_agent_name)
         ok = (
