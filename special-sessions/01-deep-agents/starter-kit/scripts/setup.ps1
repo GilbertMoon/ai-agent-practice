@@ -51,30 +51,11 @@ Write-Step "로컬 설정 파일(.env)"
 if (Test-Path $EnvFile) {
     Write-Ok ".env가 이미 있습니다(덮어쓰지 않음)."
 } else {
-    $bytes = New-Object byte[] 24
-    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-    $pw = ([Convert]::ToBase64String($bytes) -replace '[^A-Za-z0-9]', '')
-    $text = [IO.File]::ReadAllText((Join-Path $Kit '.env.example'), [Text.Encoding]::UTF8)
-    $text = $text.Replace('<임의의-긴-비밀번호>', $pw).Replace('<SS01_PG_PASSWORD와-같은-값>', $pw)
-    [IO.File]::WriteAllText($EnvFile, $text, (New-Object Text.UTF8Encoding $false))
-    Write-Ok ".env 생성(DB 비밀번호는 무작위, 화면에 표시하지 않음). Live 실습을 하려면 .env의 OPENAI_API_KEY에 본인 키를 넣으세요(CHAT_MODEL은 gpt-6-luna로 들어 있음)."
-    # 옵션 B 볼륨이 이미 있으면 그 DB는 이전 .env의 비밀번호로 만들어졌다 → 새 비밀번호로는 접속할 수 없다.
-    if (Get-Command docker -ErrorAction SilentlyContinue) {
-        $oldVolume = $null
-        $eapSaved = $ErrorActionPreference
-        $ErrorActionPreference = 'Continue'   # Docker 엔진이 꺼져 있으면 stderr에 쓰므로 여기서 멈추지 않게 한다.
-        try { $oldVolume = docker volume ls -q 2>$null | Where-Object { $_ -like '*ss01_student_pgdata' } } catch { }
-        $ErrorActionPreference = $eapSaved
-        if ($oldVolume) {
-            Write-Warn2 "기존 Docker DB 볼륨($($oldVolume -join ', '))이 있습니다. 그 DB는 이전 .env의 비밀번호로 만들어져 새 비밀번호로는 접속할 수 없습니다."
-            Write-Warn2 "먼저 이전 .env를 되살립니다. 'docker compose down -v'는 색인·실행 기록을 모두 지우므로 바로 실행하지 않습니다."
-            Write-Warn2 "README 3절 복구 순서대로 필요한 데이터를 먼저 백업하고, 강사 확인과 본인 동의가 있을 때만 Kit 폴더에서 'docker compose down -v' 후 start-db-docker.ps1 → init-db.ps1."
-        }
-    }
+    Copy-Item (Join-Path $Kit '.env.example') $EnvFile
+    Write-Ok ".env 생성. SS01_DATABASE_URL을 로컬 PostgreSQL 계정·비밀번호·포트에 맞게 수정하세요."
 }
 
 Write-Host ""
 Write-Host "다음 단계:" -ForegroundColor Cyan
-Write-Host "  옵션 A(기본, 내 PC의 PostgreSQL+pgvector 0.8 이상): .env의 SS01_DATABASE_URL 수정 후 .\scripts\init-db.ps1"
-Write-Host "  옵션 B(로컬 PostgreSQL이 없을 때 Docker): .\scripts\start-db-docker.ps1 ; .\scripts\init-db.ps1"
+Write-Host "  로컬 PostgreSQL + pgvector: .env의 SS01_DATABASE_URL 수정 후 .\scripts\init-db.ps1"
 Write-Result 'SETUP' $true ("({0:N0}초)" -f $sw.Elapsed.TotalSeconds)
